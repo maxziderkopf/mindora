@@ -32,7 +32,7 @@ Icons neu erzeugen (aus `design/icon/mindora-icon.svg`): `node scripts/make-icon
 ## Inhalte aus früheren Apps übernehmen
 
 `node scripts/import-apps.mjs` liest die C++-Lernapp, die OOP-Lernseite, die Vokabellisten aus dem Vault
-(`DokumenteZweitesGehirnVokabeln`) und „3D-Druck Wissen“ und erzeugt daraus die Pakete
+(`Dokumente\ZweitesGehirn\Vokabeln`) und „3D-Druck Wissen“ und erzeugt daraus die Pakete
 `src/content/pack-cpp.ts`, `pack-oop.ts`, `pack-vokabeln.ts` und `pack-3d-druck.ts`.
 Nur ein Paket neu erzeugen: `node scripts/import-apps.mjs vokabeln`. IDs bleiben stabil, der Lernstand bleibt erhalten.
 Vokabeln, die im Vault noch als offene Frage (⚠️) markiert sind, werden bewusst übersprungen.
