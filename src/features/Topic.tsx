@@ -7,7 +7,7 @@ import { nodeStats, ownNodeStats } from '../lib/progress';
 import { buildLessonTrack, tts } from '../lib/tts';
 import { isDue, isNew } from '../lib/srs';
 import { plain, truncate } from '../lib/text';
-import { Dots, Empty, IconTile, ProgressBar, Ring, Segmented, TopBar } from '../components/ui';
+import { Dots, Empty, IconTile, ProgressBar, Ring, Segmented, TopBar, MasteryBar } from '../components/ui';
 import { Inline } from '../components/RichText';
 import { CardEditor, ExerciseEditor, QuestionEditor } from './Editors';
 import { NodeMenu, addChildNode } from './Subjects';
@@ -87,6 +87,11 @@ export function TopicPage({ id }: { id: string }) {
               </div>
             </div>
           </div>
+          {st.questions > 0 && (
+            <div style={{ marginTop: 14 }}>
+              <MasteryBar mastered={st.mastered} once={st.once} wrong={st.wrong} total={st.questions} legend />
+            </div>
+          )}
           {node.blocks.find((b) => b.type === 'text') && (
             <p className="small muted" style={{ marginTop: 12 }}>
               {truncate(plain((node.blocks.find((b) => b.type === 'text') as any).text), 180)}

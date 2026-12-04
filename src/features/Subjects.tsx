@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, BookOpen, Brain, ChevronRight, FilePlus2, Graduatio
 import { childrenOf, deleteNodeCascade, deleteSubjectCascade, state, uid, upsert, useStore } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { nodeStats, subjectStats } from '../lib/progress';
-import { Empty, IconTile, ProgressBar, Sheet, TopBar, confirmDialog, promptDialog } from '../components/ui';
+import { Empty, IconTile, ProgressBar, Sheet, TopBar, confirmDialog, promptDialog, MasteryBar } from '../components/ui';
 import { SUBJECT_COLORS, SUBJECT_ICONS } from '../components/icons';
 import type { Subject, TopicNode } from '../lib/types';
 
@@ -227,10 +227,9 @@ export function SubjectPage({ id }: { id: string }) {
           <div className="row">
             <IconTile icon={s.icon} color={s.color} size="lg" />
             <div className="grow">
-              <div className="row between"><h2>{Math.round(ss.progress * 100)} % gelernt</h2></div>
-              <ProgressBar value={ss.progress} thick />
+              <div className="row between"><h2>{ss.questions ? Math.round((ss.mastered / ss.questions) * 100) : 0} % sicher</h2></div>
+              <MasteryBar mastered={ss.mastered} once={ss.once} wrong={ss.wrong} total={ss.questions} legend thick />
               <div className="row wrap tiny muted" style={{ marginTop: 8, gap: 12 }}>
-                <span>{ss.mastered}/{ss.questions} Fragen sicher</span>
                 <span>{ss.learnedCards}/{ss.cards} Karten gelernt</span>
                 <span>{ss.readBlocks}/{ss.blocks} Abschnitte gelesen</span>
               </div>

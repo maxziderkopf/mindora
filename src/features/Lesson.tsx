@@ -2,9 +2,9 @@
 // der vorgelesene Satz (und wenn möglich das Wort) wird hervorgehoben.
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Headphones, Pause, Pencil, Zap, Brain, MessageCircle } from 'lucide-react';
-import { nextLesson, nodePath, state, upsert, useStore, updateProfile, bus } from '../lib/store';
+import { nextLesson, nodePath, state, upsert, useStore, updateProfile } from '../lib/store';
 import { navigate } from '../lib/router';
-import { XP, record, startStudyTimer } from '../lib/gamification';
+import { record, startStudyTimer } from '../lib/activity';
 import { buildLessonTrack, tts, useTts } from '../lib/tts';
 import { plain } from '../lib/text';
 import { sound } from '../lib/sound';
@@ -55,7 +55,7 @@ export function LessonPage({ id }: { id: string }) {
                 if (!block || block.type === 'heading') return saveProgress(id, { lastBlock: bid });
                 if (p?.readBlocks.includes(bid)) return saveProgress(id, { lastBlock: bid });
                 saveProgress(id, { readBlocks: [...(p?.readBlocks ?? []), bid], lastBlock: bid });
-                if (!p?.completed) record('section', XP.section, { nodeId: id });
+                if (!p?.completed) record('section', { nodeId: id });
               }, 1600),
             );
           } else {
@@ -179,9 +179,9 @@ export function LessonPage({ id }: { id: string }) {
     const first = !p?.completed;
     saveProgress(id, { completed: true, readBlocks: node.blocks.map((b) => b.id) });
     if (first) {
-      record('lesson', XP.lesson, { nodeId: id });
+      record('lesson', { nodeId: id });
       sound('complete');
-      bus.emit({ type: 'confetti' });
+      
     }
   };
 
@@ -226,7 +226,7 @@ export function LessonPage({ id }: { id: string }) {
               ) : (
                 <>
                   <h2 style={{ marginBottom: 6 }}>Fertig gelesen?</h2>
-                  <p className="small muted" style={{ marginBottom: 14 }}>Schließe die Lektion ab und sammle {XP.lesson} XP.</p>
+                  <p className="small muted" style={{ marginBottom: 14 }}>Markiere die Lektion als gelernt – danach geht es mit den Fragen weiter.</p>
                   <button className="btn primary big" onClick={complete}><CheckCircle2 size={20} /> Lektion abschließen</button>
                 </>
               )}

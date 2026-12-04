@@ -5,7 +5,7 @@ import { BookOpen, FileText, KeyRound, Save, Send, Sparkles, Square, Trash2, Vol
 import { ACTIONS, aiAvailable, runAssistant, type AssistantAction } from '../lib/assistant';
 import { state, uid, updateProfile, useStore } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
-import { record } from '../lib/gamification';
+
 import { tts } from '../lib/tts';
 import { toSpeech } from '../lib/text';
 import type { ChatMessage } from '../lib/types';
@@ -51,7 +51,7 @@ export function AssistantPage() {
     try {
       const reply = await runAssistant(action, action === 'ask' ? userText : text.trim(), { nodeId, materialId }, history, setStreaming, abort.current.signal);
       updateProfile({ chat: [...state.profile.chat, reply].slice(-60) });
-      if (!state.profile.achievements['assistant']) record('bonus', 2, { meta: { kind: 'assistant' } });
+      
     } catch (e: any) {
       if (!abort.current?.signal.aborted) updateProfile({ chat: [...state.profile.chat, { id: uid(), role: 'assistant', text: `Fehler: ${e?.message ?? e}`, ts: Date.now() }] });
       else if (streaming) updateProfile({ chat: [...state.profile.chat, { id: uid(), role: 'assistant', text: streaming + '\n\n_(abgebrochen)_', ts: Date.now() }] });

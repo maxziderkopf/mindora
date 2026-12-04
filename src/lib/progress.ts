@@ -8,7 +8,10 @@ export interface NodeStats {
   readBlocks: number;
   questions: number;
   seen: number;
+  /** Fahrschul-Lernstand: sicher = 2× in Folge richtig, einmal = 1× richtig, falsch = zuletzt falsch */
   mastered: number;
+  once: number;
+  wrong: number;
   attempts: number;
   correct: number;
   cards: number;
@@ -28,7 +31,7 @@ const cache = new Map<string, NodeStats>();
 function compute(nodeIds: ID[]): NodeStats {
   const set = new Set(nodeIds);
   const s: NodeStats = {
-    blocks: 0, readBlocks: 0, questions: 0, seen: 0, mastered: 0, attempts: 0, correct: 0, cards: 0, learnedCards: 0,
+    blocks: 0, readBlocks: 0, questions: 0, seen: 0, mastered: 0, once: 0, wrong: 0, attempts: 0, correct: 0, cards: 0, learnedCards: 0,
     matureCards: 0, dueCards: 0, newCards: 0, lapses: 0, exercises: 0, progress: 0, accuracy: null,
   };
   const now = Date.now();
@@ -48,7 +51,9 @@ function compute(nodeIds: ID[]): NodeStats {
       s.seen++;
       s.attempts += st.attempts;
       s.correct += st.correct;
-      if (st.box >= 2) s.mastered++;
+      if (!st.lastCorrect) s.wrong++;
+      else if (st.box >= 2) s.mastered++;
+      else s.once++;
     }
   }
   for (const c of Object.values(state.cards)) {

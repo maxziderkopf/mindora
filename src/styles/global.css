@@ -604,3 +604,12 @@ figure img { max-width: 100%; border-radius: 14px; border: 1px solid var(--borde
 @media (max-width: 520px) { .hide-sm { display: none; } }
 .main { overflow-x: clip; }
 .msg { overflow-wrap: anywhere; }
+.mastery { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; }
+.mastery.thick { height: 16px; }
+.mastery i { display: block; min-width: 3px; transition: flex 0.5s var(--ease); }
+.mastery-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 0.78rem; color: var(--text-2); }
+.mastery-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mastery-legend b { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.readiness { font-size: 2.4rem; font-weight: 850; letter-spacing: -0.02em; line-height: 1; }
+.grid.tiles2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 520px) { .grid.tiles2 .mode-tile { padding: 14px; } .grid.tiles2 .mode-tile .d { font-size: 0.75rem; } }

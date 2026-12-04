@@ -4,7 +4,6 @@ import { BarChart3, Brain, Home, Library as LibraryIcon, MessageCircle, WifiOff 
 import { useRoute } from './lib/router';
 import { state, useStore } from './lib/store';
 import { allStats } from './lib/progress';
-import { getStats } from './lib/gamification';
 import { useOnline, ConfirmHost, PromptHost } from './components/ui';
 import { Effects } from './components/Effects';
 import { IconTile } from './components/ui';
@@ -76,7 +75,7 @@ const NAV: { to: string; match: (string | undefined)[]; label: string; icon: any
   { to: '/subjects', match: ['subjects', 'subject', 'topic', 'learn', 'edit', 'library'], label: 'Fächer', icon: LibraryIcon },
   { to: '/review', match: ['review', 'cards', 'quiz', 'exam', 'practice', 'materials', 'material'], label: 'Üben', icon: Brain },
   { to: '/assistant', match: ['assistant'], label: 'Assistent', icon: MessageCircle },
-  { to: '/profile', match: ['profile', 'settings'], label: 'Profil', icon: BarChart3 },
+  { to: '/profile', match: ['profile', 'settings'], label: 'Fortschritt', icon: BarChart3 },
 ];
 
 export function App() {
@@ -103,7 +102,6 @@ export function App() {
   );
 
   const due = allStats().dueCards;
-  const st = getStats();
   const subjects = Object.values(state.subjects).sort((a, b) => a.order - b.order);
   return (
     <div className="app">
@@ -126,8 +124,6 @@ export function App() {
             </a>
           ))}
           <div style={{ marginTop: 'auto', padding: '16px 12px 0' }} className="row">
-            <span className="chip streak">🔥 {st.streak}</span>
-            <span className="chip xp">⚡ {st.totalXp}</span>
             {!online && <span className="chip warning"><WifiOff size={13} /></span>}
           </div>
         </aside>

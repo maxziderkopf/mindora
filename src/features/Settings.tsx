@@ -51,15 +51,10 @@ export function SettingsPage() {
       <TopBar title="Einstellungen" backTo="/profile" />
       <div className="page narrow stack-lg">
         <section className="card stack">
-          <h2>Profil & Lernziele</h2>
+          <h2>Profil & Lernen</h2>
           <div className="field">
             <label>Dein Name</label>
             <input className="input" value={s.name} onChange={(e) => updateSettings({ name: e.target.value })} />
-          </div>
-          <div className="field">
-            <label>Tagesziel</label>
-            <Segmented value={s.dailyGoal} onChange={(v) => updateSettings({ dailyGoal: v })} options={[{ value: 20, label: 'Locker 20' }, { value: 50, label: 'Normal 50' }, { value: 100, label: 'Ernsthaft 100' }, { value: 150, label: 'Intensiv 150' }]} />
-            <span className="hint">XP pro Tag. 10 XP ≈ eine richtig beantwortete Frage.</span>
           </div>
           <div className="field">
             <label>Neue Karteikarten pro Tag</label>

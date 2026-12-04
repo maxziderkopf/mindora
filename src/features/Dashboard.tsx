@@ -1,10 +1,10 @@
-// Startseite: Begrüßung, Tagesziel, Serie, Weitermachen, Aufgaben, Fächer, Empfehlungen.
-import { ArrowRight, BookOpen, Brain, Flame, Heart, Play, Star, Target, Zap, AlertTriangle, Sparkles } from 'lucide-react';
+// Startseite im Stil einer Fahrschul-App: Lernstand, Weitermachen, schnelle Lernwege, Fächer, Empfehlungen.
+import { AlertTriangle, ArrowRight, BookOpen, Brain, GraduationCap, Heart, Play, Sparkles, Zap } from 'lucide-react';
 import { state, useStore } from '../lib/store';
 import { navigate } from '../lib/router';
-import { dailyQuests, dayKey, getStats, levelInfo, todayStats, weeklyQuests } from '../lib/gamification';
+import { todayStats } from '../lib/activity';
 import { allStats, subjectStats, suggestions } from '../lib/progress';
-import { IconTile, ProgressBar, Ring, relTime } from '../components/ui';
+import { IconTile, MasteryBar, relTime } from '../components/ui';
 import { Icon } from '../components/icons';
 
 function greeting() {
@@ -14,54 +14,39 @@ function greeting() {
 
 export function Dashboard() {
   const app = useStore();
-  const st = getStats();
-  const today = todayStats();
-  const lvl = levelInfo(st.totalXp);
-  const goal = app.profile.settings.dailyGoal;
   const all = allStats();
+  const today = todayStats();
   const last = app.profile.lastPosition;
   const subjects = Object.values(app.subjects).sort((a, b) => a.order - b.order);
   const favorites = Object.values(app.nodes).filter((n) => n.favorite);
   const difficult = Object.values(app.nodes).filter((n) => n.difficult);
   const sugg = suggestions().filter((s) => s.kind !== 'continue').slice(0, 3);
-  const mistakes = Object.values(app.qstats).filter((s) => !s.lastCorrect && app.questions[s.id]).length;
-
-  // Wochenstreifen Mo–So
-  const now = new Date();
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    const k = dayKey(d.getTime());
-    return { label: 'MDMDFSS'[i], on: (st.days[k]?.xp ?? 0) > 0, today: k === dayKey() };
-  });
+  const fresh = all.questions - all.seen;
+  const readiness = all.questions ? Math.round((all.mastered / all.questions) * 100) : 0;
 
   return (
     <div className="page stack-lg">
       <section className="hero">
-        <div className="row between" style={{ alignItems: 'flex-start' }}>
-          <div>
-            <div className="small" style={{ color: '#c9c2ff', fontWeight: 650 }}>{greeting()}{app.profile.settings.name ? `, ${app.profile.settings.name}` : ''} 👋</div>
-            <h1 style={{ marginTop: 4 }}>{today.xp >= goal ? 'Tagesziel geschafft!' : st.streak > 0 && !st.activeToday ? 'Halte deine Serie am Leben!' : 'Bereit zum Lernen?'}</h1>
-            <div className="row wrap" style={{ marginTop: 12, gap: 8 }}>
-              <span className="chip xp"><Zap size={14} /> {st.totalXp.toLocaleString('de-DE')} XP</span>
-              <span className="chip"><Star size={14} /> Level {lvl.level} · {lvl.title}</span>
-            </div>
-          </div>
-          <Ring value={today.xp / goal} size={88} stroke={9} color={today.xp >= goal ? '#2fd38c' : 'url(#ringGrad)'}>
-            <div style={{ lineHeight: 1.1 }}>
-              <div style={{ fontSize: 20 }}>{today.xp}</div>
-              <div className="tiny muted">/ {goal} XP</div>
-            </div>
-          </Ring>
+        <div className="small" style={{ color: '#c9c2ff', fontWeight: 650 }}>
+          {greeting()}{app.profile.settings.name ? `, ${app.profile.settings.name}` : ''} 👋
         </div>
-        <div style={{ marginTop: 16 }}>
-          <div className="row between tiny" style={{ marginBottom: 6, color: '#c9c2ff' }}>
-            <span>Level {lvl.level}</span>
-            <span>{lvl.into} / {lvl.need} XP bis Level {lvl.level + 1}</span>
+        <div className="row between" style={{ marginTop: 10, alignItems: 'flex-end' }}>
+          <div>
+            <div className="readiness">{readiness} %</div>
+            <div className="small" style={{ color: '#c9c2ff', marginTop: 4 }}>
+              der Fragen sicher beherrscht ({all.mastered} von {all.questions})
+            </div>
           </div>
-          <ProgressBar value={lvl.progress} className="xp" />
+          {today.answers > 0 && (
+            <div className="tiny" style={{ color: '#c9c2ff', textAlign: 'right' }}>
+              Heute {today.answers} Fragen
+              <br />
+              {Math.round((today.correct / today.answers) * 100)} % richtig
+            </div>
+          )}
+        </div>
+        <div style={{ marginTop: 14 }}>
+          <MasteryBar mastered={all.mastered} once={all.once} wrong={all.wrong} total={all.questions} legend thick />
         </div>
       </section>
 
@@ -81,44 +66,23 @@ export function Dashboard() {
         </button>
       )}
 
-      <div className="grid two">
-        <div className="card">
-          <div className="card-title">
-            <span className={`streak-flame ${st.activeToday ? '' : 'cold'}`}>🔥</span>
-            <div className="grow">
-              <h3>{st.streak} {st.streak === 1 ? 'Tag' : 'Tage'} Lernserie</h3>
-              <div className="tiny muted">Rekord: {st.bestStreak} Tage</div>
-            </div>
+      <div className="grid tiles2">
+        <button className="mode-tile" style={{ ['--c' as any]: '#ff5c7a' }} onClick={() => navigate('/quiz/all?mode=mistakes')} disabled={!all.wrong}>
+          <div className="row between">
+            <AlertTriangle size={24} color="#ff5c7a" />
+            {all.wrong > 0 && <span className="count-badge">{all.wrong}</span>}
           </div>
-          <div className="week-dots">
-            {week.map((d, i) => (
-              <div key={i}>
-                <span className={`${d.on ? 'on' : ''} ${d.today ? 'today' : ''}`}>{d.on ? <Flame size={14} /> : ''}</span>
-                {d.label}
-              </div>
-            ))}
+          <div className="t">Fehlerkiste</div>
+          <div className="d">{all.wrong ? 'Falsch beantwortete Fragen so lange üben, bis sie sitzen' : 'Keine offenen Fehler'}</div>
+        </button>
+        <button className="mode-tile" style={{ ['--c' as any]: '#2fd38c' }} onClick={() => navigate('/quiz/all?mode=new')} disabled={!fresh}>
+          <div className="row between">
+            <Sparkles size={24} color="#2fd38c" />
+            {fresh > 0 && <span className="chip tiny">{fresh}</span>}
           </div>
-        </div>
-        <div className="card">
-          <div className="card-title">
-            <Target size={20} color="var(--accent)" />
-            <h3>Tagesaufgaben</h3>
-            <span className="tiny muted">{dailyQuests().filter((q) => q.done).length}/3</span>
-          </div>
-          {dailyQuests().map((q) => (
-            <div key={q.key} className={`quest ${q.done ? 'done' : ''}`}>
-              <IconTile icon={q.done ? 'check' : q.icon} color={q.done ? '#2fd38c' : '#ffcc4d'} size="sm" />
-              <div className="grow">
-                <div className="small bold">{q.label}</div>
-                <ProgressBar value={q.progress / q.target} className={q.done ? 'success' : ''} />
-              </div>
-              <span className="chip xp tiny">+{q.xp}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid three">
+          <div className="t">Neue Fragen</div>
+          <div className="d">{fresh ? `${fresh} Fragen hast du noch nie beantwortet` : 'Alle Fragen schon gesehen'}</div>
+        </button>
         <button className="mode-tile" style={{ ['--c' as any]: '#8b6cff' }} onClick={() => navigate('/cards/all')}>
           <div className="row between">
             <Brain size={24} color="#8b6cff" />
@@ -127,18 +91,10 @@ export function Dashboard() {
           <div className="t">Karten wiederholen</div>
           <div className="d">{all.dueCards ? `${all.dueCards} Karten sind fällig` : 'Heute nichts fällig – neue Karten lernen'}</div>
         </button>
-        <button className="mode-tile" style={{ ['--c' as any]: '#ff5c7a' }} onClick={() => navigate('/quiz/all?mode=mistakes')} disabled={!mistakes}>
-          <div className="row between">
-            <AlertTriangle size={24} color="#ff5c7a" />
-            {mistakes > 0 && <span className="count-badge">{mistakes}</span>}
-          </div>
-          <div className="t">Fehlerkiste</div>
-          <div className="d">{mistakes ? 'Falsch beantwortete Fragen erneut üben' : 'Keine offenen Fehler 🎉'}</div>
-        </button>
-        <button className="mode-tile" style={{ ['--c' as any]: '#2fd38c' }} onClick={() => navigate('/quiz/all?mode=mixed')}>
-          <Zap size={24} color="#2fd38c" />
-          <div className="t">Schnelles Quiz</div>
-          <div className="d">10 gemischte Fragen aus allen Fächern</div>
+        <button className="mode-tile" style={{ ['--c' as any]: '#ffb547' }} onClick={() => navigate('/exam')}>
+          <GraduationCap size={24} color="#ffb547" />
+          <div className="t">Prüfung simulieren</div>
+          <div className="d">Zufällige Fragen mit Zeitlimit und Auswertung</div>
         </button>
       </div>
 
@@ -150,6 +106,7 @@ export function Dashboard() {
         <div className="grid two">
           {subjects.map((s) => {
             const ss = subjectStats(s.id);
+            const pct = ss.questions ? Math.round((ss.mastered / ss.questions) * 100) : 0;
             return (
               <button key={s.id} className="card click subject-card" style={{ textAlign: 'left' }} onClick={() => navigate(`/subject/${s.id}`)}>
                 <div className="row">
@@ -157,13 +114,12 @@ export function Dashboard() {
                   <div className="grow">
                     <h3 className="ellipsis">{s.name}</h3>
                     <div className="tiny muted">
-                      {Object.values(app.nodes).filter((n) => n.subjectId === s.id && !n.parentId).length} Themen · {ss.questions} Fragen · {ss.cards} Karten
+                      {ss.questions} Fragen · {ss.cards} Karten{ss.dueCards ? ` · ${ss.dueCards} fällig` : ''}
                     </div>
                   </div>
-                  <span className="bold small">{Math.round(ss.progress * 100)} %</span>
+                  <span className="bold small">{pct} %</span>
                 </div>
-                <ProgressBar value={ss.progress} />
-                {ss.dueCards > 0 && <span className="chip tiny" style={{ alignSelf: 'flex-start' }}><Brain size={12} /> {ss.dueCards} fällig</span>}
+                <MasteryBar mastered={ss.mastered} once={ss.once} wrong={ss.wrong} total={ss.questions} />
               </button>
             );
           })}
@@ -226,10 +182,10 @@ export function Dashboard() {
               </div>
               <div className="list">
                 {difficult.slice(0, 6).map((n) => (
-                  <div key={n.id} className="list-item" onClick={() => navigate(`/topic/${n.id}`)}>
+                  <div key={n.id} className="list-item" onClick={() => navigate(`/quiz/${n.id}`)}>
                     <Icon name="activity" size={16} className="muted" />
                     <span className="grow small bold ellipsis">{n.title}</span>
-                    <span className="tiny muted">{state.subjects[n.subjectId]?.name}</span>
+                    <Zap size={14} className="muted" />
                   </div>
                 ))}
               </div>
@@ -237,26 +193,6 @@ export function Dashboard() {
           )}
         </div>
       )}
-
-      <div className="card">
-        <div className="card-title">
-          <Sparkles size={18} color="var(--xp)" />
-          <h3>Wochenaufgaben</h3>
-        </div>
-        {weeklyQuests().map((q) => (
-          <div key={q.key} className={`quest ${q.done ? 'done' : ''}`}>
-            <IconTile icon={q.done ? 'check' : q.icon} color={q.done ? '#2fd38c' : '#8b6cff'} size="sm" />
-            <div className="grow">
-              <div className="small bold">{q.label}</div>
-              <div className="row" style={{ gap: 8 }}>
-                <ProgressBar value={q.progress / q.target} className={`grow ${q.done ? 'success' : ''}`} />
-                <span className="tiny muted">{q.progress}/{q.target}</span>
-              </div>
-            </div>
-            <span className="chip xp tiny">+{q.xp}</span>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

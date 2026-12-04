@@ -4,7 +4,7 @@ import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Flag, GraduationCap, Ro
 import { scopeNodeIds, state, uid, upsert, useStore, updateProfile, bus } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { correctAnswerText, gradeQuestion } from '../lib/answerCheck';
-import { XP, record, startStudyTimer } from '../lib/gamification';
+import { record, startStudyTimer } from '../lib/activity';
 import { sound } from '../lib/sound';
 import type { ExamResult, Question } from '../lib/types';
 import { QuestionView, isAnswered } from '../components/QuestionView';
@@ -167,7 +167,7 @@ function ExamRun({ questions, minutes, scopes, onDone, onAbort }: { questions: Q
       answers, results, points, maxPoints: max, percent, passed, durationSec: Math.round((Date.now() - startTs) / 1000), timeLimitMin: minutes,
     };
     upsert('exams', r);
-    record('exam', XP.exam(percent), { correct: passed, meta: { percent } });
+    record('exam', { correct: passed, meta: { percent } });
     if (passed) {
       sound('complete');
       bus.emit({ type: 'confetti' });

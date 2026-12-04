@@ -2,10 +2,10 @@
 // oder Wischen (rechts = Gut, links = Nochmal). "Nochmal"-Karten kommen in derselben Sitzung wieder.
 import { useEffect, useRef, useState } from 'react';
 import { Brain, RotateCcw, Volume2, X, Pencil } from 'lucide-react';
-import { scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile, bus } from '../lib/store';
+import { scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
 import { navigate } from '../lib/router';
 import { RATING_LABELS, isDue, isNew, previewLabel, schedule, type Rating } from '../lib/srs';
-import { XP, dayKey, record, startStudyTimer } from '../lib/gamification';
+import { dayKey, record, startStudyTimer } from '../lib/activity';
 import { sound } from '../lib/sound';
 import { tts } from '../lib/tts';
 import { toSpeech } from '../lib/text';
@@ -33,7 +33,7 @@ export function FlashcardsPage({ scope }: { scope: string }) {
   const [session, setSession] = useState<Card[]>(() => buildSession(scope));
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [stats, setStats] = useState({ reviewed: 0, again: 0, xp: 0 });
+  const [stats, setStats] = useState({ reviewed: 0, again: 0 });
   const [drag, setDrag] = useState(0);
   const [edit, setEdit] = useState(false);
   const start = useRef<number | null>(null);
@@ -51,10 +51,9 @@ export function FlashcardsPage({ scope }: { scope: string }) {
     const wasNew = isNew(card.srs);
     const srs = schedule(card.srs, r);
     upsert('cards', { ...card, srs });
-    const xp = XP.card[r];
-    record('card', xp, { nodeId: card.nodeId, correct: r >= 2, meta: { rating: r, wasNew } });
+    record('card', { nodeId: card.nodeId, correct: r >= 2, meta: { rating: r, wasNew } });
     sound(r === 0 ? 'wrong' : 'flip');
-    setStats((s) => ({ reviewed: s.reviewed + 1, again: s.again + (r === 0 ? 1 : 0), xp: s.xp + xp }));
+    setStats((s) => ({ reviewed: s.reviewed + 1, again: s.again + (r === 0 ? 1 : 0) }));
     if (r === 0) {
       // Karte später in dieser Sitzung wiederholen
       const copy = [...session];
@@ -87,7 +86,6 @@ export function FlashcardsPage({ scope }: { scope: string }) {
   useEffect(() => {
     if (done && stats.reviewed > 0) {
       sound('complete');
-      bus.emit({ type: 'confetti' });
     }
   }, [done]);
 
@@ -131,12 +129,12 @@ export function FlashcardsPage({ scope }: { scope: string }) {
         </div>
         <div className="stat-tiles">
           <div className="stat-tile"><div className="v">{stats.reviewed}</div><div className="l">Wiederholungen</div></div>
-          <div className="stat-tile" style={{ borderColor: 'rgba(255,204,77,0.5)' }}><div className="v" style={{ color: 'var(--xp)' }}>+{stats.xp}</div><div className="l">XP</div></div>
+          <div className="stat-tile" style={{ borderColor: 'rgba(255,92,122,0.5)' }}><div className="v" style={{ color: 'var(--error)' }}>{stats.again}</div><div className="l">nochmal</div></div>
           <div className="stat-tile"><div className="v">{stats.reviewed ? Math.round(((stats.reviewed - stats.again) / stats.reviewed) * 100) : 0}%</div><div className="l">gewusst</div></div>
         </div>
         <p className="small muted center">Die Karten kommen wieder, kurz bevor du sie vergessen würdest. Schwierige Karten siehst du öfter.</p>
         <div className="col">
-          <button className="btn primary big block" onClick={() => { setSession(buildSession(scope, extra + 10)); setExtra(extra + 10); setI(0); setStats({ reviewed: 0, again: 0, xp: 0 }); }}>
+          <button className="btn primary big block" onClick={() => { setSession(buildSession(scope, extra + 10)); setExtra(extra + 10); setI(0); setStats({ reviewed: 0, again: 0 }); }}>
             <RotateCcw size={18} /> Weitere Karten
           </button>
           <button className="btn ghost block" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}>Fertig</button>

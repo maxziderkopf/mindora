@@ -1,21 +1,20 @@
-// Erster Start: Name, Tagesziel und Fächer auswählen.
+// Erster Start: Name und Fächer auswählen.
 import { useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { CATALOG } from '../content/catalog';
 import { toast, updateProfile, updateSettings } from '../lib/store';
 import { requestPersistence } from '../lib/db';
 import { downloadPack } from './Library';
-import { IconTile, Segmented } from '../components/ui';
+import { IconTile } from '../components/ui';
 
 export function Onboarding() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
-  const [goal, setGoal] = useState(50);
   const [packs, setPacks] = useState<Set<string>>(new Set(CATALOG.map((p) => p.id)));
   const [busy, setBusy] = useState(false);
   const finish = async () => {
     setBusy(true);
-    updateSettings({ name: name.trim(), dailyGoal: goal });
+    updateSettings({ name: name.trim() });
     for (const p of CATALOG.filter((x) => packs.has(x.id))) {
       try {
         await downloadPack(p);
@@ -46,11 +45,6 @@ export function Onboarding() {
         <div className="stack-lg">
           <h1>Wie heißt du?</h1>
           <input className="input" autoFocus style={{ fontSize: '1.2rem', padding: 16 }} value={name} placeholder="Dein Vorname" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && setStep(2)} />
-          <div className="field">
-            <label>Dein Tagesziel</label>
-            <Segmented value={goal} onChange={setGoal} options={[{ value: 20, label: 'Locker' }, { value: 50, label: 'Normal' }, { value: 100, label: 'Ernsthaft' }, { value: 150, label: 'Intensiv' }]} />
-            <span className="hint">{goal} XP pro Tag – etwa {Math.round(goal / 10)} richtige Antworten. Kannst du jederzeit ändern.</span>
-          </div>
           <button className="btn primary big block" onClick={() => setStep(2)}>Weiter <ArrowRight size={18} /></button>
         </div>
       )}

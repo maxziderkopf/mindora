@@ -1,17 +1,18 @@
-// Quizmodus im Stil einer Fahrschul-App: sofortiges Feedback, Erklärungen, Kombos, Fehlerwiederholung.
+// Quizmodus im Stil einer Fahrschul-App: sofortiges Feedback, Erklärungen, Fehlerwiederholung, sichtbarer Lernstand.
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Flame, RotateCcw, Settings2, Volume2, X, XCircle, Zap } from 'lucide-react';
-import { scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile, bus } from '../lib/store';
+import { Check, CheckCircle2, RotateCcw, Settings2, Volume2, X, XCircle, Zap } from 'lucide-react';
+import { scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { gradeQuestion, correctAnswerText } from '../lib/answerCheck';
-import { XP, record, startStudyTimer } from '../lib/gamification';
+import { record, startStudyTimer } from '../lib/activity';
+import { nodeStats, allStats, subjectStats } from '../lib/progress';
 import { sound, vibrate } from '../lib/sound';
 import { tts } from '../lib/tts';
 import { toSpeech } from '../lib/text';
 import type { Question, QuestionStat } from '../lib/types';
 import { QuestionView, isAnswered } from '../components/QuestionView';
 import { RichText } from '../components/RichText';
-import { Empty, ProgressBar, Ring, Segmented, Sheet } from '../components/ui';
+import { Empty, MasteryBar, ProgressBar, Ring, Segmented, Sheet } from '../components/ui';
 
 type Mode = 'mixed' | 'new' | 'mistakes' | 'all';
 interface Config {
@@ -137,9 +138,7 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
   const [revealed, setRevealed] = useState(false);
   const [verdict, setVerdict] = useState<{ ok: boolean; note?: string } | null>(null);
   const [results, setResults] = useState<{ q: Question; ok: boolean; given: any; retry: boolean }[]>([]);
-  const [combo, setCombo] = useState(0);
-  const [bestCombo, setBestCombo] = useState(0);
-  const [xp, setXp] = useState(0);
+  const [nowMastered, setNowMastered] = useState(0);
   const [requeued] = useState(() => new Set<string>());
   const [quit, setQuit] = useState(false);
   const done = i >= queue.length;
@@ -162,19 +161,12 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
     setVerdict(res);
     setRevealed(true);
     const retry = requeued.has(q.id);
+    const wasMastered = (state.qstats[q.id]?.box ?? 0) >= 2;
     updateQuestionStat(q, res.ok);
-    const newCombo = res.ok ? combo + 1 : 0;
-    setCombo(newCombo);
-    setBestCombo(Math.max(bestCombo, newCombo));
-    let gained = res.ok ? XP.correct(q.difficulty) : XP.wrong;
-    if (res.ok && newCombo > 0 && newCombo % 5 === 0) {
-      gained += XP.combo;
-      sound('combo');
-      bus.emit({ type: 'toast', text: `${newCombo}er-Kombo! +${XP.combo} Bonus-XP`, tone: 'xp', icon: 'flame' });
-    } else sound(res.ok ? 'correct' : 'wrong');
+    if (!wasMastered && (state.qstats[q.id]?.box ?? 0) >= 2) setNowMastered((n) => n + 1);
+    sound(res.ok ? 'correct' : 'wrong');
     if (!res.ok) vibrate([60, 40, 60]);
-    setXp((x) => x + gained);
-    record('answer', gained, { nodeId: q.nodeId, correct: res.ok, meta: { combo: newCombo, qid: q.id } });
+    record('answer', { nodeId: q.nodeId, correct: res.ok, meta: { qid: q.id } });
     setResults((r) => [...r, { q, ok: res.ok, given: answer, retry }]);
     // Falsche Antworten kommen am Ende noch einmal dran (einmalig)
     if (!res.ok && !retry) {
@@ -208,12 +200,8 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
   const percent = firstTry.length ? Math.round((correctFirst / firstTry.length) * 100) : 0;
   useEffect(() => {
     if (!done || !firstTry.length) return;
-    const bonus = percent === 100 && firstTry.length >= 5 ? 10 : 0;
-    record('bonus', bonus, { meta: { kind: 'quiz', percent, count: firstTry.length } });
-    if (percent >= 80) {
-      sound('complete');
-      bus.emit({ type: 'confetti' });
-    }
+    record('bonus', { meta: { kind: 'quiz', percent, count: firstTry.length } });
+    if (percent >= 80) sound('complete');
   }, [done]);
 
   if (!queue.length)
@@ -233,10 +221,11 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
           <p className="muted">{label}</p>
         </div>
         <div className="stat-tiles">
-          <div className="stat-tile" style={{ borderColor: 'rgba(47,211,140,0.5)' }}><div className="v" style={{ color: 'var(--success)' }}>{percent}%</div><div className="l">richtig</div></div>
-          <div className="stat-tile" style={{ borderColor: 'rgba(255,204,77,0.5)' }}><div className="v" style={{ color: 'var(--xp)' }}>+{xp}</div><div className="l">XP</div></div>
-          <div className="stat-tile" style={{ borderColor: 'rgba(255,138,61,0.5)' }}><div className="v" style={{ color: 'var(--streak)' }}>{bestCombo}</div><div className="l">beste Kombo</div></div>
+          <div className="stat-tile" style={{ borderColor: 'rgba(47,211,140,0.5)' }}><div className="v" style={{ color: 'var(--success)' }}>{correctFirst}</div><div className="l">richtig</div></div>
+          <div className="stat-tile" style={{ borderColor: 'rgba(255,92,122,0.5)' }}><div className="v" style={{ color: 'var(--error)' }}>{firstTry.length - correctFirst}</div><div className="l">falsch</div></div>
+          <div className="stat-tile" style={{ borderColor: 'rgba(139,108,255,0.5)' }}><div className="v">{nowMastered}</div><div className="l">neu sicher</div></div>
         </div>
+        <ScopeMastery scope={scope} />
         {wrong.length > 0 && (
           <div>
             <div className="section-head"><h2>Das solltest du dir noch einmal ansehen</h2></div>
@@ -272,7 +261,8 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
       <div className="quiz-top">
         <button className="iconbtn" aria-label="Quiz beenden" onClick={() => setQuit(true)}><X size={22} /></button>
         <ProgressBar value={progress} thick className="success" />
-        {combo >= 2 ? <span className="combo"><Flame size={18} /> {combo}</span> : <span className="chip xp tiny"><Zap size={12} /> {xp}</span>}
+        <span className="chip success tiny"><Check size={12} /> {results.filter((r) => r.ok).length}</span>
+        <span className="chip error tiny"><X size={12} /> {results.filter((r) => !r.ok).length}</span>
         <button className="iconbtn sm" aria-label="Einstellungen" onClick={onSettings}><Settings2 size={18} /></button>
       </div>
       <div className="page narrow focus" style={{ paddingTop: 6, paddingBottom: 260 }}>
@@ -321,5 +311,23 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
         </div>
       </Sheet>
     </>
+  );
+}
+
+/** Lernstand des gewählten Bereichs nach der Runde – wie die Fortschrittsanzeige einer Fahrschul-App. */
+function ScopeMastery({ scope }: { scope: string }) {
+  const ids = scope === 'all' ? null : scope.split(',');
+  const one = ids && ids.length === 1 ? ids[0] : null;
+  const st = !ids ? allStats() : one && state.nodes[one] ? nodeStats(one) : one && state.subjects[one] ? subjectStats(one) : null;
+  const s = st ?? allStats();
+  if (!s.questions) return null;
+  return (
+    <div className="card">
+      <div className="row between" style={{ marginBottom: 10 }}>
+        <span className="bold">Dein Lernstand</span>
+        <span className="bold">{Math.round((s.mastered / s.questions) * 100)} % sicher</span>
+      </div>
+      <MasteryBar mastered={s.mastered} once={s.once} wrong={s.wrong} total={s.questions} legend thick />
+    </div>
   );
 }

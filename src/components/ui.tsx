@@ -261,3 +261,30 @@ export function relTime(ts: number) {
   const days = Math.round(d / 86400_000);
   return days === 1 ? 'gestern' : `vor ${days} Tagen`;
 }
+
+/** Lernstand-Balken wie in Fahrschul-Apps: grün = sicher, gelb = 1× richtig, rot = zuletzt falsch, grau = neu. */
+export function MasteryBar({ mastered, once, wrong, total, legend = false, thick = false }: { mastered: number; once: number; wrong: number; total: number; legend?: boolean; thick?: boolean }) {
+  const fresh = Math.max(0, total - mastered - once - wrong);
+  const parts = [
+    { n: mastered, c: 'var(--success)', l: 'sicher' },
+    { n: once, c: 'var(--warning)', l: '1× richtig' },
+    { n: wrong, c: 'var(--error)', l: 'falsch' },
+    { n: fresh, c: 'rgba(255,255,255,0.1)', l: 'neu' },
+  ];
+  return (
+    <div>
+      <div className={`mastery ${thick ? 'thick' : ''}`} role="img" aria-label={`${mastered} sicher, ${once} einmal richtig, ${wrong} falsch, ${fresh} neu`}>
+        {total === 0 ? <i style={{ flex: 1, background: 'rgba(255,255,255,0.06)' }} /> : parts.filter((p) => p.n > 0).map((p) => <i key={p.l} style={{ flex: p.n, background: p.c }} />)}
+      </div>
+      {legend && (
+        <div className="mastery-legend">
+          {parts.map((p) => (
+            <span key={p.l}>
+              <b style={{ background: p.c }} /> {p.n} {p.l}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

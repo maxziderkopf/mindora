@@ -1,10 +1,10 @@
 // Übungsmodus: Aufgaben lösen, Rechenweg eingeben und Zeile für Zeile prüfen lassen, Hilfen schrittweise.
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronRight, CircleHelp, Eye, HelpCircle, Lightbulb, XCircle } from 'lucide-react';
-import { scopeLabel, scopeNodeIds, state, useStore, updateProfile, bus } from '../lib/store';
+import { scopeLabel, scopeNodeIds, state, useStore, updateProfile } from '../lib/store';
 import { navigate } from '../lib/router';
 import { checkExercise, checkSteps, type StepStatus } from '../lib/answerCheck';
-import { XP, record, startStudyTimer } from '../lib/gamification';
+import { record, startStudyTimer } from '../lib/activity';
 import { sound, vibrate } from '../lib/sound';
 import type { Exercise } from '../lib/types';
 import { RichText } from '../components/RichText';
@@ -61,14 +61,14 @@ function ExerciseRunner({ ex, onSolved, onNext }: { ex: Exercise; onSolved: () =
     setAttempts((a) => a + 1);
     if (r.ok) {
       sound('correct');
-      const xp = showSolution ? 2 : XP.exercise(hints);
-      record('exercise', xp, { nodeId: ex.nodeId, correct: true, meta: { hints, attempts: attempts + 1 } });
+      
+      record('exercise', { nodeId: ex.nodeId, correct: true, meta: { hints, attempts: attempts + 1, solutionShown: showSolution } });
       onSolved();
-      if (!hints && !attempts && !showSolution) bus.emit({ type: 'confetti' });
+      
     } else {
       sound('wrong');
       vibrate(80);
-      record('exercise', 0, { nodeId: ex.nodeId, correct: false });
+      record('exercise', { nodeId: ex.nodeId, correct: false });
       if (canCheckSteps && steps.trim()) checkWay();
     }
   };

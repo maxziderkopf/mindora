@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
 import { state as appState, nextLesson, updateSettings } from './store';
 import { lessonSegments } from './segments';
 import type { TopicNode } from './types';
-import { record } from './gamification';
+import { record } from './activity';
 
 export interface TtsSegment {
   id: string;
@@ -309,7 +309,7 @@ class TtsEngine {
     if (!this.listenStart) return;
     const seconds = Math.round((Date.now() - this.listenStart) / 1000);
     this.listenStart = 0;
-    if (seconds >= 5) record('listen', Math.floor(seconds / 60), { seconds, nodeId: this.s.track?.nodeId });
+    if (seconds >= 5) record('listen', { seconds, nodeId: this.s.track?.nodeId });
   }
 
   private async requestWakeLock() {
