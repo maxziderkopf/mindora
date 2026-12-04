@@ -1,7 +1,7 @@
 # Mindora – persönliche Lernplattform (PWA)
 
 Lektionen, Quiz im Fahrschul-Stil, Karteikarten mit Spaced Repetition, Prüfungssimulation, Übungsaufgaben
-mit Rechenweg-Prüfung, Vorlesefunktion, interaktive Grafiken, Gamification und ein Lernassistent –
+mit Rechenweg-Prüfung, Vorlesefunktion, interaktive Grafiken, sichtbarer Lernfortschritt und ein Lernassistent –
 alles lokal gespeichert und offline nutzbar.
 
 ## Starten
@@ -55,7 +55,7 @@ Quizfragen – immer mit Quellenangabe aus deinen Materialien. Der Schlüssel bl
 ## Aufbau
 
 - `src/lib` – Logik: Speicher (IndexedDB), Spaced Repetition, Mathe-Parser, Antwortprüfung, Vorlese-Engine,
-  Gamification, Suche, Assistent, Sync
+  Lernstatistik, Suche, Assistent, Sync
 - `src/features` – Seiten (Dashboard, Fächer, Lektion, Quiz, Karten, Prüfung, Üben, Assistent, Profil …)
 - `src/visuals` – interaktive Grafiken (im Editor mit `[grafik:name …]` nutzbar)
 - `src/content` – Beispielinhalte als Pakete
