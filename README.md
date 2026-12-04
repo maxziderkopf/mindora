@@ -14,11 +14,20 @@ npm run preview    # Build ansehen: http://localhost:4173 (mit Service Worker = 
 npm test           # Logik- und Inhaltstests
 ```
 
-## Aufs Handy bringen
+## Online & aufs Handy
 
-Eine PWA braucht HTTPS. Den Ordner `dist/` auf einen statischen Hoster legen (z. B. GitHub Pages, Netlify,
-Cloudflare Pages), die Adresse am Handy öffnen und „Zum Startbildschirm hinzufügen“ wählen. Danach läuft die
-App ohne Internet. Fächer aus der Bibliothek (Physik, Englisch) einmal online herunterladen.
+**Live:** https://maxziderkopf.github.io/mindora/
+
+Jeder Push auf `main` baut die App per GitHub Actions (`.github/workflows/deploy.yml`), führt die Tests aus
+und veröffentlicht sie auf GitHub Pages.
+
+- Android (Chrome): Adresse öffnen → Menü ⋮ → „App installieren“
+- iPhone/iPad (Safari): Teilen-Symbol → „Zum Home-Bildschirm“
+
+Danach läuft die App ohne Internet. Neue Versionen werden beim nächsten Öffnen mit Internet angeboten
+(„Neue Version verfügbar – jetzt aktualisieren“). Die Lerndaten bleiben dabei auf dem Gerät.
+
+Icons neu erzeugen (aus `design/icon/mindora-icon.svg`): `node scripts/make-icons.mjs`
 
 ## Synchronisation (optional)
 
