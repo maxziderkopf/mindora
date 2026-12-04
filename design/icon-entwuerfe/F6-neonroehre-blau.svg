@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bga" cx="50%" cy="46%" r="74%"><stop offset="0" stop-color="#141a48"/><stop offset="0.62" stop-color="#080a24"/><stop offset="1" stop-color="#02030a"/></radialGradient>
+    <linearGradient id="lra" x1="110" y1="0" x2="420" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a855f7"/><stop offset="0.5" stop-color="#a855f7"/><stop offset="0.62" stop-color="#3b82f6"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+    <filter id="glowa" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="widea" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="11"/></filter>
+    <filter id="hazea" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="40"/></filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bga)"/>
+  <ellipse cx="262" cy="236" rx="170" ry="150" fill="url(#lra)" opacity="0.16" filter="url(#hazea)"/>
+  <g transform="translate(256 252) scale(1.08) translate(-262 -248)">
+    
+    <path d="M172 330 C126 324 100 286 116 250 C94 218 106 170 146 154 C150 116 192 92 232 104 C258 80 300 80 322 102 C364 96 404 126 406 166 C438 190 442 246 414 272 C420 312 390 344 350 342 C338 368 300 380 274 364 L270 362 C246 380 204 372 190 352 C182 342 178 336 172 330 Z" fill="none" stroke="url(#lra)" stroke-width="23.400000000000002" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M172 330 C126 324 100 286 116 250 C94 218 106 170 146 154 C150 116 192 92 232 104 C258 80 300 80 322 102 C364 96 404 126 406 166 C438 190 442 246 414 272 C420 312 390 344 350 342 C338 368 300 380 274 364 L270 362 C246 380 204 372 190 352 C182 342 178 336 172 330 Z" fill="none" stroke="url(#lra)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M172 330 C126 324 100 286 116 250 C94 218 106 170 146 154 C150 116 192 92 232 104 C258 80 300 80 322 102 C364 96 404 126 406 166 C438 190 442 246 414 272 C420 312 390 344 350 342 C338 368 300 380 274 364 L270 362 C246 380 204 372 190 352 C182 342 178 336 172 330 Z" fill="none" stroke="#ffffff" stroke-width="2.88" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    
+    <path d="M262 336 L236 310 L176 310" fill="none" stroke="#a855f7" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M262 336 L236 310 L176 310" fill="none" stroke="#a855f7" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M262 336 L236 310 L176 310" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M262 336 L230 368 L206 368" fill="none" stroke="#a855f7" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M262 336 L230 368 L206 368" fill="none" stroke="#a855f7" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M262 336 L230 368 L206 368" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M262 300 L228 266 L148 266" fill="none" stroke="#a855f7" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M262 300 L228 266 L148 266" fill="none" stroke="#a855f7" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M262 300 L228 266 L148 266" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M262 300 L222 300" fill="none" stroke="#a855f7" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M262 300 L222 300" fill="none" stroke="#a855f7" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M262 300 L222 300" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M280 298 L250 228 L188 228" fill="none" stroke="#a855f7" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M280 298 L250 228 L188 228" fill="none" stroke="#a855f7" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M280 298 L250 228 L188 228" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M280 298 L250 268" fill="none" stroke="#a855f7" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M280 298 L250 268" fill="none" stroke="#a855f7" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M280 298 L250 268" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M300 250 L262 212 L262 176 L214 176" fill="none" stroke="#a855f7" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M300 250 L262 212 L262 176 L214 176" fill="none" stroke="#a855f7" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M300 250 L262 212 L262 176 L214 176" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M300 220 L270 190 L270 140 L240 120" fill="none" stroke="#a855f7" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M300 220 L270 190 L270 140 L240 120" fill="none" stroke="#a855f7" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M300 220 L270 190 L270 140 L240 120" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M262 336 L216 336 L140 336" fill="none" stroke="#a855f7" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M262 336 L216 336 L140 336" fill="none" stroke="#a855f7" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M262 336 L216 336 L140 336" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    
+    <path d="M300 260 L336 296 L388 296" fill="none" stroke="#3b82f6" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M300 260 L336 296 L388 296" fill="none" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M300 260 L336 296 L388 296" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M300 260 L336 224 L384 224" fill="none" stroke="#3b82f6" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M300 260 L336 224 L384 224" fill="none" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M300 260 L336 224 L384 224" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M300 300 L330 330 L350 330" fill="none" stroke="#3b82f6" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M300 300 L330 330 L350 330" fill="none" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M300 300 L330 330 L350 330" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M300 200 L340 160 L370 160" fill="none" stroke="#3b82f6" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M300 200 L340 160 L370 160" fill="none" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M300 200 L340 160 L370 160" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M300 180 L328 152 L328 118" fill="none" stroke="#3b82f6" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M300 180 L328 152 L328 118" fill="none" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M300 180 L328 152 L328 118" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M300 300 L360 300 L396 264" fill="none" stroke="#3b82f6" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M300 300 L360 300 L396 264" fill="none" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M300 300 L360 300 L396 264" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M262 372 L300 372 L320 352" fill="none" stroke="#3b82f6" stroke-width="14.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M262 372 L300 372 L320 352" fill="none" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M262 372 L300 372 L320 352" fill="none" stroke="#ffffff" stroke-width="1.76" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <circle cx="176" cy="310" r="8.5" fill="#05060f" stroke="#a855f7" stroke-width="5" filter="url(#glowa)"/><circle cx="176" cy="310" r="3" fill="#ffffff" opacity="0.9"/><circle cx="206" cy="368" r="8.5" fill="#05060f" stroke="#a855f7" stroke-width="5" filter="url(#glowa)"/><circle cx="206" cy="368" r="3" fill="#ffffff" opacity="0.9"/><circle cx="148" cy="266" r="8.5" fill="#05060f" stroke="#a855f7" stroke-width="5" filter="url(#glowa)"/><circle cx="148" cy="266" r="3" fill="#ffffff" opacity="0.9"/><circle cx="222" cy="300" r="8.5" fill="#05060f" stroke="#a855f7" stroke-width="5" filter="url(#glowa)"/><circle cx="222" cy="300" r="3" fill="#ffffff" opacity="0.9"/><circle cx="188" cy="228" r="8.5" fill="#05060f" stroke="#a855f7" stroke-width="5" filter="url(#glowa)"/><circle cx="188" cy="228" r="3" fill="#ffffff" opacity="0.9"/><circle cx="250" cy="268" r="8.5" fill="#05060f" stroke="#a855f7" stroke-width="5" filter="url(#glowa)"/><circle cx="250" cy="268" r="3" fill="#ffffff" opacity="0.9"/><circle cx="214" cy="176" r="8.5" fill="#05060f" stroke="#a855f7" stroke-width="5" filter="url(#glowa)"/><circle cx="214" cy="176" r="3" fill="#ffffff" opacity="0.9"/><circle cx="240" cy="120" r="8.5" fill="#05060f" stroke="#a855f7" stroke-width="5" filter="url(#glowa)"/><circle cx="240" cy="120" r="3" fill="#ffffff" opacity="0.9"/><circle cx="140" cy="336" r="8.5" fill="#05060f" stroke="#a855f7" stroke-width="5" filter="url(#glowa)"/><circle cx="140" cy="336" r="3" fill="#ffffff" opacity="0.9"/><circle cx="388" cy="296" r="8.5" fill="#05060f" stroke="#3b82f6" stroke-width="5" filter="url(#glowa)"/><circle cx="388" cy="296" r="3" fill="#ffffff" opacity="0.9"/><circle cx="384" cy="224" r="8.5" fill="#05060f" stroke="#3b82f6" stroke-width="5" filter="url(#glowa)"/><circle cx="384" cy="224" r="3" fill="#ffffff" opacity="0.9"/><circle cx="350" cy="330" r="8.5" fill="#05060f" stroke="#3b82f6" stroke-width="5" filter="url(#glowa)"/><circle cx="350" cy="330" r="3" fill="#ffffff" opacity="0.9"/><circle cx="370" cy="160" r="8.5" fill="#05060f" stroke="#3b82f6" stroke-width="5" filter="url(#glowa)"/><circle cx="370" cy="160" r="3" fill="#ffffff" opacity="0.9"/><circle cx="328" cy="118" r="8.5" fill="#05060f" stroke="#3b82f6" stroke-width="5" filter="url(#glowa)"/><circle cx="328" cy="118" r="3" fill="#ffffff" opacity="0.9"/><circle cx="396" cy="264" r="8.5" fill="#05060f" stroke="#3b82f6" stroke-width="5" filter="url(#glowa)"/><circle cx="396" cy="264" r="3" fill="#ffffff" opacity="0.9"/><circle cx="320" cy="352" r="8.5" fill="#05060f" stroke="#3b82f6" stroke-width="5" filter="url(#glowa)"/><circle cx="320" cy="352" r="3" fill="#ffffff" opacity="0.9"/>
+    
+    <path d="M262 452 V318 L300 280 V96" fill="none" stroke="#38bdf8" stroke-width="23.400000000000002" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" filter="url(#widea)"/>
+    <path d="M262 452 V318 L300 280 V96" fill="none" stroke="#38bdf8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowa)"/>
+    <path d="M262 452 V318 L300 280 V96" fill="none" stroke="#ffffff" stroke-width="2.88" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <polygon points="300,34 262,86 338,86" fill="#38bdf8" stroke="#38bdf8" stroke-width="8" stroke-linejoin="round" opacity="0.6" filter="url(#widea)"/>
+    <polygon points="300,34 262,86 338,86" fill="#38bdf8" stroke="#38bdf8" stroke-width="6" stroke-linejoin="round" filter="url(#glowa)"/>
+    <polygon points="300,52 276,82 324,82" fill="#ffffff" opacity="0.75"/>
+  </g>
+</svg>

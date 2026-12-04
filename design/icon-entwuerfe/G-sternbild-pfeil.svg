@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#1d2152"/>
+      <stop offset="0.55" stop-color="#0d1030"/>
+      <stop offset="1" stop-color="#05060f"/>
+    </radialGradient>
+    <linearGradient id="line" x1="0" y1="440" x2="0" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a855f7"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="bigglow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g fill="#ffffff" opacity="0.25">
+    <circle cx="70" cy="90" r="1.6"/><circle cx="430" cy="70" r="1.4"/><circle cx="460" cy="300" r="1.8"/><circle cx="60" cy="330" r="1.4"/>
+    <circle cx="120" cy="460" r="1.6"/><circle cx="400" cy="450" r="1.4"/><circle cx="380" cy="380" r="1.2"/><circle cx="110" cy="200" r="1.2"/>
+  </g>
+  <g stroke="url(#line)" stroke-width="3.2" stroke-linecap="round" fill="none" filter="url(#glow)">
+    <polyline points="196,150 256,96 316,150"/>
+    <polyline points="196,150 150,205 220,218 220,300 220,388 256,420 292,388 292,300 292,218 362,205 316,150"/>
+    <polyline points="256,96 256,168 256,258 256,344 256,420"/>
+    <line x1="196" y1="150" x2="256" y2="168"/><line x1="316" y1="150" x2="256" y2="168"/>
+    <line x1="220" y1="218" x2="256" y2="258"/><line x1="292" y1="218" x2="256" y2="258"/>
+    <line x1="220" y1="300" x2="256" y2="344"/><line x1="292" y1="300" x2="256" y2="344"/>
+    <line x1="150" y1="205" x2="196" y2="150"/><line x1="362" y1="205" x2="316" y2="150"/>
+  </g>
+  <circle cx="256" cy="96" r="34" fill="#22d3ee" opacity="0.55" filter="url(#bigglow)"/>
+  <g filter="url(#glow)">
+    <g fill="#67e8f9"><circle cx="196" cy="150" r="9"/><circle cx="316" cy="150" r="9"/><circle cx="256" cy="168" r="8"/></g>
+    <g fill="#818cf8"><circle cx="150" cy="205" r="9"/><circle cx="362" cy="205" r="9"/><circle cx="220" cy="218" r="8"/><circle cx="292" cy="218" r="8"/><circle cx="256" cy="258" r="9"/></g>
+    <g fill="#a78bfa"><circle cx="220" cy="300" r="8"/><circle cx="292" cy="300" r="8"/><circle cx="256" cy="344" r="8"/></g>
+    <g fill="#c084fc"><circle cx="220" cy="388" r="8"/><circle cx="292" cy="388" r="8"/><circle cx="256" cy="420" r="10"/></g>
+    <circle cx="256" cy="96" r="17" fill="#ecfeff"/>
+  </g>
+  <g fill="#ffffff"><circle cx="256" cy="96" r="7"/><circle cx="256" cy="258" r="3.5"/><circle cx="196" cy="150" r="3.5"/><circle cx="316" cy="150" r="3.5"/></g>
+</svg>

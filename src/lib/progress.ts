@@ -1,0 +1,158 @@
+// Lernfortschritt pro Thema/Fach, Schwächen-Erkennung und Empfehlungen.
+import { descendantIds, getVersion, lessonOrder, state, subjectNodeIds } from './store';
+import { isDue, isMature, isNew } from './srs';
+import type { ID, TopicNode } from './types';
+
+export interface NodeStats {
+  blocks: number;
+  readBlocks: number;
+  questions: number;
+  seen: number;
+  mastered: number;
+  attempts: number;
+  correct: number;
+  cards: number;
+  learnedCards: number;
+  matureCards: number;
+  dueCards: number;
+  newCards: number;
+  lapses: number;
+  exercises: number;
+  progress: number; // 0..1
+  accuracy: number | null;
+}
+
+let cacheVersion = -1;
+const cache = new Map<string, NodeStats>();
+
+function compute(nodeIds: ID[]): NodeStats {
+  const set = new Set(nodeIds);
+  const s: NodeStats = {
+    blocks: 0, readBlocks: 0, questions: 0, seen: 0, mastered: 0, attempts: 0, correct: 0, cards: 0, learnedCards: 0,
+    matureCards: 0, dueCards: 0, newCards: 0, lapses: 0, exercises: 0, progress: 0, accuracy: null,
+  };
+  const now = Date.now();
+  for (const id of nodeIds) {
+    const n = state.nodes[id];
+    if (!n) continue;
+    const readable = n.blocks.filter((b) => b.type !== 'heading').length;
+    s.blocks += readable;
+    const p = state.progress[id];
+    if (p) s.readBlocks += p.completed ? readable : Math.min(readable, p.readBlocks.length);
+  }
+  for (const q of Object.values(state.questions)) {
+    if (!set.has(q.nodeId)) continue;
+    s.questions++;
+    const st = state.qstats[q.id];
+    if (st) {
+      s.seen++;
+      s.attempts += st.attempts;
+      s.correct += st.correct;
+      if (st.box >= 2) s.mastered++;
+    }
+  }
+  for (const c of Object.values(state.cards)) {
+    if (!set.has(c.nodeId)) continue;
+    s.cards++;
+    if (isNew(c.srs)) s.newCards++;
+    else s.learnedCards++;
+    if (isMature(c.srs)) s.matureCards++;
+    if (isDue(c.srs, now)) s.dueCards++;
+    s.lapses += c.srs.lapses;
+  }
+  for (const e of Object.values(state.exercises)) if (set.has(e.nodeId)) s.exercises++;
+  const parts: [number, number][] = [];
+  if (s.blocks) parts.push([s.readBlocks / s.blocks, 1]);
+  if (s.questions) parts.push([s.mastered / s.questions, 1.5]);
+  if (s.cards) parts.push([(s.learnedCards + s.matureCards) / (2 * s.cards), 1]);
+  const w = parts.reduce((a, [, wt]) => a + wt, 0);
+  s.progress = w ? parts.reduce((a, [v, wt]) => a + v * wt, 0) / w : 0;
+  s.accuracy = s.attempts ? s.correct / s.attempts : null;
+  return s;
+}
+
+function cached(key: string, ids: () => ID[]) {
+  if (cacheVersion !== getVersion()) {
+    cache.clear();
+    cacheVersion = getVersion();
+  }
+  let v = cache.get(key);
+  if (!v) {
+    v = compute(ids());
+    cache.set(key, v);
+  }
+  return v;
+}
+
+export const nodeStats = (nodeId: ID) => cached('n:' + nodeId, () => descendantIds(nodeId));
+export const ownNodeStats = (nodeId: ID) => cached('o:' + nodeId, () => [nodeId]);
+export const subjectStats = (subjectId: ID) => cached('s:' + subjectId, () => subjectNodeIds(subjectId));
+export const allStats = () => cached('all', () => Object.keys(state.nodes));
+
+export interface Weakness {
+  node: TopicNode;
+  score: number;
+  accuracy: number | null;
+  reason: string;
+}
+
+/** Themen, die noch nicht sitzen: geringe Trefferquote, viele vergessene Karten oder als schwierig markiert. */
+export function weaknesses(limit = 5): Weakness[] {
+  const out: Weakness[] = [];
+  for (const n of Object.values(state.nodes)) {
+    const st = ownNodeStats(n.id);
+    let score = 0;
+    const reasons: string[] = [];
+    if (st.attempts >= 3 && st.accuracy !== null && st.accuracy < 0.75) {
+      score += (0.75 - st.accuracy) * 4 + Math.min(st.attempts, 20) / 20;
+      reasons.push(`${Math.round(st.accuracy * 100)} % richtig`);
+    }
+    if (st.lapses >= 2) {
+      score += Math.min(st.lapses, 10) / 5;
+      reasons.push(`${st.lapses}× Karte vergessen`);
+    }
+    if (n.difficult) {
+      score += 0.8;
+      reasons.push('als schwierig markiert');
+    }
+    const wrong = Object.values(state.questions).filter((q) => q.nodeId === n.id && state.qstats[q.id] && !state.qstats[q.id].lastCorrect).length;
+    if (wrong) {
+      score += wrong * 0.3;
+      reasons.push(`${wrong} offene Fehler`);
+    }
+    if (score > 0) out.push({ node: n, score, accuracy: st.accuracy, reason: reasons.join(' · ') });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
+export interface Suggestion {
+  kind: 'review' | 'mistakes' | 'continue' | 'weak' | 'new';
+  title: string;
+  detail: string;
+  route: string;
+  nodeId?: ID;
+}
+
+/** Was sollte ich als Nächstes lernen? Reihenfolge: fällige Karten, Fehler, angefangene Lektion, Schwächen, Neues. */
+export function suggestions(): Suggestion[] {
+  const out: Suggestion[] = [];
+  const all = allStats();
+  if (all.dueCards > 0) out.push({ kind: 'review', title: `${all.dueCards} Karteikarten fällig`, detail: 'Wiederholen, bevor du sie vergisst.', route: '/cards/all' });
+  const mistakes = Object.values(state.qstats).filter((s) => !s.lastCorrect && state.questions[s.id]).length;
+  if (mistakes > 0) out.push({ kind: 'mistakes', title: `${mistakes} Fragen aus der Fehlerkiste`, detail: 'Falsch beantwortete Fragen erneut üben.', route: '/quiz/all?mode=mistakes' });
+  const last = state.profile.lastPosition;
+  const lastNode = last?.nodeId ? state.nodes[last.nodeId] : undefined;
+  if (lastNode && !state.progress[lastNode.id]?.completed && lastNode.blocks.length)
+    out.push({ kind: 'continue', title: `Weiterlesen: ${lastNode.title}`, detail: 'Dort weitermachen, wo du aufgehört hast.', route: `/learn/${lastNode.id}`, nodeId: lastNode.id });
+  for (const w of weaknesses(2)) out.push({ kind: 'weak', title: `Festigen: ${w.node.title}`, detail: w.reason, route: `/quiz/${w.node.id}`, nodeId: w.node.id });
+  // nächste noch nicht begonnene Lektion im meistgenutzten Fach
+  const subjects = Object.values(state.subjects).sort((a, b) => a.order - b.order);
+  for (const s of subjects) {
+    const next = lessonOrder(s.id).find((n) => n.blocks.length && !state.progress[n.id]?.completed);
+    if (next) {
+      out.push({ kind: 'new', title: `Neu: ${next.title}`, detail: s.name, route: `/learn/${next.id}`, nodeId: next.id });
+      if (out.length >= 5) break;
+    }
+  }
+  return out.slice(0, 6);
+}

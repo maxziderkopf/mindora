@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgd" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#151a46"/><stop offset="0.6" stop-color="#0a0c26"/><stop offset="1" stop-color="#04050d"/></radialGradient>
+    <linearGradient id="gd" x1="100" y1="420" x2="420" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8b5cf6"/><stop offset="0.5" stop-color="#6366f1"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+    <filter id="glowd" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="hazed" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="28"/></filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bgd)"/>
+  
+  <ellipse cx="256" cy="240" rx="150" ry="130" fill="#6366f1" opacity="0.14" filter="url(#hazed)"/>
+  <g fill="none" stroke="#a78bfa" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowd)">
+    <path d="M244 116 C214 94 166 104 152 142 C118 154 104 202 122 232 C100 266 116 316 158 326 C172 362 220 372 244 348" stroke-width="7"/>
+    <path d="M150 210 H186 L206 190 H226" stroke-width="6"/><path d="M136 262 H172 L192 282 H222" stroke-width="6"/><path d="M196 146 V172 L214 190" stroke-width="6"/><path d="M180 320 H206 L226 300 V270" stroke-width="6"/><path d="M206 236 H232" stroke-width="6"/>
+    <circle cx="150" cy="210" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="226" cy="190" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="136" cy="262" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="222" cy="282" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="196" cy="146" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="180" cy="320" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="226" cy="270" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="232" cy="236" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="206" cy="236" r="8" stroke-width="5" fill="#0b0d1f"/>
+  </g>
+  <g transform="translate(512 0) scale(-1 1)"><g fill="none" stroke="#22d3ee" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowd)">
+    <path d="M244 116 C214 94 166 104 152 142 C118 154 104 202 122 232 C100 266 116 316 158 326 C172 362 220 372 244 348" stroke-width="7"/>
+    <path d="M150 210 H186 L206 190 H226" stroke-width="6"/><path d="M136 262 H172 L192 282 H222" stroke-width="6"/><path d="M196 146 V172 L214 190" stroke-width="6"/><path d="M180 320 H206 L226 300 V270" stroke-width="6"/><path d="M206 236 H232" stroke-width="6"/>
+    <circle cx="150" cy="210" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="226" cy="190" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="136" cy="262" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="222" cy="282" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="196" cy="146" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="180" cy="320" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="226" cy="270" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="232" cy="236" r="8" stroke-width="5" fill="#0b0d1f"/><circle cx="206" cy="236" r="8" stroke-width="5" fill="#0b0d1f"/>
+  </g></g>
+  <g filter="url(#glowd)">
+    <path d="M256 430 V104" stroke="#ecfeff" stroke-width="9" stroke-linecap="round"/>
+    <polygon points="256,52 228,92 284,92" fill="#ecfeff" stroke="#ecfeff" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+</svg>

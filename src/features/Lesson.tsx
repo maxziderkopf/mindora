@@ -1,0 +1,245 @@
+// Lernmodus: Lektion lesen oder anhören. Lesefortschritt wird pro Abschnitt gespeichert,
+// der vorgelesene Satz (und wenn möglich das Wort) wird hervorgehoben.
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, CheckCircle2, Headphones, Pause, Pencil, Zap, Brain, MessageCircle } from 'lucide-react';
+import { nextLesson, nodePath, state, upsert, useStore, updateProfile, bus } from '../lib/store';
+import { navigate } from '../lib/router';
+import { XP, record, startStudyTimer } from '../lib/gamification';
+import { buildLessonTrack, tts, useTts } from '../lib/tts';
+import { plain } from '../lib/text';
+import { sound } from '../lib/sound';
+import { BlockView } from '../components/BlockView';
+import { Empty, ProgressBar, TopBar } from '../components/ui';
+import type { NodeProgress } from '../lib/types';
+
+function saveProgress(nodeId: string, patch: Partial<NodeProgress>) {
+  const prev = state.progress[nodeId] ?? { id: nodeId, readBlocks: [], completed: false, lastVisited: Date.now() };
+  upsert('progress', { ...prev, ...patch, id: nodeId, lastVisited: Date.now() });
+}
+
+export function LessonPage({ id }: { id: string }) {
+  const app = useStore();
+  const node = app.nodes[id];
+  const t = useTts();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const trackIsMine = t.track?.nodeId === id;
+  const prevTrackNode = useRef<string | undefined>(t.track?.nodeId);
+
+  // Position merken & Lernzeit messen
+  useEffect(() => {
+    if (!node) return;
+    updateProfile({ lastPosition: { route: `/learn/${id}`, label: node.title, sub: `Lernen · ${state.subjects[node.subjectId]?.name ?? ''}`, nodeId: id, ts: Date.now() } });
+    const stop = startStudyTimer(id);
+    const p = state.progress[id];
+    if (p?.lastBlock && !p.completed) {
+      setTimeout(() => document.getElementById(`blk-${p.lastBlock}`)?.scrollIntoView({ block: 'center' }), 200);
+    } else window.scrollTo(0, 0);
+    return stop;
+  }, [id]);
+
+  // Gelesene Abschnitte erfassen
+  useEffect(() => {
+    if (!node || !containerRef.current) return;
+    const timers = new Map<string, number>();
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const bid = (e.target as HTMLElement).dataset.block!;
+          if (e.isIntersecting) {
+            timers.set(
+              bid,
+              window.setTimeout(() => {
+                const p = state.progress[id];
+                const block = node.blocks.find((b) => b.id === bid);
+                if (!block || block.type === 'heading') return saveProgress(id, { lastBlock: bid });
+                if (p?.readBlocks.includes(bid)) return saveProgress(id, { lastBlock: bid });
+                saveProgress(id, { readBlocks: [...(p?.readBlocks ?? []), bid], lastBlock: bid });
+                if (!p?.completed) record('section', XP.section, { nodeId: id });
+              }, 1600),
+            );
+          } else {
+            clearTimeout(timers.get(bid));
+          }
+        }
+      },
+      { threshold: 0.6 },
+    );
+    containerRef.current.querySelectorAll('[data-block]').forEach((el) => obs.observe(el));
+    return () => {
+      obs.disconnect();
+      timers.forEach((x) => clearTimeout(x));
+    };
+  }, [id, node?.blocks]);
+
+  // Aktiven Satz hervorheben + mitscrollen + Wort-Hervorhebung
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    root.querySelectorAll('.tts-active').forEach((el) => el.classList.remove('tts-active'));
+    root.querySelectorAll('.tts-block').forEach((el) => el.classList.remove('tts-block'));
+    const hl = (CSS as any).highlights as Map<string, any> | undefined;
+    hl?.delete('tts-word');
+    if (!trackIsMine) return;
+    const seg = t.track!.segments[t.index];
+    if (!seg) return;
+    const el = root.querySelector(`[data-seg="${CSS.escape(seg.id)}"]`) as HTMLElement | null;
+    if (!el) return;
+    el.classList.add('tts-active');
+    el.closest('[data-block]')?.classList.add('tts-block');
+    if (state.profile.settings.ttsFollow && t.playing) {
+      const r = el.getBoundingClientRect();
+      if (r.top < 90 || r.bottom > innerHeight - 200) el.scrollIntoView({ block: 'center', behavior: state.profile.settings.reduceMotion ? 'auto' : 'smooth' });
+    }
+    // Wort-Hervorhebung (CSS Custom Highlight API), nur wenn Anzeige- und Sprechtext übereinstimmen
+    if (hl && t.word && t.word.segId === seg.id && typeof (window as any).Highlight === 'function') {
+      const shown = el.textContent ?? '';
+      const offset = seg.speak.indexOf(plain(seg.display ?? '').trim().slice(0, 12));
+      if (offset >= 0 && !/\$/.test(seg.display ?? '')) {
+        const start = t.word.start - offset;
+        const end = start + t.word.len;
+        if (start >= 0 && end <= shown.length) {
+          const range = document.createRange();
+          let pos = 0;
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          let n: Node | null;
+          let started = false;
+          while ((n = walker.nextNode())) {
+            const len = n.textContent?.length ?? 0;
+            if (!started && start < pos + len) {
+              range.setStart(n, start - pos);
+              started = true;
+            }
+            if (started && end <= pos + len) {
+              range.setEnd(n, end - pos);
+              hl.set('tts-word', new (window as any).Highlight(range));
+              break;
+            }
+            pos += len;
+          }
+        }
+      }
+    }
+  }, [t.index, t.track, t.word, t.playing, trackIsMine]);
+
+  // Wenn die Vorlesefunktion automatisch zum nächsten Kapitel springt, mitnavigieren
+  useEffect(() => {
+    const prev = prevTrackNode.current;
+    prevTrackNode.current = t.track?.nodeId;
+    if (prev === id && t.track?.nodeId && t.track.nodeId !== id) {
+      saveProgress(id, { completed: true });
+      navigate(`/learn/${t.track.nodeId}`, { replace: true });
+    }
+  }, [t.track?.nodeId]);
+
+  if (!node) return <div className="page"><Empty title="Lektion nicht gefunden" /></div>;
+  const subject = app.subjects[node.subjectId];
+  const p = app.progress[id];
+  const readable = node.blocks.filter((b) => b.type !== 'heading').length;
+  const read = p?.completed ? readable : Math.min(readable, p?.readBlocks.length ?? 0);
+  const next = nextLesson(id);
+  const path = nodePath(id);
+  const questions = Object.values(app.questions).filter((q) => q.nodeId === id).length;
+  const cards = Object.values(app.cards).filter((c) => c.nodeId === id).length;
+
+  const ensureTrack = () => {
+    if (!trackIsMine) tts.load(buildLessonTrack(node, expanded), 0, false);
+  };
+  const listen = () => {
+    if (trackIsMine) tts.toggle();
+    else {
+      // ab dem zuletzt gelesenen Abschnitt starten
+      const track = buildLessonTrack(node, expanded);
+      const start = p?.lastBlock && !p.completed ? Math.max(0, track.segments.findIndex((s) => s.blockId === p.lastBlock)) : 0;
+      tts.load(track, start, true);
+    }
+  };
+  const playBlock = (blockId: string) => {
+    ensureTrack();
+    tts.playBlock(blockId);
+  };
+  const onExpand = (blockId: string, open: boolean) => {
+    const nx = new Set(expanded);
+    open ? nx.add(blockId) : nx.delete(blockId);
+    setExpanded(nx);
+    if (trackIsMine) {
+      const curId = t.track!.segments[t.index]?.id;
+      const track = buildLessonTrack(node, nx);
+      tts.load(track, Math.max(0, track.segments.findIndex((s) => s.id === curId)), t.playing);
+    }
+  };
+  const onTextClick = (e: React.MouseEvent) => {
+    if (!trackIsMine) return;
+    const seg = (e.target as HTMLElement).closest('[data-seg]') as HTMLElement | null;
+    if (!seg || (e.target as HTMLElement).closest('button, a, input, .visual')) return;
+    const i = t.track!.segments.findIndex((s) => s.id === seg.dataset.seg);
+    if (i >= 0) tts.seek(i, true);
+  };
+  const complete = () => {
+    const first = !p?.completed;
+    saveProgress(id, { completed: true, readBlocks: node.blocks.map((b) => b.id) });
+    if (first) {
+      record('lesson', XP.lesson, { nodeId: id });
+      sound('complete');
+      bus.emit({ type: 'confetti' });
+    }
+  };
+
+  return (
+    <>
+      <div style={{ position: 'sticky', top: 0, zIndex: 20 }}>
+      <TopBar
+        title={node.title}
+        sub={path.slice(0, -1).map((x) => x.title).join(' › ') || subject?.name}
+        backTo={`/topic/${id}`}
+        right={
+          <>
+            <button className="iconbtn" aria-label="Bearbeiten" onClick={() => navigate(`/edit/${id}`)}><Pencil size={18} /></button>
+            {node.blocks.length > 0 && (
+              <button className={`btn sm ${trackIsMine && t.playing ? '' : 'primary'}`} onClick={listen} aria-label="Vorlesen">
+                {trackIsMine && t.playing ? <Pause size={16} /> : <Headphones size={16} />}
+                <span className="hide-sm">{trackIsMine && t.playing ? 'Pause' : 'Vorlesen'}</span>
+              </button>
+            )}
+          </>
+        }
+      />
+        <ProgressBar value={readable ? read / readable : 0} className="success" />
+      </div>
+      <div className="page narrow">
+        {node.blocks.length === 0 ? (
+          <Empty icon="book" title="Noch kein Lerninhalt" text="Schreibe den Inhalt selbst, übernimm ihn aus einem Material oder lass dir vom Assistenten helfen." action={<button className="btn primary" onClick={() => navigate(`/edit/${id}`)}><Pencil size={16} /> Inhalt schreiben</button>} />
+        ) : (
+          <article className="lesson" ref={containerRef} onClick={onTextClick}>
+            <div className="tiny muted bold" style={{ textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>{subject?.name}</div>
+            <h1 style={{ marginBottom: 22 }}><span className="seg" data-seg={`title-${id}`}>{node.title}</span></h1>
+            {node.blocks.map((b) => (
+              <BlockView key={b.id} block={b} onPlay={playBlock} onExpand={onExpand} expanded={expanded.has(b.id)} />
+            ))}
+            <div className="card" style={{ marginTop: 30, textAlign: 'center' }}>
+              {p?.completed ? (
+                <>
+                  <CheckCircle2 size={40} color="var(--success)" />
+                  <h2 style={{ margin: '8px 0 4px' }}>Lektion abgeschlossen</h2>
+                  <p className="small muted">Festige das Gelernte jetzt mit Fragen und Karteikarten.</p>
+                </>
+              ) : (
+                <>
+                  <h2 style={{ marginBottom: 6 }}>Fertig gelesen?</h2>
+                  <p className="small muted" style={{ marginBottom: 14 }}>Schließe die Lektion ab und sammle {XP.lesson} XP.</p>
+                  <button className="btn primary big" onClick={complete}><CheckCircle2 size={20} /> Lektion abschließen</button>
+                </>
+              )}
+              <div className="row wrap" style={{ justifyContent: 'center', marginTop: 16 }}>
+                {questions > 0 && <button className="btn" onClick={() => navigate(`/quiz/${id}`)}><Zap size={16} /> Quiz ({questions})</button>}
+                {cards > 0 && <button className="btn" onClick={() => navigate(`/cards/${id}`)}><Brain size={16} /> Karten ({cards})</button>}
+                <button className="btn" onClick={() => navigate(`/assistant?node=${id}`)}><MessageCircle size={16} /> Fragen stellen</button>
+                {next && <button className="btn primary" onClick={() => { if (!p?.completed) complete(); navigate(`/learn/${next.id}`); }}>Weiter: {next.title} <ArrowRight size={16} /></button>}
+              </div>
+            </div>
+          </article>
+        )}
+      </div>
+    </>
+  );
+}

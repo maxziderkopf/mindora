@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>F-Varianten</title>
+<style>
+  body { margin: 0; background: #0a0c13; color: #eceef6; font-family: system-ui, 'Segoe UI', sans-serif; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { color: #9aa3b8; margin: 0 0 22px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+  .card { background: #141824; border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 16px; }
+  .card.orig { border-color: rgba(139,108,255,0.6); }
+  .big { width: 100%; aspect-ratio: 1; border-radius: 22%; object-fit: cover; display: block; }
+  .row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .small { width: 60px; height: 60px; border-radius: 14px; object-fit: cover; }
+  .tiny { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; }
+  .label { font-weight: 700; }
+  .src { font-size: 12px; color: #9aa3b8; }
+  .phone { margin-top: 28px; background: linear-gradient(160deg, #3b2a75, #12324f); border-radius: 26px; padding: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 18px; max-width: 520px; }
+  .phone div { text-align: center; font-size: 11px; color: #fff; }
+  .phone img { width: 60px; height: 60px; border-radius: 15px; object-fit: cover; display: block; margin: 0 auto 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
+</style>
+</head>
+<body>
+<h1>Varianten von F (Neon-Gehirn mit Pfeil)</h1>
+<p>Lila umrandet: dein Favorit F. F1–F4 sind selbst gezeichnete Vektor-Icons (beliebig scharf, Farben frei änderbar), F5 ist eine neue Canva-Variante.</p>
+<div class="grid" id="grid"></div>
+<div class="phone" id="phone"></div>
+<script>
+const icons = [
+  ['F', 'Original (Favorit)', 'F-netz-gehirn.png', 'Canva', true],
+  ['F1', 'Neon klassisch', 'F1-neon-gehirn.svg', 'Vektor'],
+  ['F2', 'Neon warm (Orange–Pink)', 'F2-neon-gehirn-warm.svg', 'Vektor'],
+  ['F3', 'Im leuchtenden Ring', 'F3-neon-gehirn-ring.svg', 'Vektor'],
+  ['F4', 'Symmetrisch, Pfeil in der Mitte', 'F4-neon-gehirn-symmetrisch.svg', 'Vektor'],
+  ['F5', 'Canva-Variante', 'F5-canva-variante.png', 'Canva'],
+];
+const grid = document.getElementById('grid');
+const phone = document.getElementById('phone');
+for (const [k, name, file, src, orig] of icons) {
+  grid.insertAdjacentHTML('beforeend', `<div class="card ${orig ? 'orig' : ''}"><img class="big" src="${file}" alt="${name}"><div class="row"><img class="small" src="${file}" alt=""><img class="tiny" src="${file}" alt=""><div><div class="label">${k} – ${name}</div><div class="src">${src}</div></div></div></div>`);
+  phone.insertAdjacentHTML('beforeend', `<div><img src="${file}" alt="">${k}</div>`);
+}
+</script>
+</body>
+</html>

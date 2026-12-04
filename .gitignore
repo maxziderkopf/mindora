@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.local
+.env
+.env.*
+# Daten des optionalen Sync-Servers (enthalten Lernstände)
+mindora-sync.json
+lernwerk-sync.json
+*.tmp
+# Lokale Werkzeug-Einstellungen
+.claude/

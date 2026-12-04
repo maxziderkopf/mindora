@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Icon-Vergleich</title>
+<style>
+  body { margin: 0; background: #0a0c13; color: #eceef6; font-family: system-ui, 'Segoe UI', sans-serif; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { color: #9aa3b8; margin: 0 0 22px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+  .card { background: #141824; border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 16px; }
+  .big { width: 100%; aspect-ratio: 1; border-radius: 22%; object-fit: cover; display: block; }
+  .row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .small { width: 60px; height: 60px; border-radius: 14px; object-fit: cover; }
+  .tiny { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; }
+  .label { font-weight: 700; }
+  .src { font-size: 12px; color: #9aa3b8; }
+  .phone { margin-top: 28px; background: linear-gradient(160deg, #3b2a75, #12324f); border-radius: 26px; padding: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 18px; max-width: 520px; }
+  .phone div { text-align: center; font-size: 11px; color: #fff; }
+  .phone img { width: 60px; height: 60px; border-radius: 15px; object-fit: cover; display: block; margin: 0 auto 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
+</style>
+</head>
+<body>
+<h1>Icon-Entwürfe</h1>
+<p>Groß, in Homescreen-Größe (60 px) und als Tab-Symbol (32 px). A–F: KI-Bilder aus Canva · G–I: selbst gezeichnete Vektor-Icons (beliebig scharf).</p>
+<div class="grid" id="grid"></div>
+<div class="phone" id="phone"></div>
+<script>
+const icons = [
+  ['A', 'Gehirn-Glühbirne', 'A-gehirn-gluehbirne.png', 'Canva'],
+  ['B', 'Buch mit Rakete', 'B-buch-rakete.png', 'Canva'],
+  ['C', 'Fuchs mit Doktorhut', 'C-fuchs.png', 'Canva'],
+  ['D', 'Netz-Pfeil', 'D-netz-pfeil.png', 'Canva'],
+  ['E', 'Pfeil minimal', 'E-pfeil-minimal.png', 'Canva'],
+  ['F', 'Netz-Gehirn mit Pfeil', 'F-netz-gehirn.png', 'Canva'],
+  ['G', 'Sternbild-Pfeil', 'G-sternbild-pfeil.svg', 'Vektor'],
+  ['H', 'Wissens-Kern', 'H-wissens-kern.svg', 'Vektor'],
+  ['I', 'Lernpfad zum Stern', 'I-lernpfad.svg', 'Vektor'],
+];
+const grid = document.getElementById('grid');
+const phone = document.getElementById('phone');
+for (const [k, name, file, src] of icons) {
+  grid.insertAdjacentHTML('beforeend', `<div class="card"><img class="big" src="${file}" alt="${name}"><div class="row"><img class="small" src="${file}" alt=""><img class="tiny" src="${file}" alt=""><div><div class="label">${k} – ${name}</div><div class="src">${src}</div></div></div></div>`);
+  phone.insertAdjacentHTML('beforeend', `<div><img src="${file}" alt="">${k}</div>`);
+}
+</script>
+</body>
+</html>

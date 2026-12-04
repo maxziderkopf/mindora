@@ -1,0 +1,326 @@
+// App-Zustand: alles liegt im Speicher und wird bei jeder Änderung sofort in IndexedDB geschrieben.
+import { useSyncExternalStore } from 'react';
+import * as db from './db';
+import {
+  COLLECTIONS,
+  type Card,
+  type CollectionName,
+  type Collections,
+  type ContentPack,
+  type ID,
+  type Profile,
+  type Settings,
+  type TopicNode,
+  type Tombstone,
+} from './types';
+import { newSrs } from './srs';
+
+export const DEFAULT_SETTINGS: Settings = {
+  name: '',
+  dailyGoal: 50,
+  newCardsPerDay: 15,
+  sound: true,
+  reduceMotion: false,
+  ttsRate: 1,
+  ttsVoice: null,
+  ttsVoiceEn: null,
+  ttsAutoNext: true,
+  ttsFollow: true,
+  ttsWakeLock: false,
+  aiKey: '',
+  aiModel: 'claude-opus-5-5',
+  syncUrl: '',
+  syncToken: '',
+  examPassPercent: 70,
+};
+
+function defaultProfile(): Profile {
+  const t = Date.now();
+  return {
+    id: 'profile',
+    createdAt: t,
+    updatedAt: t,
+    onboarded: false,
+    settings: { ...DEFAULT_SETTINGS },
+    achievements: {},
+    questsClaimed: {},
+    installedPacks: {},
+    chat: [],
+  };
+}
+
+export interface AppState extends Collections {
+  profile: Profile;
+  tombstones: Record<ID, Tombstone>;
+  ready: boolean;
+}
+
+function emptyCollections(): Collections {
+  return Object.fromEntries(COLLECTIONS.map((c) => [c, {}])) as unknown as Collections;
+}
+
+export const state: AppState = { ...emptyCollections(), profile: defaultProfile(), tombstones: {}, ready: false };
+
+let version = 0;
+const listeners = new Set<() => void>();
+let notifyScheduled = false;
+
+function notify() {
+  version++;
+  if (notifyScheduled) return;
+  notifyScheduled = true;
+  queueMicrotask(() => {
+    notifyScheduled = false;
+    listeners.forEach((l) => l());
+  });
+}
+
+export function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function getVersion() {
+  return version;
+}
+
+/** React-Hook: rendert neu, sobald sich der Zustand ändert. */
+export function useStore(): AppState {
+  useSyncExternalStore(subscribe, getVersion);
+  return state;
+}
+
+/** Memoisiert eine teure Ableitung pro Zustandsversion. */
+export function memo<T>(fn: () => T): () => T {
+  let v = -1;
+  let cached: T;
+  return () => {
+    if (v !== version) {
+      cached = fn();
+      v = version;
+    }
+    return cached;
+  };
+}
+
+export const uid = () =>
+  (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`).replace(/-/g, '').slice(0, 16);
+
+export async function loadState() {
+  const results = await Promise.all(COLLECTIONS.map((c) => db.getAll(c)));
+  COLLECTIONS.forEach((c, i) => {
+    const map: Record<string, any> = {};
+    for (const item of results[i]) map[item.id] = item;
+    (state as any)[c] = map;
+  });
+  const profile = await db.get<Profile>('meta', 'profile');
+  state.profile = profile
+    ? { ...defaultProfile(), ...profile, settings: { ...DEFAULT_SETTINGS, ...profile.settings } }
+    : defaultProfile();
+  const tombs = await db.getAll<Tombstone>('tombstones');
+  state.tombstones = Object.fromEntries(tombs.map((t) => [t.id, t]));
+  state.ready = true;
+  notify();
+}
+
+// ---------- Schreiboperationen ----------
+
+export function upsert<K extends CollectionName>(coll: K, items: any | any[]) {
+  const list = Array.isArray(items) ? items : [items];
+  const t = Date.now();
+  const out = list.map((it) => {
+    const prev = (state[coll] as any)[it.id];
+    const merged = { ...(prev ?? {}), ...it, createdAt: prev?.createdAt ?? it.createdAt ?? t, updatedAt: t };
+    (state[coll] as any)[it.id] = merged;
+    return merged;
+  });
+  notify();
+  db.putMany(coll, out).catch((e) => console.error('Speichern fehlgeschlagen', e));
+  return out;
+}
+
+export function remove(coll: CollectionName, ids: ID[]) {
+  if (!ids.length) return;
+  const t = Date.now();
+  const tombs: Tombstone[] = [];
+  for (const id of ids) {
+    delete (state[coll] as any)[id];
+    const tomb = { id: `${coll}:${id}`, collection: coll, createdAt: t, updatedAt: t };
+    state.tombstones[tomb.id] = tomb;
+    tombs.push(tomb);
+  }
+  notify();
+  db.delMany(coll, ids).catch(console.error);
+  db.putMany('tombstones', tombs).catch(console.error);
+}
+
+export function updateProfile(patch: Partial<Profile>) {
+  state.profile = { ...state.profile, ...patch, updatedAt: Date.now() };
+  notify();
+  db.put('meta', state.profile).catch(console.error);
+}
+
+export function updateSettings(patch: Partial<Settings>) {
+  updateProfile({ settings: { ...state.profile.settings, ...patch } });
+}
+
+/** Ersetzt Daten von außen (Import / Synchronisation) ohne Zeitstempel zu verändern. */
+export async function replaceRaw(coll: CollectionName | 'tombstones', items: any[]) {
+  const target = coll === 'tombstones' ? state.tombstones : (state as any)[coll];
+  for (const it of items) target[it.id] = it;
+  notify();
+  await db.putMany(coll, items);
+}
+
+export async function deleteRaw(coll: CollectionName, ids: ID[]) {
+  for (const id of ids) delete (state as any)[coll][id];
+  notify();
+  await db.delMany(coll, ids);
+}
+
+export async function resetAll() {
+  await db.clearAll();
+  Object.assign(state, emptyCollections(), { profile: defaultProfile(), tombstones: {} });
+  notify();
+}
+
+// ---------- Selektoren für den Themenbaum ----------
+
+export function childrenOf(subjectId: ID, parentId: ID | null): TopicNode[] {
+  return Object.values(state.nodes)
+    .filter((n) => n.subjectId === subjectId && (n.parentId ?? null) === parentId)
+    .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+}
+
+export function descendantIds(nodeId: ID): ID[] {
+  const out: ID[] = [nodeId];
+  const byParent = new Map<ID, ID[]>();
+  for (const n of Object.values(state.nodes)) {
+    if (!n.parentId) continue;
+    if (!byParent.has(n.parentId)) byParent.set(n.parentId, []);
+    byParent.get(n.parentId)!.push(n.id);
+  }
+  for (let i = 0; i < out.length; i++) out.push(...(byParent.get(out[i]) ?? []));
+  return out;
+}
+
+export function subjectNodeIds(subjectId: ID): ID[] {
+  return Object.values(state.nodes)
+    .filter((n) => n.subjectId === subjectId)
+    .map((n) => n.id);
+}
+
+/** Auflösung eines "Scopes" (Fach-ID, Knoten-ID oder "all") zu Knoten-IDs. */
+export function scopeNodeIds(scope: string): ID[] {
+  if (scope === 'all' || !scope) return Object.keys(state.nodes);
+  const ids = scope.split(',');
+  const out = new Set<ID>();
+  for (const id of ids) {
+    if (state.subjects[id]) subjectNodeIds(id).forEach((x) => out.add(x));
+    else if (state.nodes[id]) descendantIds(id).forEach((x) => out.add(x));
+  }
+  return [...out];
+}
+
+export function scopeLabel(scope: string): string {
+  if (scope === 'all' || !scope) return 'Alle Fächer';
+  const ids = scope.split(',');
+  if (ids.length > 1) return `${ids.length} Themen`;
+  return state.subjects[ids[0]]?.name ?? state.nodes[ids[0]]?.title ?? 'Auswahl';
+}
+
+export function nodePath(nodeId: ID): TopicNode[] {
+  const path: TopicNode[] = [];
+  let cur: TopicNode | undefined = state.nodes[nodeId];
+  let guard = 0;
+  while (cur && guard++ < 50) {
+    path.unshift(cur);
+    cur = cur.parentId ? state.nodes[cur.parentId] : undefined;
+  }
+  return path;
+}
+
+/** Lektionen eines Fachs in Lesereihenfolge (Tiefensuche) – für "nächstes Kapitel". */
+export function lessonOrder(subjectId: ID): TopicNode[] {
+  const out: TopicNode[] = [];
+  const walk = (parent: ID | null) => {
+    for (const n of childrenOf(subjectId, parent)) {
+      out.push(n);
+      walk(n.id);
+    }
+  };
+  walk(null);
+  return out;
+}
+
+export function nextLesson(nodeId: ID): TopicNode | undefined {
+  const n = state.nodes[nodeId];
+  if (!n) return;
+  const order = lessonOrder(n.subjectId).filter((x) => x.blocks.length > 0);
+  const i = order.findIndex((x) => x.id === nodeId);
+  return i >= 0 ? order[i + 1] : undefined;
+}
+
+/** Löscht einen Knoten samt Unterkapiteln und zugehörigen Fragen, Karten und Aufgaben. */
+export function deleteNodeCascade(nodeId: ID) {
+  const ids = new Set(descendantIds(nodeId));
+  remove('questions', Object.values(state.questions).filter((q) => ids.has(q.nodeId)).map((q) => q.id));
+  remove('cards', Object.values(state.cards).filter((c) => ids.has(c.nodeId)).map((c) => c.id));
+  remove('exercises', Object.values(state.exercises).filter((e) => ids.has(e.nodeId)).map((e) => e.id));
+  remove('progress', [...ids].filter((id) => state.progress[id]));
+  for (const m of Object.values(state.materials)) if (m.nodeId && ids.has(m.nodeId)) upsert('materials', { ...m, nodeId: null });
+  remove('nodes', [...ids]);
+}
+
+export function deleteSubjectCascade(subjectId: ID) {
+  for (const n of childrenOf(subjectId, null)) deleteNodeCascade(n.id);
+  remove('nodes', subjectNodeIds(subjectId));
+  for (const m of Object.values(state.materials)) if (m.subjectId === subjectId) upsert('materials', { ...m, subjectId: null, nodeId: null });
+  remove('subjects', [subjectId]);
+  const packs = { ...state.profile.installedPacks };
+  const s = state.subjects[subjectId];
+  if (s?.packId) delete packs[s.packId];
+  updateProfile({ installedPacks: packs });
+}
+
+// ---------- Inhaltspakete ----------
+
+export function installPack(pack: ContentPack) {
+  const t = Date.now();
+  const order = Object.keys(state.subjects).length;
+  const existing = state.subjects[pack.subject.id];
+  upsert('subjects', { ...pack.subject, packId: pack.id, order: existing?.order ?? order, createdAt: t });
+  upsert('nodes', pack.nodes.map((n) => ({ ...n, packId: pack.id })));
+  upsert('questions', pack.questions);
+  upsert('exercises', pack.exercises);
+  // Karten: Lernstand bestehender Karten behalten
+  upsert(
+    'cards',
+    pack.cards.map((c) => ({ ...c, srs: state.cards[c.id]?.srs ?? newSrs() }) as Card),
+  );
+  updateProfile({ installedPacks: { ...state.profile.installedPacks, [pack.id]: pack.version } });
+}
+
+// ---------- Event-Bus für UI-Effekte (Konfetti, Toasts, XP) ----------
+
+type BusEvent =
+  | { type: 'toast'; text: string; tone?: 'info' | 'success' | 'error' | 'xp'; icon?: string }
+  | { type: 'xp'; amount: number }
+  | { type: 'levelup'; level: number }
+  | { type: 'achievement'; id: string }
+  | { type: 'confetti' };
+
+const busListeners = new Set<(e: BusEvent) => void>();
+export const bus = {
+  emit(e: BusEvent) {
+    busListeners.forEach((l) => l(e));
+  },
+  on(fn: (e: BusEvent) => void) {
+    busListeners.add(fn);
+    return () => {
+      busListeners.delete(fn);
+    };
+  },
+};
+
+export const toast = (text: string, tone: 'info' | 'success' | 'error' | 'xp' = 'info') => bus.emit({ type: 'toast', text, tone });

@@ -1,0 +1,241 @@
+// Karteikarten mit Spaced Repetition. Umdrehen per Tippen/Leertaste, Bewerten per Buttons, Tasten 1–4
+// oder Wischen (rechts = Gut, links = Nochmal). "Nochmal"-Karten kommen in derselben Sitzung wieder.
+import { useEffect, useRef, useState } from 'react';
+import { Brain, RotateCcw, Volume2, X, Pencil } from 'lucide-react';
+import { scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile, bus } from '../lib/store';
+import { navigate } from '../lib/router';
+import { RATING_LABELS, isDue, isNew, previewLabel, schedule, type Rating } from '../lib/srs';
+import { XP, dayKey, record, startStudyTimer } from '../lib/gamification';
+import { sound } from '../lib/sound';
+import { tts } from '../lib/tts';
+import { toSpeech } from '../lib/text';
+import type { Card } from '../lib/types';
+import { RichText } from '../components/RichText';
+import { Empty, ProgressBar, Ring } from '../components/ui';
+import { CardEditor } from './Editors';
+
+function buildSession(scope: string, extraNew = 0): Card[] {
+  const ids = new Set(scopeNodeIds(scope));
+  const cards = Object.values(state.cards).filter((c) => ids.has(c.nodeId));
+  const due = cards.filter((c) => isDue(c.srs)).sort((a, b) => a.srs.due - b.srs.due);
+  // Tageslimit für neue Karten
+  const today = dayKey();
+  const newToday = Object.values(state.events).filter((e) => e.type === 'card' && e.meta?.wasNew && dayKey(e.ts) === today).length;
+  const limit = Math.max(0, state.profile.settings.newCardsPerDay - newToday) + extraNew;
+  const fresh = cards.filter((c) => isNew(c.srs)).slice(0, limit);
+  // schwierige Karten (viele Fehler) bevorzugt
+  return [...due.sort((a, b) => b.srs.lapses - a.srs.lapses), ...fresh];
+}
+
+export function FlashcardsPage({ scope }: { scope: string }) {
+  useStore();
+  const [extra, setExtra] = useState(0);
+  const [session, setSession] = useState<Card[]>(() => buildSession(scope));
+  const [i, setI] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [stats, setStats] = useState({ reviewed: 0, again: 0, xp: 0 });
+  const [drag, setDrag] = useState(0);
+  const [edit, setEdit] = useState(false);
+  const start = useRef<number | null>(null);
+  const label = scopeLabel(scope);
+  const card = session[i] ? state.cards[session[i].id] ?? session[i] : undefined;
+  const done = i >= session.length;
+
+  useEffect(() => {
+    updateProfile({ lastPosition: { route: `/cards/${scope}`, label: `Karteikarten: ${label}`, sub: 'Wiederholen', ts: Date.now() } });
+    return startStudyTimer(state.nodes[scope] ? scope : undefined);
+  }, []);
+
+  const rate = (r: Rating) => {
+    if (!card || !flipped) return;
+    const wasNew = isNew(card.srs);
+    const srs = schedule(card.srs, r);
+    upsert('cards', { ...card, srs });
+    const xp = XP.card[r];
+    record('card', xp, { nodeId: card.nodeId, correct: r >= 2, meta: { rating: r, wasNew } });
+    sound(r === 0 ? 'wrong' : 'flip');
+    setStats((s) => ({ reviewed: s.reviewed + 1, again: s.again + (r === 0 ? 1 : 0), xp: s.xp + xp }));
+    if (r === 0) {
+      // Karte später in dieser Sitzung wiederholen
+      const copy = [...session];
+      copy.splice(Math.min(copy.length, i + 4), 0, { ...card, srs });
+      setSession(copy);
+    }
+    setFlipped(false);
+    setDrag(0);
+    setI((v) => v + 1);
+    tts.pause();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (edit || (e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        if (!flipped) {
+          setFlipped(true);
+          sound('flip');
+        } else rate(2);
+      }
+      const n = parseInt(e.key, 10);
+      if (flipped && n >= 1 && n <= 4) rate((n - 1) as Rating);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  useEffect(() => {
+    if (done && stats.reviewed > 0) {
+      sound('complete');
+      bus.emit({ type: 'confetti' });
+    }
+  }, [done]);
+
+  const speak = (text: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    tts.speakOnce(toSpeech(text));
+  };
+
+  if (!session.length) {
+    const ids = new Set(scopeNodeIds(scope));
+    const total = Object.values(state.cards).filter((c) => ids.has(c.nodeId)).length;
+    const remainingNew = Object.values(state.cards).filter((c) => ids.has(c.nodeId) && isNew(c.srs)).length;
+    return (
+      <div className="page narrow focus">
+        <div className="row" style={{ paddingTop: 'var(--safe-t)' }}>
+          <button className="iconbtn" aria-label="Schließen" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}><X size={22} /></button>
+        </div>
+        <Empty
+          icon="brain"
+          title={total ? 'Alles wiederholt! 🎉' : 'Keine Karteikarten'}
+          text={total ? 'Für heute ist nichts mehr fällig. Dein Gedächtnis dankt dir – morgen geht es weiter.' : 'In diesem Bereich gibt es noch keine Karten.'}
+          action={
+            remainingNew > 0 ? (
+              <button className="btn primary" onClick={() => { setExtra(extra + 10); setSession(buildSession(scope, extra + 10)); setI(0); }}>
+                10 weitere neue Karten lernen
+              </button>
+            ) : undefined
+          }
+        />
+      </div>
+    );
+  }
+
+  if (done) {
+    return (
+      <div className="page narrow focus stack-lg">
+        <div className="result-hero">
+          <div className="big-emoji">🧠</div>
+          <h1 style={{ marginTop: 10 }}>Sitzung geschafft!</h1>
+          <p className="muted">{label}</p>
+        </div>
+        <div className="stat-tiles">
+          <div className="stat-tile"><div className="v">{stats.reviewed}</div><div className="l">Wiederholungen</div></div>
+          <div className="stat-tile" style={{ borderColor: 'rgba(255,204,77,0.5)' }}><div className="v" style={{ color: 'var(--xp)' }}>+{stats.xp}</div><div className="l">XP</div></div>
+          <div className="stat-tile"><div className="v">{stats.reviewed ? Math.round(((stats.reviewed - stats.again) / stats.reviewed) * 100) : 0}%</div><div className="l">gewusst</div></div>
+        </div>
+        <p className="small muted center">Die Karten kommen wieder, kurz bevor du sie vergessen würdest. Schwierige Karten siehst du öfter.</p>
+        <div className="col">
+          <button className="btn primary big block" onClick={() => { setSession(buildSession(scope, extra + 10)); setExtra(extra + 10); setI(0); setStats({ reviewed: 0, again: 0, xp: 0 }); }}>
+            <RotateCcw size={18} /> Weitere Karten
+          </button>
+          <button className="btn ghost block" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}>Fertig</button>
+        </div>
+      </div>
+    );
+  }
+
+  const c = card!;
+  const onPointerDown = (e: React.PointerEvent) => {
+    start.current = e.clientX;
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (start.current !== null && flipped) setDrag(e.clientX - start.current);
+  };
+  const onPointerUp = () => {
+    if (start.current === null) return;
+    const d = drag;
+    start.current = null;
+    if (flipped && d > 90) return rate(2);
+    if (flipped && d < -90) return rate(0);
+    setDrag(0);
+    if (Math.abs(d) < 8) {
+      setFlipped(!flipped);
+      sound('flip');
+    }
+  };
+  const remaining = session.length - i;
+  return (
+    <>
+      <div className="quiz-top">
+        <button className="iconbtn" aria-label="Beenden" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}><X size={22} /></button>
+        <ProgressBar value={i / session.length} thick />
+        <span className="chip tiny"><Brain size={12} /> {remaining}</span>
+      </div>
+      <div className="page narrow focus" style={{ paddingTop: 10 }}>
+        <div className="row between tiny muted bold" style={{ marginBottom: 10 }}>
+          <span>{state.nodes[c.nodeId]?.title}</span>
+          <span>{isNew(c.srs) ? 'NEU' : c.srs.lapses > 1 ? `schwierig · ${c.srs.lapses}× vergessen` : `Intervall ${c.srs.interval} T.`}</span>
+        </div>
+        <div className="flash-wrap" style={{ position: 'relative' }}>
+          <div className="swipe-hint" style={{ left: 10, background: 'var(--error)', opacity: drag < -30 ? Math.min(1, -drag / 90) : 0 }}>Nochmal</div>
+          <div className="swipe-hint" style={{ right: 10, background: 'var(--success)', color: '#052', opacity: drag > 30 ? Math.min(1, drag / 90) : 0 }}>Gut</div>
+          <div
+            className={`flashcard ${flipped ? 'flipped' : ''}`}
+            style={{ transform: `${flipped ? 'rotateY(180deg)' : ''} translateX(${flipped ? -drag : drag}px) rotate(${(flipped ? -drag : drag) / 30}deg)`, transition: start.current !== null ? 'none' : undefined, minHeight: 320 }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => { start.current = null; setDrag(0); }}
+            role="button"
+            aria-label={flipped ? 'Antwort, antippen zum Umdrehen' : 'Frage, antippen für die Antwort'}
+          >
+            <div className="flash-face">
+              <span className="face-label">Frage</span>
+              <div className="face-tools">
+                <button className="iconbtn sm" aria-label="Vorlesen" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => speak(c.front, e)}><Volume2 size={16} /></button>
+              </div>
+              <div><RichText text={c.front} /></div>
+              <div className="tiny muted" style={{ marginTop: 10 }}>Antippen zum Umdrehen</div>
+            </div>
+            <div className="flash-face back">
+              <span className="face-label">Antwort</span>
+              <div className="face-tools row" style={{ gap: 2 }}>
+                <button className="iconbtn sm" aria-label="Bearbeiten" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setEdit(true); }}><Pencil size={15} /></button>
+                <button className="iconbtn sm" aria-label="Vorlesen" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => speak(c.back, e)}><Volume2 size={16} /></button>
+              </div>
+              <div className="small muted" style={{ fontWeight: 500 }}><RichText text={c.front} /></div>
+              <div style={{ height: 1, width: '60%', background: 'var(--border-strong)' }} />
+              <div><RichText text={c.back} /></div>
+            </div>
+          </div>
+        </div>
+        <div style={{ marginTop: 22 }}>
+          {flipped ? (
+            <>
+              <div className="tiny muted center" style={{ marginBottom: 8 }}>Wie gut wusstest du es?</div>
+              <div className="rate-grid">
+                {([0, 1, 2, 3] as Rating[]).map((r) => (
+                  <button key={r} className={`rate-btn r${r}`} onClick={() => rate(r)}>
+                    {RATING_LABELS[r]}
+                    <small>{previewLabel(c.srs, r)}</small>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <button className="btn primary big block" onClick={() => { setFlipped(true); sound('flip'); }}>Antwort zeigen</button>
+          )}
+          <div className="tiny muted center" style={{ marginTop: 12 }}>
+            <span className="hide-sm">Tastatur: Leertaste = umdrehen · 1–4 = bewerten · </span>Wischen: → gut, ← nochmal
+          </div>
+        </div>
+        <div className="row" style={{ justifyContent: 'center', marginTop: 18 }}>
+          <Ring value={stats.reviewed ? (stats.reviewed - stats.again) / stats.reviewed : 0} size={40} stroke={5}><span className="tiny">{stats.reviewed}</span></Ring>
+          <span className="small muted">heute in dieser Sitzung wiederholt</span>
+        </div>
+      </div>
+      <CardEditor open={edit} card={c} nodeId={c.nodeId} onClose={() => setEdit(false)} />
+    </>
+  );
+}

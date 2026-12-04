@@ -1,0 +1,64 @@
+// Spaced Repetition nach dem SM-2-Prinzip mit vier Bewertungen.
+import type { SrsState } from './types';
+
+export type Rating = 0 | 1 | 2 | 3; // Nochmal, Schwer, Gut, Leicht
+export const RATING_LABELS = ['Nochmal', 'Schwer', 'Gut', 'Leicht'] as const;
+
+const DAY = 86_400_000;
+const MIN = 60_000;
+
+export function newSrs(): SrsState {
+  return { due: 0, interval: 0, ease: 2.5, reps: 0, lapses: 0 };
+}
+
+export function isNew(s: SrsState) {
+  return s.reps === 0 && s.lapses === 0 && !s.last;
+}
+
+/** Fälligkeit auf 4 Uhr morgens des Zieltags legen, damit Karten "über Nacht" fällig werden. */
+function dueInDays(days: number, now: number) {
+  const d = new Date(now + days * DAY);
+  d.setHours(4, 0, 0, 0);
+  return d.getTime();
+}
+
+export function schedule(s: SrsState, rating: Rating, now = Date.now()): SrsState {
+  let { interval, ease, reps, lapses } = s;
+  if (rating === 0) {
+    lapses = reps > 0 ? lapses + 1 : lapses;
+    reps = 0;
+    interval = 0;
+    ease = Math.max(1.3, ease - 0.2);
+    return { due: now + MIN, interval, ease, reps, lapses, last: now };
+  }
+  if (rating === 1) {
+    interval = reps === 0 ? 1 : Math.max(interval + 1, Math.round(interval * 1.2));
+    ease = Math.max(1.3, ease - 0.15);
+  } else if (rating === 2) {
+    interval = reps === 0 ? 1 : reps === 1 ? 3 : Math.round(interval * ease);
+  } else {
+    interval = reps === 0 ? 4 : Math.round(Math.max(interval, 1) * ease * 1.3);
+    ease = ease + 0.15;
+  }
+  interval = Math.min(interval, 3650);
+  return { due: dueInDays(interval, now), interval, ease, reps: reps + 1, lapses, last: now };
+}
+
+export function previewLabel(s: SrsState, rating: Rating): string {
+  if (rating === 0) return '< 1 Min';
+  const n = schedule(s, rating).interval;
+  if (n < 1) return 'heute';
+  if (n === 1) return '1 Tag';
+  if (n < 30) return `${n} Tage`;
+  if (n < 365) return `${Math.round(n / 30)} Mon.`;
+  return `${(n / 365).toFixed(1)} J.`;
+}
+
+export function isDue(s: SrsState, now = Date.now()) {
+  return !isNew(s) && s.due <= now;
+}
+
+/** "Gefestigt": Intervall von mindestens 7 Tagen. */
+export function isMature(s: SrsState) {
+  return s.interval >= 7;
+}
