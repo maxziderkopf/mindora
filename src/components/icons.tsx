@@ -2,14 +2,14 @@
 import {
   Activity, Atom, BarChart3, Binary, BookOpen, Brain, Calculator, Calendar, Check, ChevronLeft, ChevronRight, Code2, Compass, Cpu, Crown,
   Database, FlaskConical, Flame, Globe, GraduationCap, Headphones, Home, Languages, Layers, Library, Lightbulb, List, MessageCircle, Moon, Music,
-  Palette, Pencil, Sigma, Sparkles, Star, Sun, Target, Trophy, Zap, Landmark, Leaf, HeartPulse, Briefcase, Dumbbell, Goal, Copy,
+  Palette, Pencil, Printer, Sigma, Sparkles, Star, Sun, Target, Trophy, Zap, Landmark, Leaf, HeartPulse, Briefcase, Dumbbell, Goal, Copy,
   type LucideIcon,
 } from 'lucide-react';
 
 export const SUBJECT_ICONS: Record<string, LucideIcon> = {
   sigma: Sigma, code: Code2, atom: Atom, languages: Languages, calculator: Calculator, cpu: Cpu, database: Database, flask: FlaskConical,
   globe: Globe, book: BookOpen, brain: Brain, palette: Palette, music: Music, landmark: Landmark, leaf: Leaf, heart: HeartPulse,
-  briefcase: Briefcase, dumbbell: Dumbbell, binary: Binary, lightbulb: Lightbulb, layers: Layers, graduation: GraduationCap,
+  briefcase: Briefcase, dumbbell: Dumbbell, binary: Binary, lightbulb: Lightbulb, layers: Layers, graduation: GraduationCap, printer: Printer,
 };
 
 const GENERIC: Record<string, LucideIcon> = {

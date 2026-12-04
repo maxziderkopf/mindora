@@ -4,11 +4,15 @@ import mathe from '../src/content/seed-mathematik';
 import info from '../src/content/seed-informatik';
 import physik from '../src/content/pack-physik';
 import englisch from '../src/content/pack-englisch';
+import cpp from '../src/content/pack-cpp';
+import oop from '../src/content/pack-oop';
+import vokabeln from '../src/content/pack-vokabeln';
+import druck3d from '../src/content/pack-3d-druck';
 import { checkExercise, gradeQuestion } from '../src/lib/answerCheck';
 import { VISUALS } from '../src/visuals';
 import type { Question } from '../src/lib/types';
 
-const packs = [mathe, info, physik, englisch];
+const packs = [mathe, info, physik, englisch, cpp, oop, vokabeln, druck3d];
 
 describe.each(packs.map((p) => [p.id, p] as const))('Paket %s', (_id, pack) => {
   it('hat eindeutige IDs und gültige Verweise', () => {
@@ -29,6 +33,15 @@ describe.each(packs.map((p) => [p.id, p] as const))('Paket %s', (_id, pack) => {
         for (const c of q.correct!) expect(c, q.id).toBeLessThan(q.options!.length);
         const answer = q.type === 'single' ? q.correct![0] : q.correct;
         expect(gradeQuestion(q, answer).ok, q.id).toBe(true);
+      } else if (q.type === 'line') {
+        expect(q.lines!.length, q.id).toBeGreaterThan(1);
+        expect(q.correct![0], q.id).toBeLessThan(q.lines!.length);
+        expect(gradeQuestion(q, q.correct![0]).ok, q.id).toBe(true);
+      } else if (q.type === 'order') {
+        const lines = q.lines!;
+        expect(lines.length, q.id).toBeGreaterThan(1);
+        expect(gradeQuestion(q, lines.map((_, i) => i)).ok, q.id).toBe(true);
+        expect(gradeQuestion(q, [...lines.keys()].reverse()).ok, q.id).toBe(lines.join() === [...lines].reverse().join());
       } else if (q.type === 'truefalse') {
         expect(gradeQuestion(q, q.correct![0]).ok, q.id).toBe(true);
         expect(gradeQuestion(q, 1 - q.correct![0]).ok, q.id).toBe(false);
@@ -41,9 +54,17 @@ describe.each(packs.map((p) => [p.id, p] as const))('Paket %s', (_id, pack) => {
 
   it('jede Übungsaufgabe akzeptiert ihre Musterlösung', () => {
     for (const ex of pack.exercises as any[]) {
+      if (ex.mode === 'self') {
+        expect(ex.solutionCode?.length, ex.id).toBeGreaterThan(10);
+        continue;
+      }
       expect(checkExercise(ex, ex.answer).ok, ex.id).toBe(true);
       expect(ex.solution.length, ex.id).toBeGreaterThan(0);
     }
+  });
+
+  it('Texte enthalten keine HTML-Reste', () => {
+    for (const n of pack.nodes) for (const b of n.blocks) if ('text' in b) expect(b.text.replace(/`[^`]*`/g, ''), n.id).not.toMatch(/&[a-z]+;|<\/?[a-z]+[ >]/i);
   });
 
   it('verwendet nur existierende Grafiken', () => {

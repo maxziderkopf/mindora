@@ -613,3 +613,36 @@ figure img { max-width: 100%; border-radius: 14px; border: 1px solid var(--borde
 .readiness { font-size: 2.4rem; font-weight: 850; letter-spacing: -0.02em; line-height: 1; }
 .grid.tiles2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 520px) { .grid.tiles2 .mode-tile { padding: 14px; } .grid.tiles2 .mode-tile .d { font-size: 0.75rem; } }
+
+/* ============ Code-Fragen (Zeile antippen / sortieren) ============ */
+.codepick { border-radius: 14px; background: #0b0e17; border: 1px solid var(--border-strong); overflow: hidden; }
+.codepick.order { min-height: 54px; }
+.codepick.order.ok { border-color: var(--success); }
+.codepick.order.bad { border-color: var(--error); }
+.codeline { display: flex; align-items: center; gap: 4px; width: 100%; text-align: left; padding: 9px 12px; border: 0; border-bottom: 1px solid rgba(255,255,255,0.05); background: transparent; color: var(--text); font-family: var(--mono); font-size: 0.86rem; white-space: pre; overflow-x: auto; cursor: pointer; transition: background 0.15s; }
+.codeline:last-child { border-bottom: 0; }
+.codeline:hover:not(:disabled) { background: rgba(139,108,255,0.1); }
+.codeline .ln-no { width: 2em; flex-shrink: 0; color: #4a5168; user-select: none; }
+.codeline.selected { background: rgba(139,108,255,0.22); box-shadow: inset 3px 0 0 var(--accent); }
+.codeline.correct { background: var(--success-soft); box-shadow: inset 3px 0 0 var(--success); }
+.codeline.wrong { background: var(--error-soft); box-shadow: inset 3px 0 0 var(--error); }
+.codeline.pool { white-space: pre-wrap; }
+.codeline:disabled { cursor: default; }
+
+/* ============ Zeichnungen (aus „3D-Druck Wissen“) ============ */
+.zeichnung-bild { background: #f4f6f9; border: 1px solid var(--border-strong); border-radius: 16px; padding: 10px; }
+.zeichnung-bild svg { width: 100%; height: auto; display: block; }
+.zeichnung svg .blau  { fill: #4a7ebb; stroke: #2c5382; stroke-width: 3; stroke-linejoin: round; }
+.zeichnung svg .orange { fill: #f0a04b; stroke: #c07327; stroke-width: 3; stroke-linejoin: round; }
+.zeichnung svg .grau  { fill: #c2c8d0; stroke: #8b939e; stroke-width: 3; stroke-linejoin: round; }
+.zeichnung svg .metall { fill: #9aa3ad; stroke: #5f6771; stroke-width: 2.5; stroke-linejoin: round; }
+.zeichnung svg .hell  { fill: #e9edf2; stroke: #8b939e; stroke-width: 2.5; }
+.zeichnung svg .pfeil { fill: none; stroke: #1a1a1a; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.zeichnung svg .pfeil-k { fill: #1a1a1a; }
+.zeichnung svg .hilfs { fill: none; stroke: #8b939e; stroke-width: 2; stroke-dasharray: 6 5; }
+.zeichnung svg .bem   { fill: #3a4049; font: 600 15px system-ui, sans-serif; }
+.zeichnung svg .bem-k { fill: #6b737e; font: 500 13px system-ui, sans-serif; }
+.reduce-motion .zeichnung svg * { animation: none !important; }
+
+/* Code ohne Schrift-Ligaturen (sonst wird << zu ≪) */
+code, pre, .codeline, .codeblock, .textarea.mono { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

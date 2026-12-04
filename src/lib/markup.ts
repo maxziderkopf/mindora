@@ -53,12 +53,16 @@ export function parseMarkup(src: string): Block[] {
     if (t.startsWith('```') || t.startsWith('~~~')) {
       flush();
       const fence = t.slice(0, 3);
-      const lang = t.slice(3).trim() || 'text';
+      // Kopfzeile: ```sprache Bildunterschrift   – ~~~zeichnung erzeugt eine Zeichnung (SVG)
+      const head = t.slice(3).trim();
+      const lang = head.split(/\s+/)[0] || 'text';
+      const caption = head.slice(lang.length).trim() || undefined;
       const code: string[] = [];
       i++;
       while (i < lines.length && !lines[i].trim().startsWith(fence)) code.push(lines[i++]);
       i++;
-      blocks.push({ id: bid(), type: 'code', lang, code: code.join('\n') });
+      if (lang === 'zeichnung') blocks.push({ id: bid(), type: 'svg', svg: code.join('\n'), caption });
+      else blocks.push({ id: bid(), type: 'code', lang, code: code.join('\n'), caption });
       continue;
     }
     if (t.startsWith('$$')) {
@@ -170,7 +174,9 @@ export function blocksToMarkup(blocks: Block[]): string {
         case 'formula':
           return `$$ ${b.tex}${b.caption ? ' || ' + b.caption : ''} $$`;
         case 'code':
-          return '```' + b.lang + '\n' + b.code + '\n```';
+          return '```' + b.lang + (b.caption ? ' ' + b.caption : '') + '\n' + b.code + '\n```';
+        case 'svg':
+          return '~~~zeichnung' + (b.caption ? ' ' + b.caption : '') + '\n' + b.svg + '\n~~~';
         case 'visual':
           return `[grafik:${b.visual} ${attrsToString({ ...b.params, ...(b.caption ? { caption: b.caption } : {}) })}]`;
         case 'image':

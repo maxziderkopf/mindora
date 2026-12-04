@@ -179,6 +179,23 @@ export function QuestionEditor({ open, onClose, nodeId, question }: { open: bool
     toast(question ? 'Frage gespeichert' : 'Frage hinzugefügt', 'success');
     onClose();
   };
+  // Code-Fragen (Zeile antippen / sortieren) stammen aus Inhaltspaketen: ansehen und löschen
+  if (question && (question.type === 'line' || question.type === 'order')) {
+    return (
+      <Sheet open={open} onClose={onClose} title="Code-Frage">
+        <div className="stack">
+          <p className="small muted">{question.type === 'line' ? 'Fehlerhafte Zeile antippen' : 'Zeilen sortieren'} – dieser Fragetyp kommt aus einem Inhaltspaket und lässt sich hier nur ansehen.</p>
+          <div className="bold">{question.prompt}</div>
+          <pre className="textarea mono" style={{ whiteSpace: 'pre-wrap', minHeight: 0 }}>{(question.lines ?? []).map((l, i) => `${i + 1}  ${l}`).join('\n')}</pre>
+          {question.explanation && <p className="small">{question.explanation}</p>}
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <button className="btn danger sm" onClick={async () => { if (await confirmDialog('Frage löschen?', { danger: true, ok: 'Löschen' })) { remove('questions', [question.id]); onClose(); } }}><Trash2 size={15} /> Löschen</button>
+            <button className="btn" onClick={onClose}>Schließen</button>
+          </div>
+        </div>
+      </Sheet>
+    );
+  }
   return (
     <Sheet open={open} onClose={onClose} title={question ? 'Frage bearbeiten' : 'Neue Frage'}>
       <div className="stack">
@@ -297,8 +314,12 @@ export function ExerciseEditor({ open, onClose, nodeId, exercise }: { open: bool
   const [hints, setHints] = useState('');
   const [solution, setSolution] = useState('');
   const [difficulty, setDifficulty] = useState<1 | 2 | 3>(2);
+  const [solutionCode, setSolutionCode] = useState('');
+  const [explain, setExplain] = useState('');
   useEffect(() => {
     if (!open) return;
+    setSolutionCode(exercise?.solutionCode ?? '');
+    setExplain(exercise?.explain ?? '');
     setTitle(exercise?.title ?? '');
     setPrompt(exercise?.prompt ?? '');
     setMode(exercise?.mode ?? 'number');
@@ -310,6 +331,7 @@ export function ExerciseEditor({ open, onClose, nodeId, exercise }: { open: bool
   const save = () => {
     upsert('exercises', {
       id: exercise?.id ?? uid(), nodeId, title: title.trim() || undefined, prompt: prompt.trim(), mode, answer: answer.trim(),
+      solutionCode: mode === 'self' ? solutionCode : undefined, explain: mode === 'self' ? explain.trim() || undefined : undefined, lang: mode === 'self' ? exercise?.lang ?? 'cpp' : undefined,
       hints: hints.split('\n').map((h) => h.trim()).filter(Boolean), solution: solution.split('\n').map((h) => h.trim()).filter(Boolean), difficulty,
     } as Exercise);
     toast('Aufgabe gespeichert', 'success');
@@ -322,12 +344,19 @@ export function ExerciseEditor({ open, onClose, nodeId, exercise }: { open: bool
         <div className="field"><label>Aufgabenstellung</label><textarea className="textarea" style={{ minHeight: 80 }} value={prompt} onChange={(e) => setPrompt(e.target.value)} /></div>
         <div className="field">
           <label>Art der Lösung</label>
-          <Segmented value={mode} onChange={setMode} options={[{ value: 'number', label: 'Zahl' }, { value: 'expr', label: 'Term' }, { value: 'equation', label: 'Gleichung lösen' }, { value: 'text', label: 'Text' }]} />
+          <Segmented value={mode} onChange={setMode} options={[{ value: 'number', label: 'Zahl' }, { value: 'expr', label: 'Term' }, { value: 'equation', label: 'Gleichung lösen' }, { value: 'text', label: 'Text' }, { value: 'self', label: 'Code (Selbstvergleich)' }]} />
           <span className="hint">
-            {mode === 'expr' ? 'Lösung als Term, z. B. 6x + 2. Jede Zeile des Rechenwegs wird auf Gleichwertigkeit geprüft.' : mode === 'equation' ? 'Lösung wie „x = 3“ oder mehrere: „x = -2; x = 2“. Jede Umformung im Rechenweg wird geprüft.' : mode === 'number' ? 'Zahl, z. B. 12,5. Rechnungen wie „= 2·5 = 10“ im Rechenweg werden nachgerechnet.' : 'Mehrere akzeptierte Antworten mit | trennen.'}
+            {mode === 'expr' ? 'Lösung als Term, z. B. 6x + 2. Jede Zeile des Rechenwegs wird auf Gleichwertigkeit geprüft.' : mode === 'equation' ? 'Lösung wie „x = 3“ oder mehrere: „x = -2; x = 2“. Jede Umformung im Rechenweg wird geprüft.' : mode === 'number' ? 'Zahl, z. B. 12,5. Rechnungen wie „= 2·5 = 10“ im Rechenweg werden nachgerechnet.' : mode === 'self' ? 'Programmieraufgabe: Du schreibst deine Lösung und vergleichst sie mit der Musterlösung.' : 'Mehrere akzeptierte Antworten mit | trennen.'}
           </span>
         </div>
-        <div className="field"><label>Lösung</label><input className="input" value={answer} onChange={(e) => setAnswer(e.target.value)} /></div>
+        {mode === 'self' ? (
+          <>
+            <div className="field"><label>Musterlösung (Code)</label><textarea className="textarea mono" style={{ minHeight: 140 }} value={solutionCode} onChange={(e) => setSolutionCode(e.target.value)} /></div>
+            <div className="field"><label>Erklärung zur Lösung</label><textarea className="textarea" style={{ minHeight: 70 }} value={explain} onChange={(e) => setExplain(e.target.value)} /></div>
+          </>
+        ) : (
+          <div className="field"><label>Lösung</label><input className="input" value={answer} onChange={(e) => setAnswer(e.target.value)} /></div>
+        )}
         <div className="field"><label>Hilfestellungen (eine pro Zeile, werden nacheinander gezeigt)</label><textarea className="textarea" style={{ minHeight: 70 }} value={hints} onChange={(e) => setHints(e.target.value)} /></div>
         <div className="field"><label>Lösungsweg (ein Schritt pro Zeile)</label><textarea className="textarea" style={{ minHeight: 90 }} value={solution} onChange={(e) => setSolution(e.target.value)} /></div>
         <div className="field"><label>Schwierigkeit</label><Segmented value={difficulty} onChange={setDifficulty} options={[{ value: 1, label: 'leicht' }, { value: 2, label: 'mittel' }, { value: 3, label: 'schwer' }]} /></div>
@@ -335,7 +364,7 @@ export function ExerciseEditor({ open, onClose, nodeId, exercise }: { open: bool
           {exercise ? <button className="btn danger sm" onClick={async () => { if (await confirmDialog('Aufgabe löschen?', { danger: true, ok: 'Löschen' })) { remove('exercises', [exercise.id]); onClose(); } }}><Trash2 size={15} /> Löschen</button> : <span />}
           <div className="row">
             <button className="btn ghost" onClick={onClose}>Abbrechen</button>
-            <button className="btn primary" disabled={!prompt.trim() || !answer.trim()} onClick={save}>Speichern</button>
+            <button className="btn primary" disabled={!prompt.trim() || (mode === 'self' ? !solutionCode.trim() : !answer.trim())} onClick={save}>Speichern</button>
           </div>
         </div>
       </div>

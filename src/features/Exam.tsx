@@ -245,6 +245,8 @@ function answerText(q: Question, a: any): string {
   if (a === undefined || a === null || (Array.isArray(a) && !a.length) || a === '') return '— keine Antwort —';
   if (q.type === 'input') return String(a);
   if (q.type === 'truefalse') return a === 1 ? 'Richtig' : 'Falsch';
+  if (q.type === 'line') return 'Zeile ' + (a + 1) + ': ' + ((q.lines ?? [])[a]?.trim() ?? '');
+  if (q.type === 'order') return (a as number[]).map((k, i) => i + 1 + '. ' + ((q.lines ?? [])[k]?.trim() ?? '')).join('\n');
   if (Array.isArray(a)) return a.map((k) => q.options?.[k]).join(' · ');
   return q.options?.[a] ?? '';
 }

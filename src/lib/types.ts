@@ -46,9 +46,12 @@ export type Block =
   | { id: string; type: 'formula'; tex: string; caption?: string }
   | { id: string; type: 'code'; lang: string; code: string; caption?: string }
   | { id: string; type: 'visual'; visual: string; params?: Record<string, any>; caption?: string }
-  | { id: string; type: 'image'; src: string; caption?: string };
+  | { id: string; type: 'image'; src: string; caption?: string }
+  /** Gezeichnete Erklärgrafik (SVG-Quelltext), z. B. aus „3D-Druck Wissen“ */
+  | { id: string; type: 'svg'; svg: string; caption?: string };
 
-export type QuestionType = 'single' | 'multi' | 'truefalse' | 'input';
+/** line = fehlerhafte Codezeile antippen, order = Zeilen in die richtige Reihenfolge bringen */
+export type QuestionType = 'single' | 'multi' | 'truefalse' | 'input' | 'line' | 'order';
 export type AnswerMode = 'text' | 'number' | 'expr';
 
 export interface Question extends Base {
@@ -56,7 +59,12 @@ export interface Question extends Base {
   type: QuestionType;
   prompt: string;
   options?: string[];
-  /** single/multi: Indizes der richtigen Optionen; truefalse: [1] = wahr, [0] = falsch */
+  /** Code-Ausschnitt zur Frage (z. B. „Was gibt der Code aus?“) */
+  code?: string;
+  lang?: string;
+  /** line/order: die Codezeilen (bei order in richtiger Reihenfolge) */
+  lines?: string[];
+  /** single/multi: Indizes der richtigen Optionen; truefalse: [1] = wahr, [0] = falsch; line: [fehlerhafte Zeile] */
   correct?: number[];
   /** input: akzeptierte Antworten */
   answers?: string[];
@@ -85,7 +93,8 @@ export interface Card extends Base {
   generated?: boolean;
 }
 
-export type ExerciseMode = 'expr' | 'number' | 'text' | 'equation';
+/** self = Programmieraufgabe: Lösung schreiben, mit Musterlösung vergleichen, selbst bewerten */
+export type ExerciseMode = 'expr' | 'number' | 'text' | 'equation' | 'self';
 
 export interface Exercise extends Base {
   nodeId: ID;
@@ -98,6 +107,11 @@ export interface Exercise extends Base {
   hints: string[];
   solution: string[]; // Lösungsschritte
   difficulty: 1 | 2 | 3;
+  /** Musterlösung als Code (mode self) */
+  solutionCode?: string;
+  lang?: string;
+  /** Erklärung zur Musterlösung */
+  explain?: string;
 }
 
 export type MaterialKind = 'text' | 'pdf' | 'image' | 'note';

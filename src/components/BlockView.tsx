@@ -29,7 +29,15 @@ function Sentences({ blockId, text, start = 0 }: { blockId: string; text: string
   );
 }
 
-const CALLOUT_ICON = { merke: BookMarked, tipp: Lightbulb, achtung: AlertTriangle, info: Info };
+/** Zeichnungen enthalten nur Grafik: Skripte und Ereignis-Attribute werden sicherheitshalber entfernt. */
+function safeSvg(svg: string) {
+  return svg
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '')
+    .replace(/(href|xlink:href)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '');
+}
+
+const CALLOUT_ICON ={ merke: BookMarked, tipp: Lightbulb, achtung: AlertTriangle, info: Info };
 const CALLOUT_TITLE = { merke: 'Merke', tipp: 'Tipp', achtung: 'Achtung', info: 'Info' };
 
 export function BlockImage({ src, caption }: { src: string; caption?: string }) {
@@ -192,6 +200,19 @@ export function BlockView({ block: b, onPlay, onExpand, expanded }: { block: Blo
             </div>
           )}
         </div>
+      );
+    case 'svg':
+      return (
+        <figure className="blk zeichnung" id={`blk-${b.id}`} data-block={b.id}>
+          <div className="zeichnung-bild" dangerouslySetInnerHTML={{ __html: safeSvg(b.svg) }} />
+          {b.caption && (
+            <figcaption>
+              <span className="seg" data-seg={`${b.id}~0`}>
+                <Inline text={b.caption} />
+              </span>
+            </figcaption>
+          )}
+        </figure>
       );
     case 'image':
       return (

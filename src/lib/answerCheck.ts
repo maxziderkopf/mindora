@@ -102,6 +102,16 @@ export function gradeQuestion(q: Question, answer: any): CheckResult {
       const cor = new Set(q.correct ?? []);
       return { ok: sel.size === cor.size && [...sel].every((i) => cor.has(i)) };
     }
+    case 'line':
+      return { ok: typeof answer === 'number' && (q.correct ?? []).includes(answer) };
+    case 'order': {
+      // Antwort = Liste der Original-Zeilenindizes in der gewählten Reihenfolge.
+      // Verglichen wird der Text, damit gleiche Zeilen (z. B. "{") austauschbar sind.
+      const lines = q.lines ?? [];
+      const given: number[] = Array.isArray(answer) ? answer : [];
+      if (given.length !== lines.length) return { ok: false };
+      return { ok: given.every((li, k) => (lines[li] ?? '').trim() === (lines[k] ?? '').trim()) };
+    }
     case 'input': {
       const given = String(answer ?? '');
       const accepted = q.answers ?? [];
@@ -114,6 +124,12 @@ export function gradeQuestion(q: Question, answer: any): CheckResult {
 
 export function correctAnswerText(q: Question): string {
   if (q.type === 'input') return (q.answers ?? []).join(' / ');
+  const tick = '`';
+  if (q.type === 'line') {
+    const n = (q.correct ?? [])[0] ?? 0;
+    return `Zeile ${n + 1}: ${tick}${(q.lines ?? [])[n]?.trim() ?? ''}${tick}`;
+  }
+  if (q.type === 'order') return (q.lines ?? []).map((l, i) => `${i + 1}. ${tick}${l.trim()}${tick}`).join('\n');
   if (q.type === 'truefalse') return (q.correct ?? [])[0] === 1 ? 'Richtig' : 'Falsch';
   return (q.correct ?? []).map((i) => q.options?.[i]).filter(Boolean).join(' · ');
 }
@@ -129,6 +145,8 @@ export function checkExercise(ex: Exercise, given: string): CheckResult {
       return checkExpr(given, [ex.answer]);
     case 'text':
       return checkText(given, ex.answer.split('|'));
+    case 'self':
+      return { ok: false, note: 'Vergleiche deine Lösung mit der Musterlösung und bewerte dich selbst.' };
     case 'equation': {
       // Lösung wie "x = 3" oder mehrere "x = 2; x = -2"
       const expected = ex.answer

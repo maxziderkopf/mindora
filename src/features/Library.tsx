@@ -73,3 +73,44 @@ export function LibraryPage() {
     </>
   );
 }
+
+/** Hinweis auf der Startseite: Fächer aus der Bibliothek, die noch nicht installiert sind. */
+export function NewPacksCard() {
+  const app = useStore();
+  const online = useOnline();
+  const [busy, setBusy] = useState(false);
+  const missing = CATALOG.filter((p) => !app.profile.installedPacks[p.id]);
+  if (!missing.length) return null;
+  const all = async () => {
+    setBusy(true);
+    let ok = 0;
+    for (const p of missing) {
+      try {
+        await downloadPack(p);
+        ok++;
+      } catch {
+        /* einzelne Pakete dürfen fehlschlagen */
+      }
+    }
+    setBusy(false);
+    toast(ok === missing.length ? `${ok} Fächer sind jetzt offline verfügbar` : `${ok} von ${missing.length} Fächern geladen – der Rest braucht Internet`, ok ? 'success' : 'error');
+  };
+  return (
+    <div className="card" style={{ borderColor: 'rgba(255,204,77,0.35)' }}>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <IconTile icon="library" color="#ffcc4d" />
+        <div className="grow">
+          <div className="bold">{missing.length === 1 ? 'Ein Fach' : `${missing.length} Fächer`} noch nicht installiert</div>
+          <div className="small muted" style={{ marginTop: 2 }}>{missing.map((p) => p.name).join(', ')}</div>
+          <div className="row wrap" style={{ marginTop: 10 }}>
+            <button className="btn sm primary" disabled={busy || !online} onClick={all}>
+              <CloudDownload size={15} /> {busy ? 'Lädt …' : 'Alle herunterladen'}
+            </button>
+            <button className="btn sm ghost" onClick={() => navigate('/library')}>Einzeln auswählen</button>
+          </div>
+          {!online && <div className="tiny muted" style={{ marginTop: 6 }}>Zum Herunterladen brauchst du einmal Internet.</div>}
+        </div>
+      </div>
+    </div>
+  );
+}

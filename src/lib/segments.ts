@@ -59,6 +59,8 @@ export function blockSegments(b: Block, lang = 'de-DE', opts: { includeDeeper?: 
       return b.caption ? one(b.caption, `${L === 'en' ? 'Interactive graphic' : 'Interaktive Grafik'}: ${toSpeech(b.caption, L)}`) : [];
     case 'image':
       return b.caption ? one(b.caption, `${L === 'en' ? 'Image' : 'Bild'}: ${toSpeech(b.caption, L)}`) : [];
+    case 'svg':
+      return b.caption ? one(b.caption, `Zeichnung: ${toSpeech(b.caption, L)}`) : [];
   }
 }
 

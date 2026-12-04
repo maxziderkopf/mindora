@@ -7,7 +7,7 @@ import { checkExercise, checkSteps, type StepStatus } from '../lib/answerCheck';
 import { record, startStudyTimer } from '../lib/activity';
 import { sound, vibrate } from '../lib/sound';
 import type { Exercise } from '../lib/types';
-import { RichText } from '../components/RichText';
+import { CodeView, RichText } from '../components/RichText';
 import { Empty, ProgressBar, TopBar } from '../components/ui';
 
 const MATH_KEYS = ['x', '^', '(', ')', '=', '/', '*', 'sqrt(', 'π'];
@@ -36,7 +36,11 @@ export function PracticePage({ scope }: { scope: string }) {
     <>
       <TopBar title="Übungsmodus" sub={`${scopeLabel(scope)} · Aufgabe ${(i % list.length) + 1}/${list.length}`} backTo={state.nodes[scope] ? `/topic/${scope}` : '/'} right={<span className="chip success tiny">{solvedCount} gelöst</span>} />
       <ProgressBar value={((i % list.length) + 1) / list.length} className="success" />
-      <ExerciseRunner key={ex.id + i} ex={ex} onSolved={() => setSolved((s) => s + 1)} onNext={() => setI(i + 1)} />
+      {ex.mode === 'self' ? (
+        <SelfExercise key={ex.id + i} ex={ex} onSolved={() => setSolved((s) => s + 1)} onNext={() => setI(i + 1)} />
+      ) : (
+        <ExerciseRunner key={ex.id + i} ex={ex} onSolved={() => setSolved((s) => s + 1)} onNext={() => setI(i + 1)} />
+      )}
     </>
   );
 }
@@ -189,3 +193,64 @@ function ExerciseRunner({ ex, onSolved, onNext }: { ex: Exercise; onSolved: () =
   );
 }
 
+
+/** Programmieraufgabe: selbst lösen, Musterlösung vergleichen, ehrlich selbst bewerten. */
+function SelfExercise({ ex, onSolved, onNext }: { ex: Exercise; onSolved: () => void; onNext: () => void }) {
+  const [code, setCode] = useState('');
+  const [hints, setHints] = useState(0);
+  const [shown, setShown] = useState(false);
+  const [rated, setRated] = useState<boolean | null>(null);
+  const rate = (ok: boolean) => {
+    setRated(ok);
+    record('exercise', { nodeId: ex.nodeId, correct: ok, meta: { self: true, hints } });
+    if (ok) {
+      sound('correct');
+      onSolved();
+    }
+  };
+  return (
+    <div className="page narrow stack-lg">
+      <div className="card">
+        <div className="row between" style={{ marginBottom: 8 }}>
+          <span className="chip tiny">{['', '● Einsteiger', '●● Fortgeschritten', '●●● Knifflig'][ex.difficulty]}</span>
+          <span className="tiny muted">{state.nodes[ex.nodeId]?.title}</span>
+        </div>
+        {ex.title && <h2 style={{ marginBottom: 8 }}>{ex.title}</h2>}
+        <div style={{ fontSize: '1.05rem', lineHeight: 1.6 }}><RichText text={ex.prompt} /></div>
+      </div>
+      <div className="field">
+        <label>Deine Lösung</label>
+        <textarea className="textarea mono" style={{ minHeight: 200 }} value={code} spellCheck={false} autoCapitalize="off" autoCorrect="off"
+          placeholder={'#include <iostream>\n\nint main()\n{\n    \n}'} onChange={(e) => setCode(e.target.value)} />
+        <span className="hint">Schreib hier oder auf Papier bzw. in deiner Entwicklungsumgebung – verglichen wird mit der Musterlösung.</span>
+      </div>
+      {hints > 0 && ex.hints.slice(0, hints).map((h, k) => (
+        <div key={k} className="callout info small"><Lightbulb className="callout-icon" size={18} /><div><div className="callout-title">Tipp {k + 1}</div><RichText text={h} /></div></div>
+      ))}
+      {shown && (
+        <div className="stack">
+          <div className="label">Musterlösung</div>
+          <CodeView code={ex.solutionCode ?? ex.answer} lang={ex.lang ?? 'cpp'} />
+          {ex.explain && <div className="callout tipp small"><div><div className="callout-title">Warum so?</div><RichText text={ex.explain} /></div></div>}
+          {rated === null ? (
+            <div className="card flat">
+              <div className="bold" style={{ marginBottom: 10 }}>Hattest du es im Wesentlichen richtig?</div>
+              <div className="row">
+                <button className="btn success grow" onClick={() => rate(true)}><CheckCircle2 size={18} /> Ja</button>
+                <button className="btn danger grow" onClick={() => rate(false)}><XCircle size={18} /> Noch nicht</button>
+              </div>
+            </div>
+          ) : (
+            <div className={`callout ${rated ? 'tipp' : 'achtung'} small`}><div>{rated ? 'Stark – weiter so!' : 'Kein Problem. Schreib die Lösung einmal selbst ab und versuch die Aufgabe später noch einmal.'}</div></div>
+          )}
+        </div>
+      )}
+      <div className="row wrap">
+        {!shown && <button className="btn primary big grow" onClick={() => setShown(true)}><Eye size={18} /> Musterlösung zeigen</button>}
+        {shown && <button className="btn primary big grow" onClick={onNext}>Nächste Aufgabe <ChevronRight size={18} /></button>}
+        {!shown && hints < ex.hints.length && <button className="btn big" onClick={() => setHints(hints + 1)}><HelpCircle size={18} /> Tipp</button>}
+        <button className="btn ghost" onClick={() => navigate(`/assistant?node=${ex.nodeId}`)}>Assistent fragen</button>
+      </div>
+    </div>
+  );
+}

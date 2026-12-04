@@ -49,6 +49,15 @@ describe('Antwortprüfung', () => {
     expect(gradeQuestion({ ...base, type: 'multi', options: ['a', 'b', 'c'], correct: [0, 2] }, [0]).ok).toBe(false);
     expect(gradeQuestion({ ...base, type: 'truefalse', correct: [0] }, 0).ok).toBe(true);
     expect(gradeQuestion({ ...base, type: 'input', answers: ['8x - 3'], answerMode: 'expr' }, '-3 + 8x').ok).toBe(true);
+    // Zeile antippen
+    expect(gradeQuestion({ ...base, type: 'line', lines: ['a', 'b', 'c'], correct: [1] }, 1).ok).toBe(true);
+    expect(gradeQuestion({ ...base, type: 'line', lines: ['a', 'b', 'c'], correct: [1] }, 2).ok).toBe(false);
+    // Zeilen sortieren: gleiche Zeilen ("{") dürfen vertauscht sein
+    const order = { ...base, type: 'order' as const, lines: ['int main()', '{', 'f();', '{', '}'] };
+    expect(gradeQuestion(order, [0, 1, 2, 3, 4]).ok).toBe(true);
+    expect(gradeQuestion(order, [0, 3, 2, 1, 4]).ok).toBe(true);
+    expect(gradeQuestion(order, [0, 2, 1, 3, 4]).ok).toBe(false);
+    expect(gradeQuestion(order, [0, 1, 2]).ok).toBe(false);
   });
   it('prüft Rechenwege Zeile für Zeile', () => {
     const ex = { mode: 'equation', answer: 'x = 3', hints: [], solution: [] } as unknown as Exercise;
@@ -95,6 +104,24 @@ describe('Text & Vorlesen', () => {
 });
 
 describe('Editor-Auszeichnung', () => {
+  it('Zeichnungen und Code-Bildunterschriften überstehen den Editor', () => {
+    const src = [
+      '~~~zeichnung Eine Rastnase',
+      '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>',
+      '~~~',
+      '',
+      '```cpp Hallo Welt',
+      'int main() {}',
+      '```',
+    ].join('\n');
+    const blocks = parseMarkup(src);
+    expect(blocks.map((b) => b.type)).toEqual(['svg', 'code']);
+    expect((blocks[0] as any).caption).toBe('Eine Rastnase');
+    expect((blocks[1] as any).caption).toBe('Hallo Welt');
+    const again = parseMarkup(blocksToMarkup(blocks)).map((b) => ({ ...b, id: '' }));
+    expect(again).toEqual(blocks.map((b) => ({ ...b, id: '' })));
+  });
+
   it('wandelt Markup in Blöcke und zurück', () => {
     const src = '# Überschrift\n\nText mit **fett**.\n\n> Tipp: Gut gemacht\n\n! Beispiel: Test\nInhalt\n\n- a\n- b\n\n$$ x^2 || Quadrat $$\n\n~~~python\nprint(1)\n~~~\n\n[grafik:function-plot fn="x^2" tangent=true]';
     const blocks = parseMarkup(src);

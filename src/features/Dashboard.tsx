@@ -6,6 +6,7 @@ import { todayStats } from '../lib/activity';
 import { allStats, subjectStats, suggestions } from '../lib/progress';
 import { IconTile, MasteryBar, relTime } from '../components/ui';
 import { Icon } from '../components/icons';
+import { NewPacksCard } from './Library';
 
 function greeting() {
   const h = new Date().getHours();
@@ -65,6 +66,8 @@ export function Dashboard() {
           </div>
         </button>
       )}
+
+      <NewPacksCard />
 
       <div className="grid tiles2">
         <button className="mode-tile" style={{ ['--c' as any]: '#ff5c7a' }} onClick={() => navigate('/quiz/all?mode=mistakes')} disabled={!all.wrong}>
