@@ -3,11 +3,12 @@
 // Aufruf:  node scripts/import-apps.mjs
 // Die Quellordner lassen sich über Umgebungsvariablen ändern (siehe QUELLEN).
 // Erzeugt src/content/pack-cpp.ts, pack-oop.ts, pack-vokabeln.ts, pack-3d-druck.ts.
-// IDs sind stabil (aus den Original-IDs bzw. Zeilennummern), damit ein erneuter Import den Lernstand behält.
+// IDs sind stabil (aus den Original-IDs bzw. bei Vokabeln aus dem Wort selbst), damit ein erneuter Import den Lernstand behält.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import os from 'node:os';
+import crypto from 'node:crypto';
 
 const DOCS = path.join(os.homedir(), 'Documents');
 const QUELLEN = {
@@ -17,6 +18,9 @@ const QUELLEN = {
   druck3d: process.env.QUELLE_3D ?? path.join(DOCS, 'Claude', '3d-druck-wissen'),
 };
 const OUT = path.resolve('src/content');
+// Paketversionen: steigen automatisch, wenn sich der Inhalt ändert. Die App lädt dann die neue Version nach.
+const VERSIONS_FILE = path.join(OUT, 'pack-versions.json');
+const versions = fs.existsSync(VERSIONS_FILE) ? JSON.parse(fs.readFileSync(VERSIONS_FILE, 'utf8')) : {};
 const warnungen = [];
 
 // ---------------------------------------------------------------- Hilfsfunktionen
@@ -116,10 +120,16 @@ class Pack {
     this.cards.push({ id: id ?? `${nodeId}-c${n}`, nodeId, front, back });
   }
   write(file) {
-    const data = { id: this.id, version: 1, subject: this.subject, nodes: this.nodes, questions: this.questions, cards: this.cards, exercises: this.exercises };
+    const inhalt = { subject: this.subject, nodes: this.nodes, questions: this.questions, cards: this.cards, exercises: this.exercises };
+    const hash = crypto.createHash('sha1').update(JSON.stringify(inhalt)).digest('hex').slice(0, 12);
+    const alt = versions[this.id] ?? { version: 1, hash };
+    const version = alt.hash === hash ? alt.version : alt.version + 1;
+    versions[this.id] = { version, hash };
+    fs.writeFileSync(VERSIONS_FILE, JSON.stringify(versions, null, 2) + '\n');
+    const data = { id: this.id, version, subject: this.subject, nodes: this.nodes, questions: this.questions, cards: this.cards, exercises: this.exercises };
     const ts = `// AUTOMATISCH ERZEUGT von scripts/import-apps.mjs – nicht von Hand ändern, sondern das Skript erneut ausführen.\nimport type { ContentPack } from '../lib/types';\n\nconst pack: ContentPack = ${JSON.stringify(data)};\n\nexport default pack;\n`;
     fs.writeFileSync(path.join(OUT, file), ts);
-    console.log(`${file}: ${this.nodes.length} Kapitel, ${this.questions.length} Fragen, ${this.cards.length} Karten, ${this.exercises.length} Aufgaben (${Math.round(ts.length / 1024)} KB)`);
+    console.log(`${file}: ${this.nodes.length} Kapitel, ${this.questions.length} Fragen, ${this.cards.length} Karten, ${this.exercises.length} Aufgaben (${Math.round(ts.length / 1024)} KB, Version ${version}${version !== alt.version ? ' – neu' : ''})`);
   }
 }
 
@@ -295,23 +305,30 @@ function importVokabeln() {
       const nodeId = p.node(listId, title, langId, blocks, quelle);
       // Karten: beide Richtungen, ganze Zeile; Zusatzkarten für Gegenteil und Synonym
       const alleDe = words.map((w) => w.de);
-      words.forEach((w, i) => {
-        const z = `${listId}-z${i + 1}`;
+      // IDs aus dem Wort selbst: Kommen Wörter dazu (auch mittendrin, z. B. eine geklärte offene Frage), bleibt der Lernstand der anderen erhalten.
+      const vergeben = new Map();
+      words.forEach((w) => {
+        const basis = `${listId}-${slug(w.wort) || 'wort'}`;
+        const n = (vergeben.get(basis) ?? 0) + 1;
+        vergeben.set(basis, n);
+        const z = n === 1 ? basis : `${basis}-${n}`;
         const zusatz = [w.en && `🇬🇧 ${w.en}`, w.hinweis && w.hinweis.replace(/\*/g, '')].filter(Boolean).join(' · ');
         p.card(nodeId, `${flagge} ${w.wort}`, `🇩🇪 ${w.de}${zusatz ? `\n${zusatz}` : ''}`, `${z}-hin`);
         p.card(nodeId, `🇩🇪 ${w.de}`, `${flagge} ${w.wort}`, `${z}-rueck`);
         if (w.gegenteil) p.card(nodeId, `⇔ Gegenteil von ${w.wort}?`, w.gegenteil, `${z}-gegen`);
+        if (w.en) p.card(nodeId, `🇬🇧 Englisch für ${w.wort}?`, w.en, `${z}-englisch`);
         // Fragen: Auswahl (Fremdsprache → Deutsch) und Schreiben (Deutsch → Fremdsprache)
         const falsch = distractors(alleDe, w.de, z);
         if (falsch.length === 3) {
           const { options, correct } = withAnswer(w.de, falsch, z);
           p.q(nodeId, { id: `${z}-auswahl`, type: 'single', prompt: `Was bedeutet ${flagge} **${w.wort}**?`, options, correct, explanation: `${w.wort} – ${w.de}`, difficulty: 1 });
         }
-        p.q(nodeId, { id: `${z}-schreiben`, type: 'input', answerMode: 'text', prompt: `Übersetze ins ${sprache === 'Englisch' ? 'Englische' : 'Spanische'}: 🇩🇪 „${w.de}“`, answers: [w.wort], explanation: `${w.de} – ${w.wort}`, difficulty: 2 });
+        p.q(nodeId, { id: `${z}-schreiben`, type: 'input', answerMode: 'vokabel', prompt: `Übersetze ins ${sprache === 'Englisch' ? 'Englische' : 'Spanische'}: 🇩🇪 „${w.de}“`, answers: [w.wort], explanation: `${w.de} – ${w.wort}`, difficulty: 2 });
       });
       synonyme.forEach(([a, b], k) => {
-        p.card(nodeId, `🟰 Anderes Wort für ${a}?`, b, `${listId}-syn${k + 1}-a`);
-        p.card(nodeId, `🟰 Anderes Wort für ${b}?`, a, `${listId}-syn${k + 1}-b`);
+        const s = `${listId}-syn-${slug(a)}-${slug(b)}`;
+        p.card(nodeId, `🟰 Anderes Wort für ${a}?`, b, `${s}-a`);
+        p.card(nodeId, `🟰 Anderes Wort für ${b}?`, a, `${s}-b`);
       });
     }
   }

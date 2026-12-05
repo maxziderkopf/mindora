@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { CheckCircle2, CloudDownload, RefreshCw, WifiOff } from 'lucide-react';
 import { CATALOG, type PackInfo } from '../content/catalog';
-import { installPack, toast, useStore } from '../lib/store';
+import { installPack, state, toast, useStore } from '../lib/store';
 import { navigate } from '../lib/router';
 import { IconTile, TopBar, useOnline } from '../components/ui';
 
@@ -10,6 +10,32 @@ export async function downloadPack(p: PackInfo) {
   const pack = await p.load();
   installPack(pack);
   return pack;
+}
+
+/** Installierte Pakete, von denen es eine neuere Version gibt (z. B. eine neue Vokabelliste). */
+export function outdatedPacks(): PackInfo[] {
+  const installed = state.profile.installedPacks;
+  return CATALOG.filter((p) => installed[p.id] !== undefined && installed[p.id] < p.version);
+}
+
+let updating = false;
+/** Lädt neuere Paketversionen still nach. Lernstand bleibt erhalten; ohne Internet passiert nichts. */
+export async function autoUpdatePacks() {
+  if (updating || !navigator.onLine) return;
+  const todo = outdatedPacks();
+  if (!todo.length) return;
+  updating = true;
+  const done: string[] = [];
+  for (const p of todo) {
+    try {
+      await downloadPack(p);
+      done.push(p.name);
+    } catch {
+      /* nächstes Mal mit Internet */
+    }
+  }
+  updating = false;
+  if (done.length) toast(`Neue Inhalte geladen: ${done.join(', ')}`, 'success');
 }
 
 export function LibraryPage() {
@@ -45,7 +71,8 @@ export function LibraryPage() {
                   <div className="row wrap" style={{ gap: 6 }}>
                     <h3>{p.name}</h3>
                     {p.bundled && <span className="chip tiny">mitgeliefert</span>}
-                    {installed && <span className="chip success tiny"><CheckCircle2 size={12} /> offline verfügbar</span>}
+                    {installed && installed >= p.version && <span className="chip success tiny"><CheckCircle2 size={12} /> offline verfügbar</span>}
+                    {installed && installed < p.version && <span className="chip tiny">neue Inhalte</span>}
                   </div>
                   <p className="small muted" style={{ marginTop: 4 }}>{p.description}</p>
                   <div className="row wrap" style={{ marginTop: 12 }}>

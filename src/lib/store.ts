@@ -285,19 +285,42 @@ export function deleteSubjectCascade(subjectId: ID) {
 
 // ---------- Inhaltspakete ----------
 
+/**
+ * Entfernt, was eine ältere Paketversion mitgebracht hat und in der neuen fehlt (z. B. umbenannte Vokabeln).
+ * Eigene Einträge bleiben unangetastet: Sie tragen keine packId und haben zufällige IDs. Ältere Installationen
+ * kannten noch keine packId bei Fragen/Karten – deren Paket-IDs beginnen aber immer mit der Kapitel-ID.
+ */
+export function removeStalePackItems(pack: ContentPack) {
+  const packNodes = new Set(pack.nodes.map((n) => n.id));
+  const fromPack = (x: { id: ID; nodeId: ID; packId?: string }) =>
+    x.packId === pack.id || (!x.packId && packNodes.has(x.nodeId) && x.id.startsWith(`${x.nodeId}-`));
+  const keep = {
+    questions: new Set(pack.questions.map((q) => q.id)),
+    cards: new Set(pack.cards.map((c) => c.id)),
+    exercises: new Set(pack.exercises.map((e) => e.id)),
+  };
+  for (const coll of ['questions', 'cards', 'exercises'] as const) {
+    const stale = Object.values(state[coll] as Record<ID, { id: ID; nodeId: ID; packId?: string }>).filter((x) => fromPack(x) && !keep[coll].has(x.id));
+    remove(coll, stale.map((x) => x.id));
+  }
+  const staleNodes = Object.values(state.nodes).filter((n) => n.packId === pack.id && !packNodes.has(n.id));
+  for (const n of staleNodes) if (state.nodes[n.id]) deleteNodeCascade(n.id);
+}
+
 export function installPack(pack: ContentPack) {
   const t = Date.now();
   const order = Object.keys(state.subjects).length;
   const existing = state.subjects[pack.subject.id];
   upsert('subjects', { ...pack.subject, packId: pack.id, order: existing?.order ?? order, createdAt: t });
   upsert('nodes', pack.nodes.map((n) => ({ ...n, packId: pack.id })));
-  upsert('questions', pack.questions);
-  upsert('exercises', pack.exercises);
+  upsert('questions', pack.questions.map((q) => ({ ...q, packId: pack.id })));
+  upsert('exercises', pack.exercises.map((e) => ({ ...e, packId: pack.id })));
   // Karten: Lernstand bestehender Karten behalten
   upsert(
     'cards',
-    pack.cards.map((c) => ({ ...c, srs: state.cards[c.id]?.srs ?? newSrs() }) as Card),
+    pack.cards.map((c) => ({ ...c, packId: pack.id, srs: state.cards[c.id]?.srs ?? newSrs() }) as Card),
   );
+  removeStalePackItems(pack);
   updateProfile({ installedPacks: { ...state.profile.installedPacks, [pack.id]: pack.version } });
 }
 

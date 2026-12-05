@@ -1,0 +1,18 @@
+{
+  "cpp": {
+    "version": 1,
+    "hash": "b7d9dbe16cf2"
+  },
+  "oop": {
+    "version": 1,
+    "hash": "be49f4ea7195"
+  },
+  "vokabeln": {
+    "version": 2,
+    "hash": "542894cb9bb8"
+  },
+  "druck3d": {
+    "version": 1,
+    "hash": "32a714fcc97e"
+  }
+}

@@ -20,7 +20,7 @@ import { ReviewPage } from './features/Review';
 import { AssistantPage } from './features/Assistant';
 import { ProfilePage } from './features/Profile';
 import { SettingsPage } from './features/Settings';
-import { LibraryPage } from './features/Library';
+import { autoUpdatePacks, LibraryPage } from './features/Library';
 import { MaterialView, MaterialsPage } from './features/Materials';
 import { Onboarding } from './features/Onboarding';
 import { Player } from './features/Player';
@@ -87,6 +87,11 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', app.profile.settings.reduceMotion);
   }, [app.profile.settings.reduceMotion]);
+
+  // Neuere Paketversionen (z. B. neue Vokabellisten) still nachladen – beim Start und sobald wieder Internet da ist
+  useEffect(() => {
+    if (app.ready && app.profile.onboarded && online) void autoUpdatePacks();
+  }, [app.ready, app.profile.onboarded, online]);
 
   // Neue Seiten oben beginnen (Lektionen setzen ihre Leseposition selbst)
   useEffect(() => {

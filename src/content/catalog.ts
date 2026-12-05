@@ -1,6 +1,8 @@
 // Katalog der Inhaltspakete. "seed-*" werden mit der App ausgeliefert und vorab für offline gespeichert,
 // "pack-*" werden erst beim Herunterladen aus der Bibliothek geladen und danach lokal gespeichert.
 import type { ContentPack } from '../lib/types';
+// Versionen der importierten Pakete – schreibt scripts/import-apps.mjs, sobald sich ein Inhalt ändert.
+import VERSIONS from './pack-versions.json';
 
 export interface PackInfo {
   id: string;
@@ -9,10 +11,12 @@ export interface PackInfo {
   icon: string;
   color: string;
   bundled: boolean;
+  /** Aktuelle Paketversion. Ist eine ältere installiert, lädt die App die neue von selbst nach. */
+  version: number;
   load: () => Promise<ContentPack>;
 }
 
-export const CATALOG: PackInfo[] = [
+const RAW: Omit<PackInfo, 'version'>[] = [
   {
     id: 'mathematik', name: 'Mathematik', icon: 'sigma', color: '#8b6cff', bundled: true,
     description: 'Analysis (Ableitungen, Kurvendiskussion, Integrale), Trigonometrie, Lineare Algebra, Wahrscheinlichkeitsrechnung – mit interaktiven Graphen.',
@@ -54,3 +58,5 @@ export const CATALOG: PackInfo[] = [
     load: () => import('./pack-englisch').then((m) => m.default),
   },
 ];
+
+export const CATALOG: PackInfo[] = RAW.map((p) => ({ ...p, version: (VERSIONS as Record<string, { version: number }>)[p.id]?.version ?? 1 }));

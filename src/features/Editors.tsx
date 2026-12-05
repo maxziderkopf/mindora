@@ -5,7 +5,7 @@ import { state, toast, uid, upsert, remove, useStore } from '../lib/store';
 import { navigate } from '../lib/router';
 import { blocksToMarkup, parseMarkup } from '../lib/markup';
 import { newSrs } from '../lib/srs';
-import type { Card, Exercise, ExerciseMode, Question, QuestionType } from '../lib/types';
+import type { AnswerMode, Card, Exercise, ExerciseMode, Question, QuestionType } from '../lib/types';
 import { BlockView } from '../components/BlockView';
 import { Segmented, Sheet, TopBar, confirmDialog } from '../components/ui';
 import { VISUALS } from '../visuals';
@@ -143,7 +143,7 @@ export function QuestionEditor({ open, onClose, nodeId, question }: { open: bool
   const [options, setOptions] = useState<string[]>(['', '', '', '']);
   const [correct, setCorrect] = useState<number[]>([0]);
   const [answers, setAnswers] = useState('');
-  const [mode, setMode] = useState<'text' | 'number' | 'expr'>('text');
+  const [mode, setMode] = useState<AnswerMode>('text');
   const [explanation, setExplanation] = useState('');
   const [difficulty, setDifficulty] = useState<1 | 2 | 3>(1);
   useEffect(() => {
@@ -236,7 +236,7 @@ export function QuestionEditor({ open, onClose, nodeId, question }: { open: bool
             </div>
             <div className="field">
               <label>Auswertung</label>
-              <Segmented value={mode} onChange={setMode} options={[{ value: 'text', label: 'Text (tippfehlertolerant)' }, { value: 'number', label: 'Zahl' }, { value: 'expr', label: 'Mathe-Term' }]} />
+              <Segmented value={mode} onChange={setMode} options={[{ value: 'text', label: 'Text (tippfehlertolerant)' }, { value: 'number', label: 'Zahl' }, { value: 'expr', label: 'Mathe-Term' }, { value: 'vokabel', label: 'Vokabel' }]} />
               <span className="hint">{mode === 'expr' ? 'Terme werden mathematisch verglichen: 2x+2 und 2(x+1) gelten beide als richtig.' : mode === 'number' ? '3,5 und 3.5 werden erkannt; Einheiten am Ende werden ignoriert.' : 'Groß-/Kleinschreibung und kleine Tippfehler werden toleriert.'}</span>
             </div>
           </>

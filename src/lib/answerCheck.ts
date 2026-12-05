@@ -49,6 +49,37 @@ export function checkText(given: string, accepted: string[]): CheckResult {
   return { ok: false };
 }
 
+const FUELLWOERTER = new Set(['to', 'sth', 'sb', 'algo', 'alguien', 'etw', 'jdm', 'jdn', 'jds']);
+const ARTIKEL = new Set(['el', 'la', 'los', 'las']);
+
+/** Vokabel ohne das, was beim Schreiben fehlen darf: Klammern wie (irr.) oder (of), Füllwörter, ¡ ¿, Endungen wie „, -a“. */
+export function vokabelKern(s: string): string {
+  return normalizeText(s.replace(/\([^)]*\)/g, ' ').replace(/[¡¿]/g, ' ').replace(/(?:,\s*|\s+)-[a-zäöüñ]+/gi, ' '))
+    .split(' ')
+    .filter((w) => w && !FUELLWOERTER.has(w))
+    .join(' ');
+}
+
+/**
+ * Vokabel-Bewertung nach Max' Regeln: Füllwörter, Klammerzusätze, Akzente und Groß-/Kleinschreibung sind egal,
+ * kleine Tippfehler werden verziehen. Fehlt der spanische Artikel, zählt es noch nicht als richtig.
+ */
+export function checkVokabel(given: string, accepted: string[]): CheckResult {
+  const g = vokabelKern(given);
+  if (!g) return { ok: false };
+  for (const a of accepted) {
+    const n = vokabelKern(a);
+    const voll = normalizeText(a) === normalizeText(given);
+    if (n === g) return voll ? { ok: true } : { ok: true, note: `Richtig – im Buch steht: „${a}“` };
+    const ohneArtikel = n.split(' ').filter((w, i) => !(i === 0 && ARTIKEL.has(w))).join(' ');
+    if (ohneArtikel !== n && (ohneArtikel === g || g.split(' ').slice(1).join(' ') === ohneArtikel))
+      return { ok: false, note: `Fast – achte auf den Artikel: „${a}“` };
+    const allowed = n.length >= 10 ? 2 : n.length >= 5 ? 1 : 0;
+    if (allowed && levenshtein(n, g) <= allowed) return { ok: true, note: `Kleiner Tippfehler – richtig geschrieben: „${a}“` };
+  }
+  return { ok: false };
+}
+
 export function parseNumber(s: string): number | null {
   const cleaned = s
     .replace(/\s/g, '')
@@ -117,6 +148,7 @@ export function gradeQuestion(q: Question, answer: any): CheckResult {
       const accepted = q.answers ?? [];
       if (q.answerMode === 'number') return checkNumber(given, accepted, q.tolerance ?? 0.01);
       if (q.answerMode === 'expr') return checkExpr(given, accepted);
+      if (q.answerMode === 'vokabel') return checkVokabel(given, accepted);
       return checkText(given, accepted);
     }
   }

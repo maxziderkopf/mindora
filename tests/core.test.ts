@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compile, equivalent, equationHolds, findRoots, integrate } from '../src/lib/mathExpr';
-import { checkExercise, checkNumber, checkSteps, checkText, gradeQuestion } from '../src/lib/answerCheck';
+import { checkExercise, checkNumber, checkSteps, checkText, checkVokabel, gradeQuestion } from '../src/lib/answerCheck';
 import { newSrs, schedule } from '../src/lib/srs';
 import { blocksToMarkup, parseMarkup } from '../src/lib/markup';
 import { mathToSpeech, splitSentences, toSpeech } from '../src/lib/text';
@@ -58,6 +58,25 @@ describe('Antwortprüfung', () => {
     expect(gradeQuestion(order, [0, 3, 2, 1, 4]).ok).toBe(true);
     expect(gradeQuestion(order, [0, 2, 1, 3, 4]).ok).toBe(false);
     expect(gradeQuestion(order, [0, 1, 2]).ok).toBe(false);
+  });
+  it('bewertet Vokabeln nach Max’ Regeln', () => {
+    // Füllwörter und Klammerzusätze dürfen fehlen
+    expect(checkVokabel('dismantle', ['to dismantle sth']).ok).toBe(true);
+    expect(checkVokabel('to dismantle sth', ['to dismantle sth'])).toEqual({ ok: true });
+    expect(checkVokabel('shortage', ['shortage (of)']).ok).toBe(true);
+    expect(checkVokabel('dar algo a alguien', ['dar (irr.) algo a alguien']).ok).toBe(true);
+    expect(checkVokabel('dar a', ['dar (irr.) algo a alguien']).ok).toBe(true);
+    expect(checkVokabel('desconocido', ['desconocido, -a']).ok).toBe(true);
+    expect(checkVokabel('que tal', ['¿qué tal?']).ok).toBe(true);
+    // Artikel im Spanischen: fehlt oder falsch → noch nicht richtig, mit Hinweis
+    expect(checkVokabel('persona', ['la persona'])).toMatchObject({ ok: false, note: expect.stringContaining('Artikel') });
+    expect(checkVokabel('el mantequilla', ['la mantequilla'])).toMatchObject({ ok: false, note: expect.stringContaining('Artikel') });
+    expect(checkVokabel('la persona', ['la persona']).ok).toBe(true);
+    // kleiner Tippfehler ja, falsches Wort nein
+    expect(checkVokabel('malnutriton', ['malnutrition']).ok).toBe(true);
+    expect(checkVokabel('famine', ['urgent']).ok).toBe(false);
+    expect(checkVokabel('well-known', ['well-known']).ok).toBe(true);
+    expect(checkVokabel('well', ['well-known']).ok).toBe(false);
   });
   it('prüft Rechenwege Zeile für Zeile', () => {
     const ex = { mode: 'equation', answer: 'x = 3', hints: [], solution: [] } as unknown as Exercise;

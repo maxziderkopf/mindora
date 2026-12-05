@@ -7,6 +7,8 @@ export interface Base {
   id: ID;
   createdAt: number;
   updatedAt: number;
+  /** Aus welchem Inhaltspaket der Eintrag stammt (fehlt bei eigenen Einträgen). */
+  packId?: string;
 }
 
 export interface Subject extends Base {
@@ -52,7 +54,7 @@ export type Block =
 
 /** line = fehlerhafte Codezeile antippen, order = Zeilen in die richtige Reihenfolge bringen */
 export type QuestionType = 'single' | 'multi' | 'truefalse' | 'input' | 'line' | 'order';
-export type AnswerMode = 'text' | 'number' | 'expr';
+export type AnswerMode = 'text' | 'number' | 'expr' | 'vokabel';
 
 export interface Question extends Base {
   nodeId: ID;

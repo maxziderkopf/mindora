@@ -72,6 +72,18 @@ describe.each(packs.map((p) => [p.id, p] as const))('Paket %s', (_id, pack) => {
   });
 });
 
+it('Vokabel-IDs hängen am Wort, nicht an der Zeilennummer', () => {
+  // Kommt ein Wort mittendrin dazu (z. B. eine geklärte offene Frage), bleibt der Lernstand der anderen erhalten.
+  const ids = [...vokabeln.questions, ...vokabeln.cards].map((x) => x.id);
+  expect(ids).toContain('vok-unidad-5-vocabulario-la-persona-schreiben');
+  expect(ids.some((id) => /-z\d+-/.test(id))).toBe(false);
+});
+
+it('Katalog kennt die Version jedes importierten Pakets', async () => {
+  const { CATALOG } = await import('../src/content/catalog');
+  for (const p of [cpp, oop, vokabeln, druck3d]) expect(CATALOG.find((c) => c.id === p.id)?.version, p.id).toBe(p.version);
+});
+
 it('Beispieldaten haben genug Inhalt zum Ausprobieren', () => {
   const total = (k: 'nodes' | 'questions' | 'cards' | 'exercises') => packs.reduce((a, p) => a + p[k].length, 0);
   expect(total('nodes')).toBeGreaterThan(20);
