@@ -9,3 +9,5 @@ lernwerk-sync.json
 *.tmp
 # Lokale Werkzeug-Einstellungen
 .claude/
+# Aus inhalte/ erzeugt (npm run inhalte)
+src/content/gen/

@@ -86,7 +86,7 @@ export function AssistantPage() {
             {materialId ? <FileText size={18} color="var(--accent-2)" /> : <BookOpen size={18} color="var(--accent)" />}
             <div className="grow">
               <div className="tiny muted bold">BEZUG</div>
-              <div className="small bold ellipsis">{ctxLabel ?? 'Alle Unterlagen (tippen, um ein Thema oder Material zu wählen)'}</div>
+              <div className="small bold ellipsis">{ctxLabel ?? 'Alle Unterlagen (tippen, um ein Kapitel oder Material zu wählen)'}</div>
             </div>
             <span className="chip tiny">ändern</span>
           </div>
@@ -203,7 +203,7 @@ function SaveGenerated({ msg, defaultNode, onClose }: { msg: ChatMessage; defaul
       <div className="stack">
         <p className="small muted">Wähle aus, was du übernehmen willst. Prüfe erzeugte Inhalte kurz auf Richtigkeit.</p>
         <div className="field">
-          <label>Speichern in Thema</label>
+          <label>Speichern in Kapitel</label>
           <select className="select" value={target} onChange={(e) => setTarget(e.target.value)}>
             <option value="">— bitte wählen —</option>
             {Object.values(app.subjects).map((s) => (

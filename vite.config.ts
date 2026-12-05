@@ -27,9 +27,8 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // Alles außer den Inhaltspaketen wird vorab gespeichert. Pakete lädt man in der Bibliothek herunter.
+        // Alles wird vorab gespeichert, auch die Themen aus inhalte/ – so läuft die App komplett offline.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,mjs}'],
-        globIgnores: ['**/pack-*.js'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true

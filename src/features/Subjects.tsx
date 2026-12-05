@@ -1,6 +1,6 @@
-// Fächerverwaltung und Themenbaum (beliebig tief verschachtelte Kapitel).
+// Themenverwaltung und Kapitelbaum (beliebig tief verschachtelte Kapitel).
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, BookOpen, Brain, ChevronRight, FilePlus2, GraduationCap, Heart, MoreHorizontal, Pencil, Plus, Trash2, AlertTriangle, Zap, FolderOpen, Library } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, Brain, ChevronRight, FilePlus2, GraduationCap, Heart, MoreHorizontal, Pencil, Plus, Trash2, AlertTriangle, Zap, FolderOpen } from 'lucide-react';
 import { childrenOf, deleteNodeCascade, deleteSubjectCascade, state, uid, upsert, useStore } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { nodeStats, subjectStats } from '../lib/progress';
@@ -29,7 +29,7 @@ export function SubjectEditor({ subject, open, onClose }: { subject?: Subject; o
     if (!subject) navigate(`/subject/${id}`);
   };
   return (
-    <Sheet open={open} onClose={onClose} title={subject ? 'Fach bearbeiten' : 'Neues Fach oder Thema'}>
+    <Sheet open={open} onClose={onClose} title={subject ? 'Thema bearbeiten' : 'Neues Thema'}>
       <div className="stack">
         <div className="field">
           <label>Name</label>
@@ -89,9 +89,9 @@ export function SubjectsPage() {
   };
   return (
     <>
-      <TopBar title="Fächer & Themen" right={<button className="btn sm primary" onClick={() => setEditor({ open: true })}><Plus size={16} /> Neu</button>} />
+      <TopBar title="Themen" right={<button className="btn sm primary" onClick={() => setEditor({ open: true })}><Plus size={16} /> Neu</button>} />
       <div className="page stack">
-        {!subjects.length && <Empty icon="library" title="Noch keine Fächer" text="Lege dein erstes Fach an oder lade fertige Inhalte aus der Bibliothek." action={<div className="row" style={{ justifyContent: 'center' }}><button className="btn primary" onClick={() => setEditor({ open: true })}>Fach anlegen</button><button className="btn" onClick={() => navigate('/library')}>Bibliothek</button></div>} />}
+        {!subjects.length && <Empty icon="library" title="Noch keine Themen" text="Schreib in Claude „/mindora“ und was du lernen willst – oder lege selbst ein Thema an." action={<div className="row" style={{ justifyContent: 'center' }}><button className="btn primary" onClick={() => setEditor({ open: true })}>Thema anlegen</button><button className="btn" onClick={() => navigate('/library')}>Von Claude</button></div>} />}
         {subjects.map((s, i) => {
           const ss = subjectStats(s.id);
           return (
@@ -116,10 +116,10 @@ export function SubjectsPage() {
         })}
         <button className="card click" style={{ width: '100%', borderStyle: 'dashed' }} onClick={() => navigate('/library')}>
           <div className="row">
-            <IconTile icon="library" color="#ffcc4d" />
+            <IconTile icon="sparkles" color="#8b6cff" />
             <div className="grow" style={{ textAlign: 'left' }}>
-              <div className="bold">Bibliothek</div>
-              <div className="small muted">Fertige Lernpakete herunterladen und offline nutzen</div>
+              <div className="bold">Von Claude</div>
+              <div className="small muted">Themen, die Claude per /mindora in die App gebracht hat</div>
             </div>
             <ChevronRight size={18} className="muted" />
           </div>
@@ -133,7 +133,7 @@ export function SubjectsPage() {
 // ---------- Aktionen für einen Knoten ----------
 
 export async function addChildNode(subjectId: string, parentId: string | null) {
-  const title = await promptDialog(parentId ? 'Neues Unterkapitel' : 'Neues Thema', '', 'Titel');
+  const title = await promptDialog(parentId ? 'Neues Unterkapitel' : 'Neues Kapitel', '', 'Titel');
   if (!title) return null;
   const siblings = childrenOf(subjectId, parentId);
   const [n] = upsert('nodes', { id: uid(), subjectId, parentId, title, order: (siblings[siblings.length - 1]?.order ?? 0) + 1, blocks: [] } as Partial<TopicNode>);
@@ -215,13 +215,13 @@ export function SubjectPage({ id }: { id: string }) {
   const app = useStore();
   const s = app.subjects[id];
   const [edit, setEdit] = useState(false);
-  if (!s) return <div className="page"><Empty title="Fach nicht gefunden" action={<button className="btn" onClick={() => navigate('/subjects')}>Zur Übersicht</button>} /></div>;
+  if (!s) return <div className="page"><Empty title="Thema nicht gefunden" action={<button className="btn" onClick={() => navigate('/subjects')}>Zur Übersicht</button>} /></div>;
   const roots = childrenOf(id, null);
   const ss = subjectStats(id);
   const materials = Object.values(app.materials).filter((m) => m.subjectId === id).length;
   return (
     <>
-      <TopBar title={s.name} sub={s.description} backTo="/subjects" right={<button className="iconbtn" aria-label="Fach bearbeiten" onClick={() => setEdit(true)}><Pencil size={18} /></button>} />
+      <TopBar title={s.name} sub={s.description} backTo="/subjects" right={<button className="iconbtn" aria-label="Thema bearbeiten" onClick={() => setEdit(true)}><Pencil size={18} /></button>} />
       <div className="page stack-lg">
         <div className="card glow" style={{ ['--glow' as any]: s.color + '44' }}>
           <div className="row">
@@ -244,24 +244,23 @@ export function SubjectPage({ id }: { id: string }) {
         </div>
         <div>
           <div className="section-head">
-            <h2>Themen & Kapitel</h2>
-            <button className="btn sm" onClick={() => addChildNode(id, null)}><Plus size={16} /> Thema</button>
+            <h2>Kapitel</h2>
+            <button className="btn sm" onClick={() => addChildNode(id, null)}><Plus size={16} /> Kapitel</button>
           </div>
           <div className="card flat" style={{ padding: 6 }}>
             {roots.length ? roots.map((n) => <TreeNode key={n.id} node={n} depth={0} />) : (
-              <Empty icon="book" title="Noch keine Themen" text="Lege Themen an und unterteile sie in Kapitel und Unterkapitel." action={<button className="btn primary" onClick={() => addChildNode(id, null)}><Plus size={16} /> Erstes Thema</button>} />
+              <Empty icon="book" title="Noch keine Kapitel" text="Lege Kapitel an und unterteile sie beliebig in Unterkapitel." action={<button className="btn primary" onClick={() => addChildNode(id, null)}><Plus size={16} /> Erstes Kapitel</button>} />
             )}
           </div>
         </div>
         <div className="row" style={{ justifyContent: 'center' }}>
           <button className="btn ghost sm" style={{ color: 'var(--error)' }} onClick={async () => {
-            if (await confirmDialog(`Fach „${s.name}“ mit allen Inhalten und Lernständen löschen? Materialien bleiben erhalten.`, { danger: true, ok: 'Fach löschen' })) {
+            if (await confirmDialog(`Thema „${s.name}“ mit allen Inhalten und Lernständen löschen? Materialien bleiben erhalten.`, { danger: true, ok: 'Thema löschen' })) {
               deleteSubjectCascade(id);
               navigate('/subjects');
             }
-          }}><Trash2 size={15} /> Fach löschen</button>
-          <button className="btn ghost sm" onClick={() => navigate('/library')}><Library size={15} /> Bibliothek</button>
-        </div>
+          }}><Trash2 size={15} /> Thema löschen</button>
+                  </div>
       </div>
       <SubjectEditor open={edit} subject={s} onClose={() => setEdit(false)} />
     </>

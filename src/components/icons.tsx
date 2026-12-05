@@ -1,4 +1,4 @@
-// Zentrale Icon-Zuordnung (lucide-react). Fächer speichern nur den Schlüssel.
+// Zentrale Icon-Zuordnung (lucide-react). Themen speichern nur den Schlüssel.
 import {
   Activity, Atom, BarChart3, Binary, BookOpen, Brain, Calculator, Calendar, Check, ChevronLeft, ChevronRight, Code2, Compass, Cpu, Crown,
   Database, FlaskConical, Flame, Globe, GraduationCap, Headphones, Home, Languages, Layers, Library, Lightbulb, List, MessageCircle, Moon, Music,

@@ -28,7 +28,7 @@ export function PracticePage({ scope }: { scope: string }) {
     return (
       <>
         <TopBar title="Übungsmodus" backTo={state.nodes[scope] ? `/topic/${scope}` : '/'} />
-        <div className="page"><Empty icon="pencil" title="Keine Übungsaufgaben" text="Lege im Thema unter „Aufgaben“ eigene Übungen an." /></div>
+        <div className="page"><Empty icon="pencil" title="Keine Übungsaufgaben" text="Lege im Kapitel unter „Aufgaben“ eigene Übungen an." /></div>
       </>
     );
   const ex = list[i % list.length];

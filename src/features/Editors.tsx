@@ -56,7 +56,7 @@ export function LessonEditor({ id }: { id: string }) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
-  if (!node) return <div className="page">Thema nicht gefunden.</div>;
+  if (!node) return <div className="page">Kapitel nicht gefunden.</div>;
   const save = () => {
     // Block-IDs stabil halten, wo sich der Inhalt nicht geändert hat (Lesefortschritt bleibt erhalten)
     const old = new Map(node.blocks.map((b) => [JSON.stringify({ ...b, id: '' }), b.id]));
@@ -372,7 +372,7 @@ export function ExerciseEditor({ open, onClose, nodeId, exercise }: { open: bool
   );
 }
 
-/** Speichert vom Assistenten erzeugte Fragen/Karten in einem Thema. */
+/** Speichert vom Assistenten erzeugte Fragen/Karten in einem Kapitel. */
 export function saveGenerated(nodeId: string, gen: { questions?: Partial<Question>[]; cards?: { front: string; back: string }[] }) {
   const qs = (gen.questions ?? []).map((q) => ({ explanation: '', difficulty: 1, ...q, id: uid(), nodeId }) as Question);
   const cs = (gen.cards ?? []).map((c) => ({ id: uid(), nodeId, front: c.front, back: c.back, srs: newSrs(), generated: true }) as Card);

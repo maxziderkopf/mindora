@@ -20,7 +20,7 @@ import { ReviewPage } from './features/Review';
 import { AssistantPage } from './features/Assistant';
 import { ProfilePage } from './features/Profile';
 import { SettingsPage } from './features/Settings';
-import { autoUpdatePacks, LibraryPage } from './features/Library';
+import { LibraryPage, syncPacks } from './features/Library';
 import { MaterialView, MaterialsPage } from './features/Materials';
 import { Onboarding } from './features/Onboarding';
 import { Player } from './features/Player';
@@ -72,7 +72,7 @@ function Page() {
 
 const NAV: { to: string; match: (string | undefined)[]; label: string; icon: any }[] = [
   { to: '/', match: [undefined], label: 'Start', icon: Home },
-  { to: '/subjects', match: ['subjects', 'subject', 'topic', 'learn', 'edit', 'library'], label: 'Fächer', icon: LibraryIcon },
+  { to: '/subjects', match: ['subjects', 'subject', 'topic', 'learn', 'edit', 'library'], label: 'Themen', icon: LibraryIcon },
   { to: '/review', match: ['review', 'cards', 'quiz', 'exam', 'practice', 'materials', 'material'], label: 'Üben', icon: Brain },
   { to: '/assistant', match: ['assistant'], label: 'Assistent', icon: MessageCircle },
   { to: '/profile', match: ['profile', 'settings'], label: 'Fortschritt', icon: BarChart3 },
@@ -88,10 +88,11 @@ export function App() {
     document.documentElement.classList.toggle('reduce-motion', app.profile.settings.reduceMotion);
   }, [app.profile.settings.reduceMotion]);
 
-  // Neuere Paketversionen (z. B. neue Vokabellisten) still nachladen – beim Start und sobald wieder Internet da ist
+  // Themen von Claude abgleichen: neue installieren, geänderte aktualisieren, weggefallene entfernen.
+  // Alles liegt im Offline-Speicher der App, daher klappt das auch ohne Internet.
   useEffect(() => {
-    if (app.ready && app.profile.onboarded && online) void autoUpdatePacks();
-  }, [app.ready, app.profile.onboarded, online]);
+    if (app.ready) void syncPacks();
+  }, [app.ready]);
 
   // Neue Seiten oben beginnen (Lektionen setzen ihre Leseposition selbst)
   useEffect(() => {
@@ -122,7 +123,7 @@ export function App() {
               {n.to === '/review' && due > 0 && <span className="count-badge" style={{ marginLeft: 'auto' }}>{due}</span>}
             </a>
           ))}
-          <div className="section-label">Fächer</div>
+          <div className="section-label">Themen</div>
           {subjects.map((s) => (
             <a key={s.id} href={`#/subject/${s.id}`} className="subjectlink">
               <IconTile icon={s.icon} color={s.color} size="sm" /> {s.name}

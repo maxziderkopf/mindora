@@ -180,16 +180,16 @@ function localAnswer(action: AssistantAction, input: string, ctx: AssistantConte
       if (!w.length) return { ...base, text: 'Ich habe noch keine Schwächen gefunden. Beantworte ein paar Quizfragen und wiederhole Karteikarten – dann kann ich genauer sagen, was noch nicht sitzt.' };
       return {
         ...base,
-        text: `## Diese Themen solltest du festigen\n\n${w.map((x) => `- **${x.node.title}** – ${x.reason}`).join('\n')}\n\nAm meisten bringt es, die Fehlerkiste zu leeren und die betroffenen Karteikarten zu wiederholen.`,
+        text: `## Diese Kapitel solltest du festigen\n\n${w.map((x) => `- **${x.node.title}** – ${x.reason}`).join('\n')}\n\nAm meisten bringt es, die Fehlerkiste zu leeren und die betroffenen Karteikarten zu wiederholen.`,
       };
     }
     case 'next': {
       const s = suggestions();
-      if (!s.length) return { ...base, text: 'Alles erledigt! Lege neue Themen an oder lade weitere Fächer aus der Bibliothek.' };
+      if (!s.length) return { ...base, text: 'Alles erledigt! Hol dir mit /mindora in Claude neuen Stoff oder lege selbst ein Thema an.' };
       return { ...base, text: `## Mein Vorschlag für jetzt\n\n${s.map((x, i) => `${i + 1}. **${x.title}** – ${x.detail}`).join('\n')}` };
     }
     case 'summary': {
-      if (!ctxText) return { ...base, text: 'Wähle oben ein Thema oder Material aus, das ich zusammenfassen soll.' };
+      if (!ctxText) return { ...base, text: 'Wähle oben ein Kapitel oder Material aus, das ich zusammenfassen soll.' };
       const sum = extractiveSummary(ctxText.text, 7);
       const terms = keyTerms(stripMath(ctxText.text), 8);
       return {
@@ -199,7 +199,7 @@ function localAnswer(action: AssistantAction, input: string, ctx: AssistantConte
       };
     }
     case 'quiz': {
-      if (!ctxText) return { ...base, text: 'Wähle oben ein Thema oder Material aus – daraus erstelle ich Fragen.' };
+      if (!ctxText) return { ...base, text: 'Wähle oben ein Kapitel oder Material aus – daraus erstelle ich Fragen.' };
       const gen = localQuizFromText(ctxText.text, ctxText.title);
       if (!gen.questions.length) return { ...base, text: 'Der Text ist zu kurz, um daraus sinnvolle Fragen zu bilden.' };
       return {
@@ -250,7 +250,7 @@ function localAnswer(action: AssistantAction, input: string, ctx: AssistantConte
 
 // ---------- Claude API ----------
 
-const SYSTEM = `Du bist der Lernassistent der App „Mindora“ und hilfst einem Schüler beim Lernen (Mathematik, Informatik, Physik, Englisch und eigene Themen).
+const SYSTEM = `Du bist der Lernassistent der App „Mindora“ und hilfst einem Schüler beim Lernen (Schulstoff und eigene Themen).
 
 Regeln für verlässliche Antworten:
 - Stütze dich in erster Linie auf die mitgeschickten Quellen [Q1], [Q2] … aus den Unterlagen des Schülers und nenne sie im Text, z. B. „[Q2]“.
@@ -355,7 +355,7 @@ async function aiAnswer(action: AssistantAction, input: string, ctx: AssistantCo
       .filter((q) => q.prompt && (q.type !== 'single' || (q.options?.length ?? 0) >= 2));
     return {
       id: uid(), role: 'assistant', ts: Date.now(),
-      text: `Ich habe **${questions.length} Fragen** und **${data.cards?.length ?? 0} Karteikarten** aus deinen Unterlagen erstellt. Prüfe sie kurz und speichere sie in einem Thema.`,
+      text: `Ich habe **${questions.length} Fragen** und **${data.cards?.length ?? 0} Karteikarten** aus deinen Unterlagen erstellt. Prüfe sie kurz und speichere sie in einem Kapitel.`,
       generated: { questions, cards: data.cards ?? [] },
       sources: sourceList,
     };

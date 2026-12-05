@@ -4,9 +4,13 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "inhalte": "node scripts/inhalte.mjs",
+    "predev": "node scripts/inhalte.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/inhalte.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173 --strictPort",
+    "pretest": "node scripts/inhalte.mjs",
     "test": "vitest run",
     "sync-server": "node server/sync-server.mjs"
   },
@@ -22,6 +26,7 @@
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "@types/katex": "latest",
+    "@types/node": "^24.19.4",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "latest",

@@ -1,4 +1,4 @@
-// Fortschritt: Lernstand pro Fach (Fahrschul-Balken), Trefferquote, Lernzeit, Aktivität, Prüfungen.
+// Fortschritt: Lernstand pro Thema (Fahrschul-Balken), Trefferquote, Lernzeit, Aktivität, Prüfungen.
 import { CheckCircle2, Clock, Settings, Target, XCircle, ListChecks } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { navigate } from '../lib/router';
@@ -40,7 +40,7 @@ export function ProfilePage() {
         </div>
 
         <div>
-          <div className="section-head"><h2>Lernstand nach Fach</h2></div>
+          <div className="section-head"><h2>Lernstand nach Thema</h2></div>
           <div className="stack">
             {subjects.map((s) => {
               const ss = subjectStats(s.id);

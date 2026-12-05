@@ -88,7 +88,7 @@ export function ExamPage() {
             );
           })}
           {initialScope && app.nodes[initialScope] && !scopes.includes(initialScope) ? null : initialScope && app.nodes[initialScope] && (
-            <span className="chip on" style={{ alignSelf: 'flex-start' }}>Thema: {app.nodes[initialScope].title}</span>
+            <span className="chip on" style={{ alignSelf: 'flex-start' }}>Kapitel: {app.nodes[initialScope].title}</span>
           )}
           <span className="hint">{available} Fragen verfügbar</span>
         </div>
@@ -293,7 +293,7 @@ function ExamReview({ result: r, onBack, onRetry }: { result: ExamResult; onBack
                     )}
                     <div className="row wrap" style={{ gap: 6 }}>
                       <span className="chip tiny">{q.difficulty} {q.difficulty === 1 ? 'Punkt' : 'Punkte'}</span>
-                      <button className="chip tiny" onClick={() => navigate(`/topic/${q.nodeId}`)}>Thema: {state.nodes[q.nodeId]?.title}</button>
+                      <button className="chip tiny" onClick={() => navigate(`/topic/${q.nodeId}`)}>Kapitel: {state.nodes[q.nodeId]?.title}</button>
                     </div>
                   </div>
                 </div>

@@ -1,4 +1,4 @@
-// Lernfortschritt pro Thema/Fach, Schwächen-Erkennung und Empfehlungen.
+// Lernfortschritt pro Kapitel/Thema, Schwächen-Erkennung und Empfehlungen.
 import { descendantIds, getVersion, lessonOrder, state, subjectNodeIds } from './store';
 import { isDue, isMature, isNew } from './srs';
 import type { ID, TopicNode } from './types';
@@ -101,7 +101,7 @@ export interface Weakness {
   reason: string;
 }
 
-/** Themen, die noch nicht sitzen: geringe Trefferquote, viele vergessene Karten oder als schwierig markiert. */
+/** Kapitel, die noch nicht sitzen: geringe Trefferquote, viele vergessene Karten oder als schwierig markiert. */
 export function weaknesses(limit = 5): Weakness[] {
   const out: Weakness[] = [];
   for (const n of Object.values(state.nodes)) {
@@ -150,7 +150,7 @@ export function suggestions(): Suggestion[] {
   if (lastNode && !state.progress[lastNode.id]?.completed && lastNode.blocks.length)
     out.push({ kind: 'continue', title: `Weiterlesen: ${lastNode.title}`, detail: 'Dort weitermachen, wo du aufgehört hast.', route: `/learn/${lastNode.id}`, nodeId: lastNode.id });
   for (const w of weaknesses(2)) out.push({ kind: 'weak', title: `Festigen: ${w.node.title}`, detail: w.reason, route: `/quiz/${w.node.id}`, nodeId: w.node.id });
-  // nächste noch nicht begonnene Lektion im meistgenutzten Fach
+  // nächste noch nicht begonnene Lektion im meistgenutzten Thema
   const subjects = Object.values(state.subjects).sort((a, b) => a.order - b.order);
   for (const s of subjects) {
     const next = lessonOrder(s.id).find((n) => n.blocks.length && !state.progress[n.id]?.completed);

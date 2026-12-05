@@ -6,7 +6,7 @@ import { allStats, subjectStats, weaknesses } from '../lib/progress';
 import { buildLessonTrack, tts, type TtsTrack } from '../lib/tts';
 import { IconTile, ProgressBar, TopBar } from '../components/ui';
 
-/** Hörmodus: alle Lektionen eines Fachs nacheinander als eine Playlist. */
+/** Hörmodus: alle Lektionen eines Themas nacheinander als eine Playlist. */
 export function listenSubject(subjectId: string) {
   const lessons = lessonOrder(subjectId).filter((n) => n.blocks.length);
   if (!lessons.length) return;
@@ -62,7 +62,7 @@ export function ReviewPage() {
 
         <div>
           <div className="section-head"><h2><Headphones size={18} style={{ verticalAlign: -3 }} /> Hörmodus für unterwegs</h2></div>
-          <p className="small muted" style={{ marginBottom: 10 }}>Alle Lektionen eines Fachs der Reihe nach anhören – ideal im Bus. Funktioniert offline mit lokalen Stimmen.</p>
+          <p className="small muted" style={{ marginBottom: 10 }}>Alle Lektionen eines Themas der Reihe nach anhören – ideal im Bus. Funktioniert offline mit lokalen Stimmen.</p>
           <div className="grid two">
             {subjects.map((s) => {
               const n = lessonOrder(s.id).filter((x) => x.blocks.length).length;
@@ -103,7 +103,7 @@ export function ReviewPage() {
         )}
 
         <div>
-          <div className="section-head"><h2>Fortschritt nach Fach</h2></div>
+          <div className="section-head"><h2>Fortschritt nach Thema</h2></div>
           <div className="stack">
             {subjects.map((s) => {
               const st = subjectStats(s.id);

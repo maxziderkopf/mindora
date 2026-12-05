@@ -169,7 +169,7 @@ export function SettingsPage() {
         <section className="card stack" style={{ borderColor: 'rgba(255,92,122,0.3)' }}>
           <h2 style={{ color: 'var(--error)' }}>Gefahrenzone</h2>
           <button className="btn danger" style={{ alignSelf: 'flex-start' }} onClick={async () => {
-            if (await confirmDialog('Wirklich ALLE Daten auf diesem Gerät löschen? Fächer, Lernstand, Materialien und Statistiken gehen verloren. Exportiere vorher eine Sicherung.', { danger: true, ok: 'Alles löschen' })) {
+            if (await confirmDialog('Wirklich ALLE Daten auf diesem Gerät löschen? Themen, Lernstand, Materialien und Statistiken gehen verloren. Exportiere vorher eine Sicherung.', { danger: true, ok: 'Alles löschen' })) {
               tts.stop();
               await resetAll();
               location.hash = '#/';

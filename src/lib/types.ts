@@ -21,7 +21,7 @@ export interface Subject extends Base {
   packId?: string;
 }
 
-/** Ein Knoten im Themenbaum: Thema, Kapitel oder Unterkapitel – beliebig tief verschachtelt. */
+/** Ein Knoten im Themenbaum: Kapitel oder Unterkapitel – beliebig tief verschachtelt. */
 export interface TopicNode extends Base {
   subjectId: ID;
   parentId: ID | null;

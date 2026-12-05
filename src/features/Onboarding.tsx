@@ -1,27 +1,14 @@
-// Erster Start: Name und Fächer auswählen.
+// Erster Start: Begrüßung und Name. Themen kommen danach von Claude (/mindora) oder werden selbst angelegt.
 import { useState } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
-import { CATALOG } from '../content/catalog';
-import { toast, updateProfile, updateSettings } from '../lib/store';
+import { ArrowRight } from 'lucide-react';
+import { updateProfile, updateSettings } from '../lib/store';
 import { requestPersistence } from '../lib/db';
-import { downloadPack } from './Library';
-import { IconTile } from '../components/ui';
 
 export function Onboarding() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
-  const [packs, setPacks] = useState<Set<string>>(new Set(CATALOG.map((p) => p.id)));
-  const [busy, setBusy] = useState(false);
-  const finish = async () => {
-    setBusy(true);
+  const finish = () => {
     updateSettings({ name: name.trim() });
-    for (const p of CATALOG.filter((x) => packs.has(x.id))) {
-      try {
-        await downloadPack(p);
-      } catch {
-        toast(`„${p.name}“ konnte nicht geladen werden – später in der Bibliothek erneut versuchen.`, 'error');
-      }
-    }
     requestPersistence();
     updateProfile({ onboarded: true });
   };
@@ -44,34 +31,8 @@ export function Onboarding() {
       {step === 1 && (
         <div className="stack-lg">
           <h1>Wie heißt du?</h1>
-          <input className="input" autoFocus style={{ fontSize: '1.2rem', padding: 16 }} value={name} placeholder="Dein Vorname" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && setStep(2)} />
-          <button className="btn primary big block" onClick={() => setStep(2)}>Weiter <ArrowRight size={18} /></button>
-        </div>
-      )}
-      {step === 2 && (
-        <div className="stack-lg">
-          <h1>Womit möchtest du starten?</h1>
-          <p className="muted">Fertige Beispielinhalte zum Ausprobieren. Eigene Fächer und Themen kannst du jederzeit anlegen.</p>
-          <div className="stack">
-            {CATALOG.map((p) => {
-              const on = packs.has(p.id);
-              return (
-                <button key={p.id} className="card click" style={{ width: '100%', textAlign: 'left', borderColor: on ? p.color : undefined }} onClick={() => { const n = new Set(packs); on ? n.delete(p.id) : n.add(p.id); setPacks(n); }}>
-                  <div className="row">
-                    <IconTile icon={p.icon} color={p.color} />
-                    <div className="grow">
-                      <div className="bold">{p.name}</div>
-                      <div className="tiny muted">{p.description}</div>
-                    </div>
-                    <div style={{ width: 28, height: 28, borderRadius: 9, border: '2px solid', borderColor: on ? p.color : 'var(--border-strong)', background: on ? p.color : 'transparent', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                      {on && <Check size={18} color="#fff" />}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-          <button className="btn primary big block" disabled={busy} onClick={finish}>{busy ? 'Inhalte werden eingerichtet …' : 'Mindora starten'}</button>
+          <input className="input" autoFocus style={{ fontSize: '1.2rem', padding: 16 }} value={name} placeholder="Dein Vorname" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && finish()} />
+          <button className="btn primary big block" onClick={finish}>Mindora starten <ArrowRight size={18} /></button>
         </div>
       )}
     </div>

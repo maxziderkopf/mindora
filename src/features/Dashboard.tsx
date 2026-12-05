@@ -1,4 +1,4 @@
-// Startseite im Stil einer Fahrschul-App: Lernstand, Weitermachen, schnelle Lernwege, Fächer, Empfehlungen.
+// Startseite im Stil einer Fahrschul-App: Lernstand, Weitermachen, schnelle Lernwege, Themen, Empfehlungen.
 import { AlertTriangle, ArrowRight, BookOpen, Brain, GraduationCap, Heart, Play, Sparkles, Zap } from 'lucide-react';
 import { state, useStore } from '../lib/store';
 import { navigate } from '../lib/router';
@@ -6,7 +6,6 @@ import { todayStats } from '../lib/activity';
 import { allStats, subjectStats, suggestions } from '../lib/progress';
 import { IconTile, MasteryBar, relTime } from '../components/ui';
 import { Icon } from '../components/icons';
-import { NewPacksCard } from './Library';
 
 function greeting() {
   const h = new Date().getHours();
@@ -67,7 +66,23 @@ export function Dashboard() {
         </button>
       )}
 
-      <NewPacksCard />
+      {subjects.length === 0 && (
+        <div className="card" style={{ borderColor: 'rgba(139,108,255,0.45)' }}>
+          <div className="row" style={{ alignItems: 'flex-start' }}>
+            <IconTile icon="sparkles" color="#8b6cff" />
+            <div className="grow">
+              <div className="bold">Bereit für deinen Stoff</div>
+              <div className="small muted" style={{ marginTop: 4 }}>
+                Schreib in Claude <b>/mindora</b> und was du lernen willst – Fotos, Notizen oder einfach das Thema. Claude macht daraus Lektionen,
+                Quizfragen und Karteikarten, und beim nächsten Öffnen sind sie hier.
+              </div>
+              <div className="row wrap" style={{ marginTop: 10 }}>
+                <button className="btn sm ghost" onClick={() => navigate('/subjects?new=1')}>Selbst ein Thema anlegen</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid tiles2">
         <button className="mode-tile" style={{ ['--c' as any]: '#ff5c7a' }} onClick={() => navigate('/quiz/all?mode=mistakes')} disabled={!all.wrong}>
@@ -84,7 +99,7 @@ export function Dashboard() {
             {fresh > 0 && <span className="chip tiny">{fresh}</span>}
           </div>
           <div className="t">Neue Fragen</div>
-          <div className="d">{fresh ? `${fresh} Fragen hast du noch nie beantwortet` : 'Alle Fragen schon gesehen'}</div>
+          <div className="d">{fresh ? `${fresh} Fragen hast du noch nie beantwortet` : all.questions ? 'Alle Fragen schon gesehen' : 'Noch keine Fragen'}</div>
         </button>
         <button className="mode-tile" style={{ ['--c' as any]: '#8b6cff' }} onClick={() => navigate('/cards/all')}>
           <div className="row between">
@@ -103,7 +118,7 @@ export function Dashboard() {
 
       <div>
         <div className="section-head">
-          <h2>Deine Fächer</h2>
+          <h2>Deine Themen</h2>
           <a href="#/subjects">Alle verwalten</a>
         </div>
         <div className="grid two">
@@ -129,7 +144,7 @@ export function Dashboard() {
           <button className="card click" style={{ borderStyle: 'dashed', display: 'grid', placeItems: 'center', minHeight: 110, color: 'var(--muted)' }} onClick={() => navigate('/subjects?new=1')}>
             <div className="center">
               <div style={{ fontSize: 26, lineHeight: 1 }}>＋</div>
-              <div className="small bold">Neues Fach</div>
+              <div className="small bold">Neues Thema</div>
             </div>
           </button>
         </div>
@@ -181,7 +196,7 @@ export function Dashboard() {
             <div className="card">
               <div className="card-title">
                 <AlertTriangle size={18} color="#ffb547" />
-                <h3>Schwierige Themen</h3>
+                <h3>Schwierige Kapitel</h3>
               </div>
               <div className="list">
                 {difficult.slice(0, 6).map((n) => (

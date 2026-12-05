@@ -29,15 +29,18 @@ Danach läuft die App ohne Internet. Neue Versionen werden beim nächsten Öffne
 
 Icons neu erzeugen (aus `design/icon/mindora-icon.svg`): `node scripts/make-icons.mjs`
 
-## Inhalte aus früheren Apps übernehmen
+## Eigener Stoff: der Ordner `inhalte/`
 
-`node scripts/import-apps.mjs` liest die C++-Lernapp, die OOP-Lernseite, die Vokabellisten aus dem Vault
-(`Dokumente\ZweitesGehirn\Vokabeln`) und „3D-Druck Wissen“ und erzeugt daraus die Pakete
-`src/content/pack-cpp.ts`, `pack-oop.ts`, `pack-vokabeln.ts` und `pack-3d-druck.ts`.
-Nur ein Paket neu erzeugen: `node scripts/import-apps.mjs vokabeln`. IDs bleiben stabil, der Lernstand bleibt erhalten.
-Ändert sich ein Inhalt, erhöht das Skript die Version in `src/content/pack-versions.json`; die installierte App
-lädt die neue Version beim nächsten Start mit Internet von selbst nach.
-Vokabeln, die im Vault noch als offene Frage (⚠️) markiert sind, werden bewusst übersprungen.
+In der App steht nur eigener Stoff. Er liegt in `inhalte/<Thema>/…` als Markdown mit Fragen, Karteikarten,
+Vokabeln und Übungsaufgaben – Aufbau und Schreibweise in [`inhalte/LIESMICH.md`](inhalte/LIESMICH.md).
+In Claude Code bringt der Skill **/mindora** neuen Stoff dort hinein und veröffentlicht ihn.
+
+`npm run inhalte` (läuft auch vor `dev`, `test` und `build`) macht daraus `src/content/gen/` – je Thema ein
+Paket mit inhaltsabhängiger Versionsnummer. Die installierte App gleicht beim Start ab: neue Themen werden
+installiert, geänderte aktualisiert (Lernstand bleibt), gelöschte samt Lernstand entfernt.
+
+Die früheren Beispiel- und Import-Inhalte (Mathe, Informatik, Physik, Englisch, C++, OOP, Vokabeln, 3D-Druck)
+wurden am 2026-12-05 entfernt; sie liegen noch in der Git-Geschichte (Commit `12b239f`).
 
 ## Synchronisation (optional)
 
@@ -58,7 +61,7 @@ Quizfragen – immer mit Quellenangabe aus deinen Materialien. Der Schlüssel bl
 
 - `src/lib` – Logik: Speicher (IndexedDB), Spaced Repetition, Mathe-Parser, Antwortprüfung, Vorlese-Engine,
   Lernstatistik, Suche, Assistent, Sync
-- `src/features` – Seiten (Dashboard, Fächer, Lektion, Quiz, Karten, Prüfung, Üben, Assistent, Profil …)
+- `src/features` – Seiten (Dashboard, Themen, Lektion, Quiz, Karten, Prüfung, Üben, Assistent, Profil …)
 - `src/visuals` – interaktive Grafiken (im Editor mit `[grafik:name …]` nutzbar)
-- `src/content` – Beispielinhalte als Pakete
+- `inhalte/` – eigener Stoff; `scripts/inhalte.mjs` macht daraus `src/content/gen/`
 - `server/sync-server.mjs` – Sync-Server ohne Abhängigkeiten
