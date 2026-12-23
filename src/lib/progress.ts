@@ -1,5 +1,5 @@
 // Lernfortschritt pro Kapitel/Thema, Schwächen-Erkennung und Empfehlungen.
-import { descendantIds, getVersion, lessonOrder, state, subjectNodeIds } from './store';
+import { activeNodeIds, archivedIds, descendantIds, getVersion, lessonOrder, nextLesson, scopeNodeIds, state } from './store';
 import { isDue, isMature, isNew } from './srs';
 import type { ID, TopicNode } from './types';
 
@@ -91,8 +91,8 @@ function cached(key: string, ids: () => ID[]) {
 
 export const nodeStats = (nodeId: ID) => cached('n:' + nodeId, () => descendantIds(nodeId));
 export const ownNodeStats = (nodeId: ID) => cached('o:' + nodeId, () => [nodeId]);
-export const subjectStats = (subjectId: ID) => cached('s:' + subjectId, () => subjectNodeIds(subjectId));
-export const allStats = () => cached('all', () => Object.keys(state.nodes));
+export const subjectStats = (subjectId: ID) => cached('s:' + subjectId, () => scopeNodeIds(subjectId));
+export const allStats = () => cached('all', activeNodeIds);
 
 export interface Weakness {
   node: TopicNode;
@@ -104,7 +104,9 @@ export interface Weakness {
 /** Kapitel, die noch nicht sitzen: geringe Trefferquote, viele vergessene Karten oder als schwierig markiert. */
 export function weaknesses(limit = 5): Weakness[] {
   const out: Weakness[] = [];
+  const weg = archivedIds();
   for (const n of Object.values(state.nodes)) {
+    if (weg.has(n.id)) continue;
     const st = ownNodeStats(n.id);
     let score = 0;
     const reasons: string[] = [];
@@ -143,21 +145,51 @@ export function suggestions(): Suggestion[] {
   const out: Suggestion[] = [];
   const all = allStats();
   if (all.dueCards > 0) out.push({ kind: 'review', title: `${all.dueCards} Karteikarten fällig`, detail: 'Wiederholen, bevor du sie vergisst.', route: '/cards/all' });
-  const mistakes = Object.values(state.qstats).filter((s) => !s.lastCorrect && state.questions[s.id]).length;
+  const mistakes = all.wrong;
+  const weg = archivedIds();
   if (mistakes > 0) out.push({ kind: 'mistakes', title: `${mistakes} Fragen aus der Fehlerkiste`, detail: 'Falsch beantwortete Fragen erneut üben.', route: '/quiz/all?mode=mistakes' });
   const last = state.profile.lastPosition;
   const lastNode = last?.nodeId ? state.nodes[last.nodeId] : undefined;
-  if (lastNode && !state.progress[lastNode.id]?.completed && lastNode.blocks.length)
+  if (lastNode && !weg.has(lastNode.id) && !state.progress[lastNode.id]?.completed && lastNode.blocks.length)
     out.push({ kind: 'continue', title: `Weiterlesen: ${lastNode.title}`, detail: 'Dort weitermachen, wo du aufgehört hast.', route: `/learn/${lastNode.id}`, nodeId: lastNode.id });
   for (const w of weaknesses(2)) out.push({ kind: 'weak', title: `Festigen: ${w.node.title}`, detail: w.reason, route: `/quiz/${w.node.id}`, nodeId: w.node.id });
   // nächste noch nicht begonnene Lektion im meistgenutzten Thema
   const subjects = Object.values(state.subjects).sort((a, b) => a.order - b.order);
   for (const s of subjects) {
-    const next = lessonOrder(s.id).find((n) => n.blocks.length && !state.progress[n.id]?.completed);
+    const next = lessonOrder(s.id).find((n) => n.blocks.length && !weg.has(n.id) && !state.progress[n.id]?.completed);
     if (next) {
       out.push({ kind: 'new', title: `Neu: ${next.title}`, detail: s.name, route: `/learn/${next.id}`, nodeId: next.id });
       if (out.length >= 5) break;
     }
   }
   return out.slice(0, 6);
+}
+
+export interface NextStep {
+  title: string;
+  detail: string;
+  action: string;
+  route: string;
+}
+
+/** Der eine große Knopf auf der Startseite: dort weiter, wo du aufgehört hast. */
+export function nextStep(): NextStep | null {
+  const weg = archivedIds();
+  const thema = (n: TopicNode) => (n.parentId ? state.nodes[n.parentId]?.title : state.subjects[n.subjectId]?.name) ?? '';
+  const lesen = (n: TopicNode): NextStep => ({ title: n.title, detail: thema(n), action: state.progress[n.id]?.readBlocks.length ? 'Weiterlesen' : 'Lesen', route: `/learn/${n.id}` });
+  const letzte = state.profile.lastPosition?.nodeId;
+  const n = letzte ? state.nodes[letzte] : undefined;
+  if (n && !weg.has(n.id)) {
+    if (n.blocks.length && !state.progress[n.id]?.completed) return lesen(n);
+    const st = nodeStats(n.id);
+    if (st.questions && st.mastered < st.questions) return { title: n.title, detail: `${st.mastered} von ${st.questions} Fragen sicher`, action: 'Fragen üben', route: `/quiz/${n.id}` };
+    const next = nextLesson(n.id);
+    if (next) return lesen(next);
+  }
+  for (const s of Object.values(state.subjects).sort((a, b) => a.order - b.order)) {
+    const offen = lessonOrder(s.id).find((x) => x.blocks.length && !weg.has(x.id) && !state.progress[x.id]?.completed);
+    if (offen) return lesen(offen);
+  }
+  const all = allStats();
+  return all.questions ? { title: 'Alles gelesen', detail: `${all.mastered} von ${all.questions} Fragen sicher`, action: 'Fragen üben', route: '/quiz/all' } : null;
 }

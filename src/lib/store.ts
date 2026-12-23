@@ -28,7 +28,8 @@ export const DEFAULT_SETTINGS: Settings = {
   ttsFollow: true,
   ttsWakeLock: false,
   aiKey: '',
-  aiModel: 'claude-opus-5-5',
+  aiModel: 'claude-opus-5-6',
+  pageKey: '',
   syncUrl: '',
   syncToken: '',
   examPassPercent: 70,
@@ -117,6 +118,8 @@ export async function loadState() {
   state.profile = profile
     ? { ...defaultProfile(), ...profile, settings: { ...DEFAULT_SETTINGS, ...profile.settings } }
     : defaultProfile();
+  // Modelle aus Version 1 durch ihre Nachfolger ersetzen (gleicher Preis)
+  state.profile.settings.aiModel = state.profile.settings.aiModel.replace(/^claude-(opus|sonnet)-5-5$/, 'claude-$1-5-6');
   const tombs = await db.getAll<Tombstone>('tombstones');
   state.tombstones = Object.fromEntries(tombs.map((t) => [t.id, t]));
   state.ready = true;
@@ -210,13 +213,23 @@ export function subjectNodeIds(subjectId: ID): ID[] {
     .map((n) => n.id);
 }
 
+/** Alle Kapitel, die zu einem archivierten Thema gehören. */
+export const archivedIds = memo(() => new Set(Object.values(state.nodes).filter((n) => n.archived).flatMap((n) => descendantIds(n.id))));
+
+/** Kapitel, die gerade gelernt werden (ohne Archiv). */
+export const activeNodeIds = (): ID[] => {
+  const weg = archivedIds();
+  return Object.keys(state.nodes).filter((id) => !weg.has(id));
+};
+
 /** Auflösung eines "Scopes" (Fach-ID, Knoten-ID oder "all") zu Knoten-IDs. */
 export function scopeNodeIds(scope: string): ID[] {
-  if (scope === 'all' || !scope) return Object.keys(state.nodes);
+  if (scope === 'all' || !scope) return activeNodeIds();
   const ids = scope.split(',');
+  const weg = archivedIds();
   const out = new Set<ID>();
   for (const id of ids) {
-    if (state.subjects[id]) subjectNodeIds(id).forEach((x) => out.add(x));
+    if (state.subjects[id]) subjectNodeIds(id).forEach((x) => !weg.has(x) && out.add(x));
     else if (state.nodes[id]) descendantIds(id).forEach((x) => out.add(x));
   }
   return [...out];
@@ -256,9 +269,17 @@ export function lessonOrder(subjectId: ID): TopicNode[] {
 export function nextLesson(nodeId: ID): TopicNode | undefined {
   const n = state.nodes[nodeId];
   if (!n) return;
-  const order = lessonOrder(n.subjectId).filter((x) => x.blocks.length > 0);
+  // nur innerhalb desselben Themas weiterblättern
+  const thema = new Set(descendantIds(nodePath(nodeId)[0].id));
+  const order = lessonOrder(n.subjectId).filter((x) => x.blocks.length > 0 && thema.has(x.id));
   const i = order.findIndex((x) => x.id === nodeId);
   return i >= 0 ? order[i + 1] : undefined;
+}
+
+/** Entfernt Material samt gespeicherter Originaldatei. */
+export function removeMaterials(ids: ID[]) {
+  remove('materials', ids);
+  db.delMany('blobs', ids).catch(console.error);
 }
 
 /** Löscht einen Knoten samt Unterkapiteln und zugehörigen Fragen, Karten und Aufgaben. */
@@ -268,19 +289,21 @@ export function deleteNodeCascade(nodeId: ID) {
   remove('cards', Object.values(state.cards).filter((c) => ids.has(c.nodeId)).map((c) => c.id));
   remove('exercises', Object.values(state.exercises).filter((e) => ids.has(e.nodeId)).map((e) => e.id));
   remove('progress', [...ids].filter((id) => state.progress[id]));
+  removeMaterials(Object.values(state.materials).filter((m) => m.remote && m.nodeId && ids.has(m.nodeId)).map((m) => m.id));
   for (const m of Object.values(state.materials)) if (m.nodeId && ids.has(m.nodeId)) upsert('materials', { ...m, nodeId: null });
   remove('nodes', [...ids]);
 }
 
 export function deleteSubjectCascade(subjectId: ID) {
+  const packId = state.subjects[subjectId]?.packId;
   for (const n of childrenOf(subjectId, null)) deleteNodeCascade(n.id);
   remove('nodes', subjectNodeIds(subjectId));
+  removeMaterials(Object.values(state.materials).filter((m) => m.remote && m.subjectId === subjectId).map((m) => m.id));
   for (const m of Object.values(state.materials)) if (m.subjectId === subjectId) upsert('materials', { ...m, subjectId: null, nodeId: null });
   remove('subjects', [subjectId]);
   // Ein Thema von Claude, das du selbst löschst, bleibt gelöscht (Version 0) – bis du es zurückholst.
   const packs = { ...state.profile.installedPacks };
-  const s = state.subjects[subjectId];
-  if (s?.packId) packs[s.packId] = 0;
+  if (packId) packs[packId] = 0;
   updateProfile({ installedPacks: packs });
 }
 
@@ -324,6 +347,8 @@ export function removeStalePackItems(pack: ContentPack) {
     const stale = Object.values(state[coll] as Record<ID, { id: ID; nodeId: ID; packId?: string }>).filter((x) => fromPack(x) && !keep[coll].has(x.id));
     remove(coll, stale.map((x) => x.id));
   }
+  const pages = new Set((pack.pages ?? []).map((p) => p.id));
+  removeMaterials(Object.values(state.materials).filter((m) => m.remote && m.packId === pack.id && !pages.has(m.id)).map((m) => m.id));
   const staleNodes = Object.values(state.nodes).filter((n) => n.packId === pack.id && !packNodes.has(n.id));
   for (const n of staleNodes) if (state.nodes[n.id]) deleteNodeCascade(n.id);
 }
@@ -333,7 +358,8 @@ export function installPack(pack: ContentPack) {
   const order = Object.keys(state.subjects).length;
   const existing = state.subjects[pack.subject.id];
   upsert('subjects', { ...pack.subject, packId: pack.id, order: existing?.order ?? order, createdAt: t });
-  upsert('nodes', pack.nodes.map((n) => ({ ...n, packId: pack.id })));
+  upsert('nodes', pack.nodes.map((n) => ({ ...n, pageIds: n.pageIds, packId: pack.id })));
+  upsert('materials', (pack.pages ?? []).map((p) => ({ ...p, packId: pack.id })));
   upsert('questions', pack.questions.map((q) => ({ ...q, packId: pack.id })));
   upsert('exercises', pack.exercises.map((e) => ({ ...e, packId: pack.id })));
   // Karten: Lernstand bestehender Karten behalten

@@ -23,8 +23,8 @@ export function Ring({ value, size = 64, stroke = 7, color = 'url(#ringGrad)', c
       <svg width={size} height={size}>
         <defs>
           <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#8b6cff" />
-            <stop offset="1" stopColor="#4f8cff" />
+            <stop offset="0" stopColor="#4d8dff" />
+            <stop offset="1" stopColor="#38bdf8" />
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={stroke} fill="none" />
@@ -122,9 +122,9 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
   );
 }
 
-export function Segmented<T extends string | number>({ value, options, onChange }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void }) {
+export function Segmented<T extends string | number>({ value, options, onChange, full }: { full?: boolean; value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void }) {
   return (
-    <div className="segmented" role="tablist">
+    <div className={`segmented ${full ? 'full' : ''}`} role="tablist">
       {options.map((o) => (
         <button key={String(o.value)} role="tab" aria-selected={o.value === value} className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)}>
           {o.label}

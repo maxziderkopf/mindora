@@ -11,3 +11,6 @@ lernwerk-sync.json
 .claude/
 # Aus inhalte/ erzeugt (npm run inhalte)
 src/content/gen/
+# Originalseiten bleiben unverschlüsselt nur auf diesem PC, ebenso der Code dazu
+_seiten/
+seiten-schluessel.txt

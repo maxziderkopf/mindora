@@ -35,7 +35,7 @@ export function syncConfigured() {
 
 function publicProfile(p: Profile) {
   // Gerätespezifisches und Geheimes bleibt lokal
-  const { aiKey, syncUrl, syncToken, ...settings } = p.settings;
+  const { aiKey, pageKey, syncUrl, syncToken, ...settings } = p.settings;
   return { ...p, chat: [], settings };
 }
 
@@ -102,7 +102,7 @@ async function applyRemote(data: { changes: Record<string, any[]>; tombstones: T
       achievements: { ...r.achievements, ...p.achievements },
       questsClaimed: { ...r.questsClaimed, ...p.questsClaimed },
       installedPacks: { ...r.installedPacks, ...p.installedPacks },
-      settings: r.updatedAt > p.updatedAt ? { ...p.settings, ...r.settings, aiKey: p.settings.aiKey, syncUrl: p.settings.syncUrl, syncToken: p.settings.syncToken } : p.settings,
+      settings: r.updatedAt > p.updatedAt ? { ...p.settings, ...r.settings, aiKey: p.settings.aiKey, pageKey: p.settings.pageKey, syncUrl: p.settings.syncUrl, syncToken: p.settings.syncToken } : p.settings,
     });
   }
 }
@@ -132,7 +132,7 @@ export function exportData(): Blob {
     app: 'mindora',
     version: 1,
     exportedAt: new Date().toISOString(),
-    profile: { ...state.profile, settings: { ...state.profile.settings, aiKey: '' } },
+    profile: { ...state.profile, settings: { ...state.profile.settings, aiKey: '', pageKey: '', syncToken: '' } },
     collections: Object.fromEntries(COLLECTIONS.map((c) => [c, Object.values(state[c])])),
     tombstones: Object.values(state.tombstones),
   };
@@ -153,7 +153,7 @@ export async function importData(file: File): Promise<number> {
   if (data.profile) {
     updateProfile({
       ...data.profile,
-      settings: { ...data.profile.settings, aiKey: state.profile.settings.aiKey },
+      settings: { ...data.profile.settings, aiKey: state.profile.settings.aiKey, pageKey: state.profile.settings.pageKey, syncToken: state.profile.settings.syncToken },
       achievements: { ...data.profile.achievements, ...state.profile.achievements },
     });
   }

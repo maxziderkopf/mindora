@@ -25,8 +25,8 @@ export interface AssistantContext {
 }
 
 export const AI_MODELS = [
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (beste Qualität)' },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (schnell)' },
+  { id: 'claude-opus-5-6', label: 'Claude Opus 5.6 (beste Qualität)' },
+  { id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6 (halber Preis)' },
   { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (sehr günstig)' },
 ];
 
@@ -54,7 +54,7 @@ function contextText(ctx: AssistantContext): { title: string; text: string } | n
         else if (b.type === 'formula') parts.push(`Formel: $${b.tex}$${b.caption ? ' – ' + b.caption : ''}`);
         else if (b.type === 'code') parts.push(`Code (${b.lang}):\n${b.code}`);
       }
-      for (const m of Object.values(state.materials)) if (m.nodeId === id) parts.push(`\n[Material: ${m.title}]\n${m.text}`);
+      for (const m of Object.values(state.materials)) if (m.nodeId === id && m.text.trim()) parts.push(`\n[Material: ${m.title}]\n${m.text}`);
     }
     return { title: state.nodes[ctx.nodeId].title, text: parts.join('\n') };
   }
@@ -172,7 +172,7 @@ function localAnswer(action: AssistantAction, input: string, ctx: AssistantConte
   const base = { id: uid(), role: 'assistant' as const, ts: Date.now(), offline: true };
   const ctxText = contextText(ctx);
   const noAi = navigator.onLine
-    ? 'Tipp: Mit einem Claude-API-Schlüssel (Einstellungen → KI-Assistent) kann ich auch eigene Erklärungen, Beispiele und Aufgaben formulieren.'
+    ? 'Tipp: Mit einem Claude-API-Schlüssel (Einstellungen → Claude) kann ich auch eigene Erklärungen, Beispiele und Aufgaben formulieren.'
     : 'Du bist offline – ich nutze nur deine gespeicherten Inhalte. Neue KI-Erklärungen gibt es, sobald du wieder online bist.';
   switch (action) {
     case 'weak': {
@@ -250,7 +250,7 @@ function localAnswer(action: AssistantAction, input: string, ctx: AssistantConte
 
 // ---------- Claude API ----------
 
-const SYSTEM = `Du bist der Lernassistent der App „Mindora“ und hilfst einem Schüler beim Lernen (Schulstoff und eigene Themen).
+const SYSTEM = `Du bist Claude, die Lernhilfe in der App „Mindora“, und hilfst einem Schüler beim Lernen (Schulstoff und eigene Themen).
 
 Regeln für verlässliche Antworten:
 - Stütze dich in erster Linie auf die mitgeschickten Quellen [Q1], [Q2] … aus den Unterlagen des Schülers und nenne sie im Text, z. B. „[Q2]“.
@@ -300,6 +300,9 @@ const QUIZ_SCHEMA = {
   },
 };
 
+/** Lehnt ein Modell ab, springt ein anderes ein. Für Haiku gibt es das nicht. */
+const fallback = () => (state.profile.settings.aiModel.includes('haiku') ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
+
 async function client() {
   // SDK erst bei Bedarf laden – hält den Start der App schlank
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
@@ -317,7 +320,7 @@ async function aiAnswer(action: AssistantAction, input: string, ctx: AssistantCo
   const ctxText = contextText(ctx);
   const passages = scopedPassages(input || ctxText?.title || '', ctx, 6);
   const sources = buildSources(passages, ctxText);
-  const sourceList = sourcesOf(passages) ?? [];
+  const sourceList = (sourcesOf(passages) ?? []).filter((s) => s.id !== (ctx.materialId ?? ctx.nodeId));
   if (ctxText) sourceList.unshift({ kind: ctx.materialId ? 'material' : 'lesson', id: (ctx.materialId ?? ctx.nodeId)!, title: ctxText.title });
   const c = await client();
   const userText = `Quellen aus den Unterlagen:\n\n${sources}\n\n---\n\nAufgabe: ${ACTION_PROMPT[action]}${input ? `\n\nNachricht des Schülers: ${input}` : ''}${ctxText ? `\n\nThema: ${ctxText.title}` : ''}`;
@@ -327,15 +330,15 @@ async function aiAnswer(action: AssistantAction, input: string, ctx: AssistantCo
       {
         model: state.profile.settings.aiModel,
         max_tokens: 16000,
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
+        ...fallback(),
         system: SYSTEM + '\nErzeuge 6–10 abwechslungsreiche Fragen (Typen single, multi, truefalse, input) und 6–10 Karteikarten. Nur Inhalte, die durch die Quellen belegt sind. Bei truefalse: correct=[1] für wahr, [0] für falsch, options leer. Bei input: answers mit akzeptierten Antworten, options leer, correct leer. "source" nennt die Quelle, z. B. "Q1".',
         messages: [{ role: 'user', content: userText }],
         output_config: { effort: 'medium', format: { type: 'json_schema', schema: QUIZ_SCHEMA } },
       } as any,
       { signal },
     );
-    if ((res as any).stop_reason === 'refusal') throw new Error('Die Anfrage wurde abgelehnt.');
+    if ((res as any).stop_reason === 'refusal') throw new Error('Claude hat diese Anfrage abgelehnt.');
+    if (['schema_enforcement_failed', 'max_tokens'].includes((res as any).stop_reason)) throw new Error('Die Antwort war unvollständig. Bitte versuch es noch einmal.');
     const text = (res.content as any[]).filter((b) => b.type === 'text').map((b) => b.text).join('');
     let data: { questions: any[]; cards: any[] };
     try {
@@ -362,15 +365,16 @@ async function aiAnswer(action: AssistantAction, input: string, ctx: AssistantCo
   }
 
   const prior = history
-    .filter((m) => !m.offline)
+    .slice(0, -1) // die aktuelle Frage kommt unten mit den Quellen
+    .filter((m) => !m.offline && m.text.trim())
     .slice(-8)
     .map((m) => ({ role: m.role, content: m.text }));
+  while (prior[0]?.role === 'assistant') prior.shift();
   const stream = c.beta.messages.stream(
     {
       model: state.profile.settings.aiModel,
       max_tokens: 64000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      ...fallback(),
       system: SYSTEM,
       output_config: { effort: 'medium' },
       messages: [...prior, { role: 'user', content: userText }],
@@ -385,6 +389,7 @@ async function aiAnswer(action: AssistantAction, input: string, ctx: AssistantCo
     }
   }
   const final: any = await stream.finalMessage();
+  if (final.stop_reason === 'max_tokens') text += '\n\n_(Die Antwort war zu lang und wurde abgeschnitten.)_';
   if (final.stop_reason === 'refusal') text += '\n\n_(Die Antwort wurde aus Sicherheitsgründen abgebrochen.)_';
   return { id: uid(), role: 'assistant', ts: Date.now(), text, sources: sourceList };
 }
@@ -402,12 +407,22 @@ export async function runAssistant(
     return await aiAnswer(action, input, ctx, history, onDelta, signal);
   } catch (e: any) {
     if (signal?.aborted) throw e;
-    const status = e?.status;
-    const reason =
-      status === 401 ? 'Der API-Schlüssel ist ungültig.' : status === 429 ? 'Zu viele Anfragen – bitte kurz warten.' : status === 529 || status >= 500 ? 'Der KI-Dienst ist gerade überlastet.' : e?.message ?? 'Unbekannter Fehler';
     const local = localAnswer(action, input, ctx);
-    return { ...local, text: `⚠️ KI nicht erreichbar: ${reason}\n\nHier ist, was ich offline aus deinen Unterlagen finde:\n\n${local.text}` };
+    return { ...local, text: `**Claude ist gerade nicht erreichbar.** ${aiErrorText(e)}\n\nDas finde ich ohne Claude in deinen Unterlagen:\n\n${local.text}` };
   }
+}
+
+/** Verständliche Meldung zu einem Fehler der Claude API. */
+export function aiErrorText(e: any): string {
+  const status = e?.status;
+  if (/credit balance/i.test(e?.message ?? '')) return 'Dein Guthaben in der Claude Console ist aufgebraucht.';
+  if (/retention/i.test(e?.message ?? '')) return 'Dieses Modell ist mit deinen Console-Einstellungen zur Datenspeicherung nicht nutzbar. Wähle in den Einstellungen ein anderes.';
+  if (status === 403) return 'Der API-Schlüssel darf dieses Modell nicht nutzen.';
+  if (status === undefined && /connection|fetch|network/i.test(e?.message ?? '')) return 'Keine Verbindung zu Claude.';
+  if (status === 401) return 'Der API-Schlüssel ist ungültig.';
+  if (status === 429) return 'Zu viele Anfragen. Bitte warte kurz.';
+  if (status >= 500) return 'Claude ist gerade überlastet. Versuch es gleich noch einmal.';
+  return e?.message ?? 'Unbekannter Fehler';
 }
 
 export async function testAiKey(): Promise<string> {
@@ -418,4 +433,14 @@ export async function testAiKey(): Promise<string> {
     messages: [{ role: 'user', content: 'Antworte nur mit: OK' }],
   } as any);
   return (res.content as any[]).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+}
+
+/** Frage samt Stoff als Text – zum Einfügen in die Claude-App (geht ohne API-Schlüssel). */
+export function promptForClaudeApp(input: string, ctx: AssistantContext): string {
+  const stoff = contextText(ctx);
+  return [
+    'Du bist mein Lernhelfer. Erkläre einfach, in kleinen Schritten und auf Deutsch.',
+    stoff ? `Mein Lernstoff („${stoff.title}“):\n\n${truncate(stoff.text, 40000)}` : '',
+    `Meine Frage: ${input.trim() || 'Erkläre mir den Stoff noch einmal einfacher und stelle mir danach 3 Fragen dazu.'}`,
+  ].filter(Boolean).join('\n\n---\n\n');
 }

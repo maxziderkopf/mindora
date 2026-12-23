@@ -1,122 +1,80 @@
-// "Üben"-Zentrale: Wiederholung, Fehlerkiste, Prüfung, Übungsaufgaben, Hörmodus und Material.
-import { AlertTriangle, Brain, FolderOpen, GraduationCap, Headphones, PencilRuler, Zap, Play } from 'lucide-react';
-import { lessonOrder, state, useStore } from '../lib/store';
-import { navigate } from '../lib/router';
-import { allStats, subjectStats, weaknesses } from '../lib/progress';
-import { buildLessonTrack, tts, type TtsTrack } from '../lib/tts';
-import { IconTile, ProgressBar, TopBar } from '../components/ui';
+// „Üben“: oben wählen, was drankommt (alles, ein Fach oder ein Klausurthema), darunter alle Übungsarten.
+import { AlertTriangle, Brain, ChevronRight, FolderOpen, GraduationCap, Headphones, PencilRuler, Sparkle, Zap } from 'lucide-react';
+import { childrenOf, lessonOrder, scopeNodeIds, state, useStore } from '../lib/store';
+import { navigate, useRoute } from '../lib/router';
+import { allStats, nodeStats, subjectStats, weaknesses } from '../lib/progress';
+import { buildLessonTrack, tts } from '../lib/tts';
+import { Empty, TopBar } from '../components/ui';
 
-/** Hörmodus: alle Lektionen eines Themas nacheinander als eine Playlist. */
-export function listenSubject(subjectId: string) {
-  const lessons = lessonOrder(subjectId).filter((n) => n.blocks.length);
-  if (!lessons.length) return;
-  const start = lessons.find((n) => !state.progress[n.id]?.completed) ?? lessons[0];
-  const track: TtsTrack = buildLessonTrack(start);
-  tts.load(track);
-  navigate(`/learn/${start.id}`);
+/** Hörmodus: ab der ersten ungelesenen Lektion der Reihe nach vorlesen. */
+function listen(lessons: string[]) {
+  const start = lessons.find((id) => !state.progress[id]?.completed) ?? lessons[0];
+  if (!start) return;
+  tts.load(buildLessonTrack(state.nodes[start]));
+  navigate(`/learn/${start}`);
 }
 
 export function ReviewPage() {
   const app = useStore();
-  const all = allStats();
-  const mistakes = Object.values(app.qstats).filter((s) => !s.lastCorrect && app.questions[s.id]).length;
-  const weak = weaknesses(4);
-  const subjects = Object.values(app.subjects).sort((a, b) => a.order - b.order);
-  const exercises = Object.keys(app.exercises).length;
+  const route = useRoute();
+  const wunsch = route.query.get('scope') ?? 'all';
+  const scope = app.subjects[wunsch] || app.nodes[wunsch] ? wunsch : 'all';
+  const st = scope === 'all' ? allStats() : app.subjects[scope] ? subjectStats(scope) : nodeStats(scope);
+  const subjects = Object.values(app.subjects).filter((s) => scopeNodeIds(s.id).length).sort((a, b) => a.order - b.order);
+  const ids = new Set(scopeNodeIds(scope));
+  const lessons = subjects.flatMap((s) => lessonOrder(s.id)).filter((n) => ids.has(n.id) && n.blocks.length).map((n) => n.id);
+  const weak = weaknesses(30).filter((w) => ids.has(w.node.id)).slice(0, 3);
+  const eigene = Object.values(app.materials).filter((m) => !m.remote).length;
+  const fresh = st.questions - st.seen;
+  const wege = [
+    { icon: Zap, t: 'Fragen', d: `${st.mastered} von ${st.questions} sicher`, to: `/quiz/${scope}`, off: !st.questions },
+    { icon: Brain, t: 'Karteikarten', d: `${st.dueCards} fällig, ${st.newCards} neu`, to: `/cards/${scope}`, off: !st.cards },
+    { icon: AlertTriangle, t: 'Fehler', d: st.wrong ? `${st.wrong} zuletzt falsch` : 'keine offen', to: `/quiz/${scope}?mode=mistakes`, off: !st.wrong },
+    { icon: Sparkle, t: 'Neue Fragen', d: fresh ? `${fresh} noch nie gesehen` : 'alle gesehen', to: `/quiz/${scope}?mode=new`, off: !fresh },
+    { icon: GraduationCap, t: 'Prüfung', d: 'Mit Zeitlimit', to: scope === 'all' ? '/exam' : `/exam?scope=${scope}`, off: st.questions < 3 },
+    { icon: Headphones, t: 'Anhören', d: `${lessons.length} Lektionen`, go: () => listen(lessons), off: !lessons.length },
+    { icon: PencilRuler, t: 'Aufgaben', d: st.exercises ? `${st.exercises} mit Lösungsweg` : 'keine', to: `/practice/${scope}`, off: !st.exercises },
+    { icon: FolderOpen, t: 'Eigenes Material', d: eigene ? `${eigene} Dokumente` : 'Hochladen', to: '/materials', off: false },
+  ];
+  if (!subjects.length)
+    return (
+      <>
+        <TopBar title="Üben" />
+        <div className="page narrow"><Empty icon="target" title="Noch nichts zum Üben" text="Sobald ein Fach mit Stoff da ist, kannst du hier Fragen, Karten und Prüfungen starten." action={<button className="btn" onClick={() => navigate('/subjects')}>Zu den Fächern</button>} /></div>
+      </>
+    );
   return (
     <>
-      <TopBar title="Üben & Wiederholen" />
-      <div className="page stack-lg">
-        <div className="grid two">
-          <button className="mode-tile" style={{ ['--c' as any]: '#8b6cff' }} onClick={() => navigate('/cards/all')}>
-            <div className="row between"><Brain size={26} color="#8b6cff" />{all.dueCards > 0 && <span className="count-badge">{all.dueCards}</span>}</div>
-            <div className="t">Karteikarten wiederholen</div>
-            <div className="d">{all.dueCards} fällig · {all.newCards} neu · {all.matureCards} gefestigt</div>
-          </button>
-          <button className="mode-tile" style={{ ['--c' as any]: '#ff5c7a' }} disabled={!mistakes} onClick={() => navigate('/quiz/all?mode=mistakes')}>
-            <div className="row between"><AlertTriangle size={26} color="#ff5c7a" />{mistakes > 0 && <span className="count-badge">{mistakes}</span>}</div>
-            <div className="t">Fehlerkiste</div>
-            <div className="d">{mistakes ? `${mistakes} Fragen warten auf eine zweite Chance` : 'Leer – sehr gut!'}</div>
-          </button>
-          <button className="mode-tile" style={{ ['--c' as any]: '#2fd38c' }} onClick={() => navigate('/quiz/all')}>
-            <Zap size={26} color="#2fd38c" />
-            <div className="t">Quiz</div>
-            <div className="d">{all.questions} Fragen · {all.mastered} sicher beherrscht</div>
-          </button>
-          <button className="mode-tile" style={{ ['--c' as any]: '#ffb547' }} onClick={() => navigate('/exam')}>
-            <GraduationCap size={26} color="#ffb547" />
-            <div className="t">Prüfungssimulation</div>
-            <div className="d">Mit Zeitlimit, Punkten und Auswertung</div>
-          </button>
-          <button className="mode-tile" style={{ ['--c' as any]: '#ff8a3d' }} disabled={!exercises} onClick={() => navigate('/practice/all')}>
-            <PencilRuler size={26} color="#ff8a3d" />
-            <div className="t">Übungsaufgaben</div>
-            <div className="d">{exercises} Aufgaben mit Rechenweg-Prüfung</div>
-          </button>
-          <button className="mode-tile" style={{ ['--c' as any]: '#4f8cff' }} onClick={() => navigate('/materials')}>
-            <FolderOpen size={26} color="#4f8cff" />
-            <div className="t">Mein Material</div>
-            <div className="d">{Object.keys(app.materials).length} Dokumente, PDFs und Notizen</div>
-          </button>
+      <TopBar title="Üben" />
+      <div className="page narrow stack-lg">
+        <select className="select" aria-label="Was willst du üben?" value={scope} onChange={(e) => navigate(e.target.value === 'all' ? '/review' : `/review?scope=${e.target.value}`, { replace: true })}>
+          <option value="all">Alles gemischt</option>
+          {subjects.map((s) => (
+            <optgroup key={s.id} label={s.name}>
+              <option value={s.id}>{s.name} (ganzes Fach)</option>
+              {childrenOf(s.id, null).filter((n) => !n.archived).map((n) => <option key={n.id} value={n.id}>{n.title}</option>)}
+            </optgroup>
+          ))}
+          {app.nodes[scope]?.parentId && <option value={scope}>{app.nodes[scope].title}</option>}
+        </select>
+        <div className="tiles">
+          {wege.map((w) => (
+            <button key={w.t} className="tile" disabled={w.off} onClick={() => (w.go ? w.go() : navigate(w.to!))}><w.icon size={21} /><div><div className="t">{w.t}</div><div className="d">{w.d}</div></div></button>
+          ))}
         </div>
-
-        <div>
-          <div className="section-head"><h2><Headphones size={18} style={{ verticalAlign: -3 }} /> Hörmodus für unterwegs</h2></div>
-          <p className="small muted" style={{ marginBottom: 10 }}>Alle Lektionen eines Themas der Reihe nach anhören – ideal im Bus. Funktioniert offline mit lokalen Stimmen.</p>
-          <div className="grid two">
-            {subjects.map((s) => {
-              const n = lessonOrder(s.id).filter((x) => x.blocks.length).length;
-              return (
-                <button key={s.id} className="card click" style={{ textAlign: 'left' }} disabled={!n} onClick={() => listenSubject(s.id)}>
-                  <div className="row">
-                    <IconTile icon={s.icon} color={s.color} size="sm" />
-                    <div className="grow">
-                      <div className="bold small">{s.name}</div>
-                      <div className="tiny muted">{n} Lektionen</div>
-                    </div>
-                    <div className="playbtn" style={{ width: 38, height: 38 }}><Play size={16} fill="#fff" /></div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {weak.length > 0 && (
           <div>
-            <div className="section-head"><h2>Schwächen gezielt üben</h2></div>
-            <div className="card flat" style={{ padding: 6 }}>
-              <div className="list">
-                {weak.map((w) => (
-                  <div key={w.node.id} className="list-item" onClick={() => navigate(`/quiz/${w.node.id}`)}>
-                    <IconTile icon="activity" color="#ff8a3d" size="sm" />
-                    <div className="grow">
-                      <div className="small bold">{w.node.title}</div>
-                      <div className="tiny muted">{w.reason}</div>
-                    </div>
-                    <Zap size={16} className="muted" />
-                  </div>
-                ))}
-              </div>
+            <div className="section-head"><h2>Das sitzt noch nicht</h2></div>
+            <div className="rows">
+              {weak.map((w) => (
+                <button key={w.node.id} className="rowitem" onClick={() => navigate(`/quiz/${w.node.id}`)}>
+                  <div className="grow"><div className="t">{w.node.title}</div><div className="d">{w.reason}</div></div>
+                  <ChevronRight size={18} />
+                </button>
+              ))}
             </div>
           </div>
         )}
-
-        <div>
-          <div className="section-head"><h2>Fortschritt nach Thema</h2></div>
-          <div className="stack">
-            {subjects.map((s) => {
-              const st = subjectStats(s.id);
-              return (
-                <div key={s.id} className="row">
-                  <span className="small bold" style={{ width: 130 }}>{s.name}</span>
-                  <ProgressBar value={st.progress} className="grow" />
-                  <span className="tiny muted" style={{ width: 40, textAlign: 'right' }}>{Math.round(st.progress * 100)} %</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
       </div>
     </>
   );

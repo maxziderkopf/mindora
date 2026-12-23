@@ -1,16 +1,18 @@
-// Themen-Übersicht: Fortschritt, Lernmodi, Unterkapitel und Verwaltung von Fragen, Karten, Aufgaben, Material.
+// Klausurthema (Liste seiner Kapitel) oder Kapitel (alle Lernwege auf einen Blick).
+// Mit ?tab=… die Verwaltung von Fragen, Karten, Aufgaben und eigenem Material.
 import { useState } from 'react';
-import { AlertTriangle, BookOpen, Brain, ChevronRight, GraduationCap, Headphones, Heart, MessageCircle, MoreHorizontal, Pencil, PencilRuler, Plus, Upload, Zap } from 'lucide-react';
-import { childrenOf, nodePath, state, upsert, useStore } from '../lib/store';
+import { AlertTriangle, BookOpen, Brain, ChevronRight, GraduationCap, Headphones, Heart, MoreHorizontal, Pencil, PencilRuler, Plus, ScanText, Sparkles, Upload, Zap } from 'lucide-react';
+import { childrenOf, nodePath, upsert, useStore } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { nodeStats, ownNodeStats } from '../lib/progress';
 import { buildLessonTrack, tts } from '../lib/tts';
 import { isDue, isNew } from '../lib/srs';
-import { plain, truncate } from '../lib/text';
-import { Dots, Empty, IconTile, ProgressBar, Ring, Segmented, TopBar, MasteryBar } from '../components/ui';
+import { plain } from '../lib/text';
+import { pagesFor } from '../lib/pages';
+import { Dots, Empty, IconTile, Segmented, TopBar, MasteryBar } from '../components/ui';
 import { Inline } from '../components/RichText';
 import { CardEditor, ExerciseEditor, QuestionEditor } from './Editors';
-import { NodeMenu, addChildNode } from './Subjects';
+import { NodeMenu, setArchived } from './Subjects';
 import { MaterialUpload } from './Materials';
 import type { Card, Exercise, Question } from '../lib/types';
 
@@ -44,102 +46,106 @@ export function TopicPage({ id }: { id: string }) {
     tts.load(buildLessonTrack(node));
     navigate(`/learn/${id}`);
   };
-  const modes = [
-    { key: 'learn', icon: BookOpen, color: '#4f8cff', t: progress?.completed ? 'Wiederholen' : progress ? 'Weiterlesen' : 'Lernen', d: hasLesson ? `${own.readBlocks}/${own.blocks} Abschnitte` : 'Noch kein Inhalt', go: () => (hasLesson ? navigate(`/learn/${id}`) : navigate(`/edit/${id}`)), disabled: false },
-    { key: 'listen', icon: Headphones, color: '#22c5e0', t: 'Vorlesen', d: 'Ideal für unterwegs', go: listen, disabled: !hasLesson },
-    { key: 'quiz', icon: Zap, color: '#2fd38c', t: 'Quiz', d: `${st.mastered}/${st.questions} sicher`, go: () => navigate(`/quiz/${id}`), disabled: !st.questions },
-    { key: 'cards', icon: Brain, color: '#8b6cff', t: 'Karteikarten', d: `${st.dueCards} fällig · ${st.newCards} neu`, go: () => navigate(`/cards/${id}`), disabled: !st.cards },
-    { key: 'practice', icon: PencilRuler, color: '#ff8a3d', t: 'Üben', d: `${st.exercises} Aufgaben mit Rechenweg`, go: () => navigate(`/practice/${id}`), disabled: !st.exercises },
-    { key: 'exam', icon: GraduationCap, color: '#ffb547', t: 'Prüfung', d: 'Mit Zeitlimit & Punkten', go: () => navigate(`/exam?scope=${id}`), disabled: st.questions < 3 },
-    { key: 'ai', icon: MessageCircle, color: '#ff5c8a', t: 'Assistent', d: 'Erklären, Beispiele, Fragen', go: () => navigate(`/assistant?node=${id}`), disabled: false },
-  ];
+  const { pages } = pagesFor(id);
+  const thema = path[0];
+  const ganzesThema = kids.length > 0;
+  const zurueck = parent ? `/topic/${parent.id}` : '/subjects';
+
+  if (!route.query.get('tab')) {
+    // Alle Lernwege dieses Kapitels – frei wählbar, keine feste Reihenfolge
+    const wege = [
+      { key: 'learn', icon: BookOpen, t: progress?.readBlocks.length && !progress.completed ? 'Weiterlesen' : 'Lesen', d: hasLesson ? (progress?.completed ? 'gelesen' : `${own.readBlocks} von ${own.blocks} Abschnitten`) : 'Selbst schreiben', go: () => navigate(hasLesson ? `/learn/${id}` : `/edit/${id}`), off: false },
+      { key: 'quiz', icon: Zap, t: 'Fragen', d: st.questions ? `${st.mastered} von ${st.questions} sicher` : 'keine', go: () => navigate(`/quiz/${id}`), off: !st.questions },
+      { key: 'cards', icon: Brain, t: 'Karteikarten', d: st.cards ? `${st.dueCards} fällig, ${st.newCards} neu` : 'keine', go: () => navigate(`/cards/${id}`), off: !st.cards },
+      { key: 'pages', icon: ScanText, t: 'Originalseiten', d: pages.length ? `${pages.length} ${pages.length === 1 ? 'Seite' : 'Seiten'}` : 'keine', go: () => navigate(`/pages/${id}`), off: !pages.length },
+      { key: 'listen', icon: Headphones, t: 'Anhören', d: hasLesson ? 'Lektion vorlesen' : 'keine Lektion', go: listen, off: !hasLesson },
+      { key: 'ai', icon: Sparkles, t: 'Claude fragen', d: 'Erklären lassen', go: () => navigate(`/assistant?node=${id}`), off: false },
+      { key: 'practice', icon: PencilRuler, t: 'Aufgaben', d: st.exercises ? `${st.exercises} mit Lösungsweg` : 'keine', go: () => navigate(`/practice/${id}`), off: !st.exercises },
+      { key: 'exam', icon: GraduationCap, t: 'Prüfung', d: 'Mit Zeitlimit', go: () => navigate(`/exam?scope=${id}`), off: st.questions < 3 },
+    ];
+    return (
+      <>
+        <TopBar
+          title={node.title}
+          sub={path.length > 1 ? path.slice(0, -1).map((p) => p.title).join(' › ') : subject?.name}
+          backTo={zurueck}
+          right={
+            <>
+              <button className="iconbtn" aria-label={node.favorite ? 'Aus Favoriten entfernen' : 'Als Favorit markieren'} onClick={() => upsert('nodes', { ...node, favorite: !node.favorite })}>
+                <Heart size={20} fill={node.favorite ? '#ff5c8a' : 'none'} color={node.favorite ? '#ff5c8a' : 'currentColor'} />
+              </button>
+              <button className="iconbtn" aria-label="Aktionen" onClick={() => setMenu(true)}><MoreHorizontal size={20} /></button>
+            </>
+          }
+        />
+        <div className="page narrow stack-lg">
+          {thema.archived && (
+            <div className="card row">
+              <span className="grow small">Dieses Thema liegt im Archiv und zählt beim Üben nicht mit.</span>
+              <button className="btn sm" onClick={() => setArchived(thema, false)}>Zurückholen</button>
+            </div>
+          )}
+          {st.questions > 0 && (
+            <div>
+              <div className="row between small" style={{ marginBottom: 8 }}>
+                <span className="bold">{st.mastered} von {st.questions} Fragen sicher</span>
+                {st.wrong > 0 && <button className="link small" onClick={() => navigate(`/quiz/${id}?mode=mistakes`)}>{st.wrong} Fehler üben</button>}
+              </div>
+              <MasteryBar mastered={st.mastered} once={st.once} wrong={st.wrong} total={st.questions} />
+            </div>
+          )}
+          {ganzesThema ? (
+            <>
+              <div>
+                <div className="section-head"><h2>Kapitel</h2></div>
+                <div className="rows">
+                  {hasLesson && <button className="rowitem" onClick={() => navigate(`/learn/${id}`)}><BookOpen size={20} color="var(--accent)" /><div className="grow"><div className="t">Einleitung lesen</div></div><ChevronRight size={18} /></button>}
+                  {kids.map((k, i) => {
+                    const ks = nodeStats(k.id);
+                    const gelesen = !k.blocks.length || !!app.progress[k.id]?.completed;
+                    const fertig = gelesen && ks.mastered === ks.questions && ks.questions + ks.blocks > 0;
+                    const angefangen = ks.progress > 0;
+                    return (
+                      <button key={k.id} className="rowitem" onClick={() => navigate(`/topic/${k.id}`)}>
+                        <span className={`stand ${fertig ? 'fertig' : angefangen ? 'laeuft' : ''}`}>{fertig ? '✓' : i + 1}</span>
+                        <div className="grow">
+                          <div className="t">{k.title}{k.difficult && <AlertTriangle size={13} color="#ffb547" style={{ marginLeft: 6 }} />}</div>
+                          <div className="d">{k.blocks.length ? (gelesen ? 'gelesen' : angefangen ? 'angefangen' : 'noch nicht gelesen') : `${childrenOf(k.subjectId, k.id).length} Kapitel`}{ks.questions ? ` · ${ks.mastered}/${ks.questions} sicher` : ''}</div>
+                        </div>
+                        <ChevronRight size={18} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div>
+                <div className="section-head"><h2>Ganzes Thema</h2></div>
+                <div className="tiles">
+                  {wege.filter((w) => ['quiz', 'cards', 'pages', 'exam', 'ai'].includes(w.key) || (w.key === 'practice' && !w.off)).filter((w) => w.key !== 'pages' || !w.off).map((w) => (
+                    <button key={w.key} className="tile" disabled={w.off} onClick={w.go}><w.icon size={21} /><div><div className="t">{w.t}</div><div className="d">{w.d}</div></div></button>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="tiles">
+              {wege.map((w) => (
+                <button key={w.key} className="tile" disabled={w.off} onClick={w.go}><w.icon size={21} /><div><div className="t">{w.t}</div><div className="d">{w.d}</div></div></button>
+              ))}
+            </div>
+          )}
+        </div>
+        <NodeMenu node={node} open={menu} onClose={() => setMenu(false)} />
+      </>
+    );
+  }
+
   return (
     <>
-      <TopBar
-        title={node.title}
-        sub={path.slice(0, -1).map((p) => p.title).join(' › ') || subject?.name}
-        backTo={parent ? `/topic/${parent.id}` : `/subject/${node.subjectId}`}
-        right={
-          <>
-            <button className={`iconbtn ${node.favorite ? 'on' : ''}`} aria-label="Favorit" onClick={() => upsert('nodes', { ...node, favorite: !node.favorite })}>
-              <Heart size={20} fill={node.favorite ? '#ff5c8a' : 'none'} color={node.favorite ? '#ff5c8a' : 'currentColor'} />
-            </button>
-            <button className="iconbtn" aria-label="Schwierig markieren" title="Als schwierig markieren" onClick={() => upsert('nodes', { ...node, difficult: !node.difficult })}>
-              <AlertTriangle size={20} color={node.difficult ? '#ffb547' : 'currentColor'} />
-            </button>
-            <button className="iconbtn" aria-label="Aktionen" onClick={() => setMenu(true)}><MoreHorizontal size={20} /></button>
-          </>
-        }
-      />
-      <div className="page stack-lg">
-        <div className="card glow" style={{ ['--glow' as any]: (subject?.color ?? '#8b6cff') + '44' }}>
-          <div className="row">
-            <Ring value={st.progress} size={74} stroke={8}>
-              <span style={{ fontSize: 17 }}>{Math.round(st.progress * 100)}%</span>
-            </Ring>
-            <div className="grow">
-              <div className="tiny muted bold" style={{ textTransform: 'uppercase', letterSpacing: '0.06em' }}>{subject?.name}</div>
-              <h2 style={{ margin: '2px 0 6px' }}>{node.title}</h2>
-              <div className="row wrap tiny muted" style={{ gap: 10 }}>
-                <span>{st.mastered}/{st.questions} Fragen sicher</span>
-                <span>{st.learnedCards}/{st.cards} Karten</span>
-                {st.accuracy !== null && <span>{Math.round(st.accuracy * 100)} % Trefferquote</span>}
-              </div>
-            </div>
-          </div>
-          {st.questions > 0 && (
-            <div style={{ marginTop: 14 }}>
-              <MasteryBar mastered={st.mastered} once={st.once} wrong={st.wrong} total={st.questions} legend />
-            </div>
-          )}
-          {node.blocks.find((b) => b.type === 'text') && (
-            <p className="small muted" style={{ marginTop: 12 }}>
-              {truncate(plain((node.blocks.find((b) => b.type === 'text') as any).text), 180)}
-            </p>
-          )}
-        </div>
-
-        <div className="grid three">
-          {modes.map((m) => (
-            <button key={m.key} className="mode-tile" style={{ ['--c' as any]: m.color }} disabled={m.disabled} onClick={m.go}>
-              <m.icon size={24} color={m.color} />
-              <div className="t">{m.t}</div>
-              <div className="d">{m.d}</div>
-            </button>
-          ))}
-        </div>
-
+      <TopBar title="Verwalten" sub={node.title} backTo={`/topic/${id}`} />
+      <div className="page stack">
         <div>
-          <div className="section-head">
-            <h2>Unterkapitel</h2>
-            <button className="btn sm" onClick={() => addChildNode(node.subjectId, id)}><Plus size={16} /> Kapitel</button>
-          </div>
-          {kids.length ? (
-            <div className="card flat" style={{ padding: 6 }}>
-              <div className="list">
-                {kids.map((k) => {
-                  const ks = nodeStats(k.id);
-                  return (
-                    <div key={k.id} className="list-item" onClick={() => navigate(`/topic/${k.id}`)}>
-                      <IconTile icon={state.progress[k.id]?.completed ? 'check' : 'book'} color={state.progress[k.id]?.completed ? '#2fd38c' : subject?.color ?? '#8b6cff'} size="sm" />
-                      <div className="grow">
-                        <div className="bold small ellipsis">{k.title}</div>
-                        <ProgressBar value={ks.progress} />
-                      </div>
-                      <span className="tiny muted">{Math.round(ks.progress * 100)} %</span>
-                      <ChevronRight size={16} className="muted" />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <p className="small muted">Keine Unterkapitel. Du kannst dieses Kapitel beliebig weiter unterteilen.</p>
-          )}
-        </div>
-
-        <div>
-          <div className="section-head" style={{ alignItems: 'center' }}>
+          <div className="hscroll" style={{ marginBottom: 12 }}>
             <Segmented value={tab} onChange={setTab} options={[
               { value: 'questions', label: `Fragen ${questions.length}` },
               { value: 'cards', label: `Karten ${cards.length}` },
@@ -166,7 +172,7 @@ export function TopicPage({ id }: { id: string }) {
                       </div>
                     );
                   })}
-                  {!questions.length && <Empty icon="target" title="Noch keine Fragen" text="Lege Fragen an oder lass sie vom Assistenten aus deinem Material erzeugen." />}
+                  {!questions.length && <Empty icon="target" title="Noch keine Fragen" text="Lege Fragen an oder lass sie von Claude aus deinem Material erzeugen." />}
                 </div>
               </>
             )}
@@ -217,21 +223,20 @@ export function TopicPage({ id }: { id: string }) {
                 <div className="list">
                   {materials.map((m) => (
                     <div key={m.id} className="list-item" onClick={() => navigate(`/material/${m.id}`)}>
-                      <IconTile icon={m.kind === 'image' ? 'palette' : m.kind === 'pdf' ? 'book' : 'pencil'} color="#4f8cff" size="sm" />
+                      <IconTile icon={m.kind === 'image' ? 'palette' : m.kind === 'pdf' ? 'book' : 'pencil'} color="#38bdf8" size="sm" />
                       <div className="grow">
                         <div className="small bold ellipsis">{m.title}</div>
                         <div className="tiny muted">{m.kind.toUpperCase()} · {m.text.length.toLocaleString('de-DE')} Zeichen</div>
                       </div>
                     </div>
                   ))}
-                  {!materials.length && <Empty icon="book" title="Kein Material" text="Lade Mitschriften, Arbeitsblätter (PDF) oder Fotos hoch. Der Assistent kann sich darauf beziehen." />}
+                  {!materials.length && <Empty icon="book" title="Kein Material" text="Lade Mitschriften, Arbeitsblätter (PDF) oder Fotos hoch. Claude kann sich darauf beziehen." />}
                 </div>
               </>
             )}
           </div>
         </div>
       </div>
-      <NodeMenu node={node} open={menu} onClose={() => setMenu(false)} />
       <QuestionEditor open={qEdit.open} question={qEdit.q} nodeId={id} onClose={() => setQEdit({ open: false })} />
       <CardEditor open={cEdit.open} card={cEdit.c} nodeId={id} onClose={() => setCEdit({ open: false })} />
       <ExerciseEditor open={eEdit.open} exercise={eEdit.e} nodeId={id} onClose={() => setEEdit({ open: false })} />

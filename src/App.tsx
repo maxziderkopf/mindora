@@ -1,6 +1,6 @@
 // App-Hülle: Navigation (unten auf dem Handy, Seitenleiste am Desktop), Routing, Offline-Hinweis, Player.
 import { useEffect } from 'react';
-import { BarChart3, Brain, Home, Library as LibraryIcon, MessageCircle, WifiOff } from 'lucide-react';
+import { BarChart3, Brain, Home, Library as LibraryIcon, Sparkles, WifiOff } from 'lucide-react';
 import { useRoute } from './lib/router';
 import { state, useStore } from './lib/store';
 import { allStats } from './lib/progress';
@@ -24,8 +24,10 @@ import { LibraryPage, syncPacks } from './features/Library';
 import { MaterialView, MaterialsPage } from './features/Materials';
 import { Onboarding } from './features/Onboarding';
 import { Player } from './features/Player';
+import { PagesPage } from './features/Pages';
+import { downloadPages } from './lib/pages';
 
-const FOCUS_ROUTES = ['quiz', 'cards', 'exam-run'];
+const FOCUS_ROUTES = ['quiz', 'cards', 'exam-run', 'pages'];
 
 function Page() {
   const r = useRoute();
@@ -39,6 +41,8 @@ function Page() {
       return <SubjectPage key={b} id={b} />;
     case 'topic':
       return <TopicPage key={b} id={b} />;
+    case 'pages':
+      return <PagesPage key={b} id={b} />;
     case 'learn':
       return <LessonPage key={b} id={b} />;
     case 'edit':
@@ -58,7 +62,7 @@ function Page() {
     case 'profile':
       return <ProfilePage />;
     case 'settings':
-      return <SettingsPage />;
+      return <SettingsPage key={r.query.get('s')} />;
     case 'library':
       return <LibraryPage />;
     case 'materials':
@@ -72,10 +76,10 @@ function Page() {
 
 const NAV: { to: string; match: (string | undefined)[]; label: string; icon: any }[] = [
   { to: '/', match: [undefined], label: 'Start', icon: Home },
-  { to: '/subjects', match: ['subjects', 'subject', 'topic', 'learn', 'edit', 'library'], label: 'Themen', icon: LibraryIcon },
+  { to: '/subjects', match: ['subjects', 'subject', 'topic', 'learn', 'edit', 'pages'], label: 'Fächer', icon: LibraryIcon },
   { to: '/review', match: ['review', 'cards', 'quiz', 'exam', 'practice', 'materials', 'material'], label: 'Üben', icon: Brain },
-  { to: '/assistant', match: ['assistant'], label: 'Assistent', icon: MessageCircle },
-  { to: '/profile', match: ['profile', 'settings'], label: 'Fortschritt', icon: BarChart3 },
+  { to: '/assistant', match: ['assistant'], label: 'Claude', icon: Sparkles },
+  { to: '/profile', match: ['profile', 'settings', 'library'], label: 'Fortschritt', icon: BarChart3 },
 ];
 
 export function App() {
@@ -91,7 +95,7 @@ export function App() {
   // Themen von Claude abgleichen: neue installieren, geänderte aktualisieren, weggefallene entfernen.
   // Alles liegt im Offline-Speicher der App, daher klappt das auch ohne Internet.
   useEffect(() => {
-    if (app.ready) void syncPacks();
+    if (app.ready) void syncPacks().then(downloadPages);
   }, [app.ready]);
 
   // Neue Seiten oben beginnen (Lektionen setzen ihre Leseposition selbst)
@@ -114,7 +118,7 @@ export function App() {
       {!focus && (
         <aside className="sidebar">
           <div className="brand">
-            <img src="./icon-192.png" alt="" width={34} height={34} style={{ borderRadius: 10, boxShadow: '0 4px 14px -4px rgba(236,72,153,0.7)' }} />
+            <img src="./icon-192.png" alt="" width={34} height={34} style={{ borderRadius: 10, boxShadow: '0 4px 14px -4px rgba(56,150,248,0.7)' }} />
             Mindora
           </div>
           {NAV.map((n) => (
@@ -123,7 +127,7 @@ export function App() {
               {n.to === '/review' && due > 0 && <span className="count-badge" style={{ marginLeft: 'auto' }}>{due}</span>}
             </a>
           ))}
-          <div className="section-label">Themen</div>
+          <div className="section-label">Fächer</div>
           {subjects.map((s) => (
             <a key={s.id} href={`#/subject/${s.id}`} className="subjectlink">
               <IconTile icon={s.icon} color={s.color} size="sm" /> {s.name}

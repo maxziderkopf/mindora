@@ -26,9 +26,9 @@ export function ProfilePage() {
       <TopBar title="Fortschritt" right={<button className="iconbtn" aria-label="Einstellungen" onClick={() => navigate('/settings')}><Settings size={20} /></button>} />
       <div className="page stack-lg">
         <div className="hero">
-          <div className="small" style={{ color: '#c9c2ff', fontWeight: 650 }}>Gesamter Lernstand</div>
+          <div className="small" style={{ color: '#b9d2ff', fontWeight: 650 }}>Gesamter Lernstand</div>
           <div className="readiness" style={{ marginTop: 6 }}>{readiness} %</div>
-          <div className="small" style={{ color: '#c9c2ff', margin: '4px 0 14px' }}>{all.mastered} von {all.questions} Fragen sicher · {all.matureCards} von {all.cards} Karten gefestigt</div>
+          <div className="small" style={{ color: '#b9d2ff', margin: '4px 0 14px' }}>{all.mastered} von {all.questions} Fragen sicher · {all.matureCards} von {all.cards} Karten gefestigt</div>
           <MasteryBar mastered={all.mastered} once={all.once} wrong={all.wrong} total={all.questions} legend thick />
         </div>
 
@@ -40,7 +40,7 @@ export function ProfilePage() {
         </div>
 
         <div>
-          <div className="section-head"><h2>Lernstand nach Thema</h2></div>
+          <div className="section-head"><h2>Lernstand nach Fach</h2></div>
           <div className="stack">
             {subjects.map((s) => {
               const ss = subjectStats(s.id);
@@ -79,16 +79,16 @@ export function ProfilePage() {
           </div>
         </div>
 
-        <div className="card">
-          <div className="card-title"><h3>Überblick</h3></div>
+        <details className="card">
+          <summary className="bold" style={{ cursor: 'pointer' }}>Mehr Zahlen</summary>
           <div className="small">
             <div className="row between" style={{ padding: '6px 0' }}><span>Gelesene Lektionen</span><b>{st.total.lessons}</b></div>
             <div className="row between" style={{ padding: '6px 0' }}><span>Gelesene Abschnitte</span><b>{st.total.sections}</b></div>
             <div className="row between" style={{ padding: '6px 0' }}><span>Karten-Wiederholungen</span><b>{st.total.cards}</b></div>
             <div className="row between" style={{ padding: '6px 0' }}><span>Gelöste Übungsaufgaben</span><b>{st.total.exercises}</b></div>
-            <div className="row between" style={{ padding: '6px 0' }}><span>Offene Fehler (Fehlerkiste)</span><b>{all.wrong}</b></div>
+            <div className="row between" style={{ padding: '6px 0' }}><span>Offene Fehler</span><b>{all.wrong}</b></div>
           </div>
-        </div>
+        </details>
 
         {exams.length > 0 && (
           <div>
@@ -110,15 +110,6 @@ export function ProfilePage() {
           </div>
         )}
 
-        <button className="card click" style={{ width: '100%' }} onClick={() => navigate('/settings')}>
-          <div className="row">
-            <IconTile icon="compass" color="#4f8cff" />
-            <div className="grow" style={{ textAlign: 'left' }}>
-              <div className="bold">Einstellungen</div>
-              <div className="small muted">Vorlesen, KI-Assistent, Synchronisation, Datensicherung</div>
-            </div>
-          </div>
-        </button>
       </div>
     </>
   );

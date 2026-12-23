@@ -146,7 +146,7 @@ export function MaterialUpload({ open, onClose, subjectId: sid = null, nodeId: n
         <div className="field">
           <label>Quelle (optional)</label>
           <input className="input" value={source} onChange={(e) => setSource(e.target.value)} placeholder="z. B. Schulbuch S. 42, Arbeitsblatt, Wikipedia" />
-          <span className="hint">Hilft dir und dem Assistenten, Inhalte einer verlässlichen Quelle zuzuordnen.</span>
+          <span className="hint">Hilft dir und Claude, Inhalte einer verlässlichen Quelle zuzuordnen.</span>
         </div>
         {mode === 'file' ? (
           <>
@@ -174,24 +174,24 @@ export function MaterialsPage() {
   const filterSubject = route.query.get('subject');
   const [upload, setUpload] = useState(false);
   const list = Object.values(app.materials)
-    .filter((m) => !filterSubject || m.subjectId === filterSubject)
+    .filter((m) => !m.remote && (!filterSubject || m.subjectId === filterSubject))
     .sort((a, b) => b.updatedAt - a.updatedAt);
   return (
     <>
-      <TopBar title="Lernmaterial" sub={filterSubject ? app.subjects[filterSubject]?.name : 'Alle Dokumente'} backTo={filterSubject ? `/subject/${filterSubject}` : '/review'} right={<button className="btn sm primary" onClick={() => setUpload(true)}><Upload size={16} /> Hinzufügen</button>} />
+      <TopBar title="Eigenes Material" sub={filterSubject ? app.subjects[filterSubject]?.name : 'Alle Dokumente'} backTo={filterSubject ? `/subject/${filterSubject}` : '/review'} right={<button className="btn sm primary" onClick={() => setUpload(true)}><Upload size={16} /> Hinzufügen</button>} />
       <div className="page stack">
-        {!list.length && <Empty icon="book" title="Noch kein Material" text="Lade Mitschriften, Arbeitsblätter, PDFs oder Fotos hoch. Der Assistent bezieht sich auf diese Unterlagen und kann daraus Fragen erzeugen." action={<button className="btn primary" onClick={() => setUpload(true)}><Upload size={16} /> Material hinzufügen</button>} />}
+        {!list.length && <Empty icon="book" title="Noch kein Material" text="Lade Mitschriften, Arbeitsblätter, PDFs oder Fotos hoch. Claude bezieht sich auf diese Unterlagen und kann daraus Fragen erzeugen." action={<button className="btn primary" onClick={() => setUpload(true)}><Upload size={16} /> Material hinzufügen</button>} />}
         <div className="grid two">
           {list.map((m) => (
             <button key={m.id} className="card click" style={{ textAlign: 'left' }} onClick={() => navigate(`/material/${m.id}`)}>
               <div className="row">
-                <div className="icon-tile" style={{ ['--c' as any]: m.kind === 'pdf' ? '#ff5c7a' : m.kind === 'image' ? '#2fd38c' : '#4f8cff' }}>
+                <div className="icon-tile" style={{ ['--c' as any]: m.kind === 'pdf' ? '#ff5c7a' : m.kind === 'image' ? '#2fd38c' : '#38bdf8' }}>
                   {m.kind === 'image' ? <ImageIcon size={22} /> : m.kind === 'pdf' ? <FileText size={22} /> : <BookOpenText size={22} />}
                 </div>
                 <div className="grow">
                   <div className="bold ellipsis">{m.title}</div>
                   <div className="tiny muted ellipsis">
-                    {m.subjectId ? app.subjects[m.subjectId]?.name : 'ohne Thema'}{m.nodeId ? ` › ${app.nodes[m.nodeId]?.title}` : ''} · {relTime(m.updatedAt)}
+                    {m.subjectId ? app.subjects[m.subjectId]?.name : 'ohne Fach'}{m.nodeId ? ` › ${app.nodes[m.nodeId]?.title}` : ''} · {relTime(m.updatedAt)}
                   </div>
                 </div>
               </div>
@@ -251,7 +251,7 @@ export function MaterialView({ id }: { id: string }) {
       <div className="page narrow stack-lg">
         <div className="row wrap">
           {m.text.trim() && <button className="btn" onClick={listen}><Headphones size={16} /> Vorlesen</button>}
-          <button className="btn" onClick={() => navigate(`/assistant?material=${m.id}`)}><MessageCircle size={16} /> Assistent fragen</button>
+          <button className="btn" onClick={() => navigate(`/assistant?material=${m.id}`)}><MessageCircle size={16} /> Claude fragen</button>
           {m.text.trim() && <button className="btn" onClick={() => setToLesson(true)}><Wand2 size={16} /> Als Lektion übernehmen</button>}
         </div>
         {m.kind === 'image' && blobUrl && <img src={blobUrl} alt={m.title} style={{ maxWidth: '100%', borderRadius: 16, border: '1px solid var(--border)' }} />}
@@ -307,7 +307,7 @@ function ToLessonSheet({ open, onClose, material }: { open: boolean; onClose: ()
       <div className="stack">
         <p className="small muted">Der Text wird in Absätze und Überschriften gegliedert. Danach kannst du ihn im Editor mit Merksätzen, Beispielen und Grafiken anreichern.</p>
         <div className="field">
-          <label>Thema</label>
+          <label>Fach</label>
           <select className="select" value={subjectId ?? ''} onChange={(e) => { setSubjectId(e.target.value || null); setNodeId(null); }}>
             <option value="">— bitte wählen —</option>
             {Object.values(app.subjects).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -317,7 +317,7 @@ function ToLessonSheet({ open, onClose, material }: { open: boolean; onClose: ()
           <div className="field">
             <label>An bestehendes Kapitel anhängen oder neues Kapitel erstellen</label>
             <NodePicker subjectId={subjectId} value={nodeId} onChange={setNodeId} />
-            <span className="hint">„ganzes Thema“ = neues Kapitel „{material.title}“ anlegen</span>
+            <span className="hint">Ohne Auswahl entsteht ein neues Klausurthema „{material.title}“</span>
           </div>
         )}
         <button className="btn primary" disabled={!subjectId} onClick={create}>Lektion erstellen</button>

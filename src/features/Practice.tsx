@@ -187,7 +187,7 @@ function ExerciseRunner({ ex, onSolved, onNext }: { ex: Exercise; onSolved: () =
         )}
         {!showSolution && <button className="btn ghost" onClick={() => setShowSolution(true)}><Eye size={16} /> Lösung zeigen</button>}
         {!result?.ok && <button className="btn ghost" onClick={onNext}>Überspringen</button>}
-        <button className="btn ghost" onClick={() => navigate(`/assistant?node=${ex.nodeId}`)}>Assistent fragen</button>
+        <button className="btn ghost" onClick={() => navigate(`/assistant?node=${ex.nodeId}`)}>Claude fragen</button>
       </div>
     </div>
   );
@@ -249,7 +249,7 @@ function SelfExercise({ ex, onSolved, onNext }: { ex: Exercise; onSolved: () => 
         {!shown && <button className="btn primary big grow" onClick={() => setShown(true)}><Eye size={18} /> Musterlösung zeigen</button>}
         {shown && <button className="btn primary big grow" onClick={onNext}>Nächste Aufgabe <ChevronRight size={18} /></button>}
         {!shown && hints < ex.hints.length && <button className="btn big" onClick={() => setHints(hints + 1)}><HelpCircle size={18} /> Tipp</button>}
-        <button className="btn ghost" onClick={() => navigate(`/assistant?node=${ex.nodeId}`)}>Assistent fragen</button>
+        <button className="btn ghost" onClick={() => navigate(`/assistant?node=${ex.nodeId}`)}>Claude fragen</button>
       </div>
     </div>
   );

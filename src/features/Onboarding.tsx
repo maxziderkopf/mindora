@@ -21,10 +21,10 @@ export function Onboarding() {
             alt="Mindora"
             width={128}
             height={128}
-            style={{ margin: '0 auto', display: 'block', borderRadius: 32, boxShadow: '0 24px 60px -18px rgba(236,72,153,0.75)', animation: 'pop 0.6s var(--spring)' }}
+            style={{ margin: '0 auto', display: 'block', borderRadius: 32, boxShadow: '0 24px 60px -18px rgba(56,150,248,0.75)', animation: 'pop 0.6s var(--spring)' }}
           />
           <h1>Willkommen bei Mindora</h1>
-          <p className="muted">Deine persönliche Lernplattform: Lektionen, Quiz, Karteikarten, Prüfungen, Vorlesen und ein Lernassistent – auch offline im Bus.</p>
+          <p className="muted">Deine persönliche Lernplattform: Lektionen, Quiz, Karteikarten, Prüfungen, Vorlesen und Claude als Lernhilfe. Auch offline im Bus.</p>
           <button className="btn primary big block" onClick={() => setStep(1)}>Los geht’s <ArrowRight size={18} /></button>
         </div>
       )}

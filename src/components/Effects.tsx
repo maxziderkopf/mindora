@@ -62,7 +62,7 @@ function Confetti() {
     c.width = innerWidth * dpr;
     c.height = innerHeight * dpr;
     ctx.scale(dpr, dpr);
-    const colors = ['#8b6cff', '#4f8cff', '#2fd38c', '#ffcc4d', '#ff5c8a', '#ff8a3d'];
+    const colors = ['#4d8dff', '#38bdf8', '#2fd38c', '#ffcc4d', '#ff5c8a', '#ff8a3d'];
     const parts = Array.from({ length: 140 }, () => ({
       x: innerWidth / 2 + (Math.random() - 0.5) * 120,
       y: innerHeight * 0.35,

@@ -1,9 +1,9 @@
-// KI-Lernassistent: Chat mit Schnellaktionen, Kontext (Thema/Material), Quellenangaben
+// Claude in der App: Chat mit Schnellaktionen, Kontext (Thema/Material), Quellenangaben
 // und dem Speichern erzeugter Fragen und Karteikarten.
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, FileText, KeyRound, Save, Send, Sparkles, Square, Trash2, Volume2, WifiOff } from 'lucide-react';
-import { ACTIONS, aiAvailable, runAssistant, type AssistantAction } from '../lib/assistant';
-import { state, uid, updateProfile, useStore } from '../lib/store';
+import { BookOpen, ExternalLink, FileText, Save, Send, Sparkles, Square, Trash2, Volume2, WifiOff } from 'lucide-react';
+import { ACTIONS, AI_MODELS, aiAvailable, promptForClaudeApp, runAssistant, type AssistantAction } from '../lib/assistant';
+import { archivedIds, state, toast, uid, updateProfile, useStore } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 
 import { tts } from '../lib/tts';
@@ -61,37 +61,60 @@ export function AssistantPage() {
     }
   };
 
+  /** Ohne Schlüssel: Frage samt Kapitel an die Claude-App weitergeben (Teilen-Menü oder Zwischenablage). */
+  const inClaudeApp = async () => {
+    const text = promptForClaudeApp(input, { nodeId, materialId });
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try {
+        return await navigator.share({ text });
+      } catch (e: any) {
+        if (e?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Frage und Kapitel sind kopiert. Füge sie in Claude ein.', 'success');
+      window.open('https://claude.ai/new', '_blank', 'noopener');
+    } catch {
+      toast('Kopieren hat nicht geklappt.', 'error');
+    }
+  };
+
   return (
     <>
       <TopBar
-        title="Lernassistent"
-        sub={ai ? `KI aktiv · ${app.profile.settings.aiModel}` : online ? 'Lokaler Modus – nur deine Unterlagen' : 'Offline – nur deine Unterlagen'}
+        title="Claude"
+        sub={ai ? AI_MODELS.find((m) => m.id === app.profile.settings.aiModel)?.label.replace(/ \(.*/, '') : online ? 'Noch nicht verbunden' : 'Offline'}
         right={chat.length > 0 && <button className="iconbtn" aria-label="Verlauf löschen" onClick={async () => { if (await confirmDialog('Gesprächsverlauf löschen?', { ok: 'Löschen' })) updateProfile({ chat: [] }); }}><Trash2 size={18} /></button>}
       />
       <div className="page narrow stack">
         {!ai && (
-          <div className="callout info small">
-            {online ? <KeyRound className="callout-icon" size={18} /> : <WifiOff className="callout-icon" size={18} />}
-            <div>
-              {online ? (
-                <>Ohne API-Schlüssel arbeite ich lokal: Ich suche in deinen Lektionen und Materialien, fasse zusammen und erzeuge Lückentext-Fragen – ohne etwas zu erfinden. Für eigene Erklärungen, Beispiele und Aufgaben hinterlege einen Claude-API-Schlüssel. <button className="link" onClick={() => navigate('/settings?s=ai')}>Einrichten</button></>
-              ) : (
-                <>Du bist offline. Ich nutze nur deine gespeicherten Inhalte. KI-Erklärungen sind wieder verfügbar, sobald du online bist.</>
-              )}
+          online ? (
+            <div className="card stack">
+              <div>
+                <div className="bold">Claude mit der App verbinden</div>
+                <div className="small muted" style={{ marginTop: 4 }}>Dann kennt Claude dein Kapitel und antwortet direkt hier. Dafür brauchst du einen eigenen API-Schlüssel mit Guthaben.</div>
+              </div>
+              <div className="row wrap">
+                <button className="btn primary sm" onClick={() => navigate('/settings?s=ai')}><Sparkles size={16} /> Einrichten</button>
+                <button className="btn sm" onClick={inClaudeApp}><ExternalLink size={16} /> In der Claude-App fragen</button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="callout info small"><WifiOff className="callout-icon" size={18} /><div>Du bist offline. Bis du wieder Internet hast, suche ich nur in deinen gespeicherten Inhalten.</div></div>
+          )
         )}
         <button className="card click flat" style={{ padding: 12, textAlign: 'left', width: '100%' }} onClick={() => setCtxSheet(true)}>
           <div className="row">
             {materialId ? <FileText size={18} color="var(--accent-2)" /> : <BookOpen size={18} color="var(--accent)" />}
             <div className="grow">
-              <div className="tiny muted bold">BEZUG</div>
-              <div className="small bold ellipsis">{ctxLabel ?? 'Alle Unterlagen (tippen, um ein Kapitel oder Material zu wählen)'}</div>
+              <div className="tiny muted">Claude bezieht sich auf</div>
+              <div className="small bold ellipsis">{ctxLabel ?? 'Alle Unterlagen'}</div>
             </div>
             <span className="chip tiny">ändern</span>
           </div>
         </button>
-        <div className="row wrap" style={{ gap: 6 }}>
+        <div className="hscroll">
           {ACTIONS.filter((a) => a.id !== 'ask').map((a) => (
             <button key={a.id} className="chip" disabled={busy} onClick={() => send(a.id)} title={a.hint}>
               <Icon name={a.icon} size={14} /> {a.label}
@@ -103,8 +126,8 @@ export function AssistantPage() {
           {!chat.length && !busy && (
             <div className="empty">
               <div className="empty-icon"><Sparkles size={28} /></div>
-              <h3>Wie kann ich helfen?</h3>
-              <p className="small">Stell eine Frage zu deinen Unterlagen oder wähle oben eine Aktion. Ich nenne immer die Quellen, auf die ich mich beziehe.</p>
+              <h3>{ai ? 'Was soll ich dir erklären?' : 'Ohne Verbindung suche ich in deinen Unterlagen'}</h3>
+              <p className="small">Schreib eine Frage oder tippe oben auf eine Aktion.</p>
             </div>
           )}
           {chat.map((m) => (
@@ -124,7 +147,7 @@ export function AssistantPage() {
                   )}
                   <div className="row wrap" style={{ marginTop: 8, gap: 4 }}>
                     <button className="iconbtn sm" aria-label="Vorlesen" onClick={() => tts.speakOnce(toSpeech(m.text.replace(/[#>*_]/g, '')))}><Volume2 size={15} /></button>
-                    {m.offline && <span className="chip tiny">lokal</span>}
+                    {m.offline && <span className="chip tiny">ohne Claude</span>}
                     {m.generated && ((m.generated.questions?.length ?? 0) + (m.generated.cards?.length ?? 0) > 0) && (
                       <button className="btn sm primary" onClick={() => setSaveFor(m)}><Save size={14} /> Prüfen & speichern</button>
                     )}
@@ -168,15 +191,15 @@ export function AssistantPage() {
           {Object.values(app.subjects).map((s) => (
             <div key={s.id}>
               <div className="label" style={{ margin: '12px 6px 4px' }}>{s.name}</div>
-              {Object.values(app.nodes).filter((n) => n.subjectId === s.id).sort((a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0) || a.order - b.order).map((n) => (
+              {Object.values(app.nodes).filter((n) => n.subjectId === s.id && !archivedIds().has(n.id)).sort((a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0) || a.order - b.order).map((n) => (
                 <div key={n.id} className="list-item" style={{ paddingLeft: n.parentId ? 26 : 6 }} onClick={() => { setNodeId(n.id); setMaterialId(null); setCtxSheet(false); }}>
                   <BookOpen size={15} className="muted" /> <span className="small">{n.title}</span>
                 </div>
               ))}
             </div>
           ))}
-          {Object.values(app.materials).length > 0 && <div className="label" style={{ margin: '12px 6px 4px' }}>Materialien</div>}
-          {Object.values(app.materials).map((m) => (
+          {Object.values(app.materials).some((m) => !m.remote) && <div className="label" style={{ margin: '12px 6px 4px' }}>Materialien</div>}
+          {Object.values(app.materials).filter((m) => !m.remote).map((m) => (
             <div key={m.id} className="list-item" onClick={() => { setMaterialId(m.id); setNodeId(m.nodeId); setCtxSheet(false); }}>
               <FileText size={15} className="muted" /> <span className="small">{m.title}</span>
             </div>

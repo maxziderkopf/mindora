@@ -62,7 +62,7 @@ export function LibraryPage() {
   };
   return (
     <>
-      <TopBar title="Von Claude" sub="Themen, die Claude für dich in die App gebracht hat" backTo="/subjects" />
+      <TopBar title="Stoff von Claude" sub="Mit /mindora in die App gebracht" backTo="/settings" />
       <div className="page stack">
         {!CATALOG.length && (
           <Empty

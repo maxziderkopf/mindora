@@ -1,13 +1,26 @@
-// Einstellungen: Lernziele, Vorlesen, KI-Assistent, Synchronisation, Datensicherung, App-Installation.
+// Einstellungen: kurze Übersicht, jeder Bereich hat seine eigene Unterseite (?s=…).
 import { useEffect, useRef, useState } from 'react';
-import { CloudUpload, Download, HardDrive, KeyRound, Mic2, RefreshCw, Smartphone, Trash2, Upload, Volume2 } from 'lucide-react';
+import { ChevronRight, CloudUpload, Download, ExternalLink, HardDrive, Library, Mic2, RefreshCw, ScanText, SlidersHorizontal, Smartphone, Sparkles, Trash2, Upload, Volume2 } from 'lucide-react';
 import { resetAll, state, toast, updateSettings, useStore } from '../lib/store';
-import { AI_MODELS, testAiKey } from '../lib/assistant';
+import { AI_MODELS, aiErrorText, testAiKey } from '../lib/assistant';
 import { exportData, importData, syncNow, useSyncStatus } from '../lib/sync';
 import { RATES, tts } from '../lib/tts';
 import { requestPersistence, storageEstimate } from '../lib/db';
 import { Segmented, Switch, TopBar, confirmDialog, relTime, useOnline } from '../components/ui';
 import { VoiceSheet } from './Player';
+import { PageKeyForm } from './Pages';
+import { PAGE_ERROR, downloadPages, pageCounts, usePageStatus } from '../lib/pages';
+import { navigate, useRoute } from '../lib/router';
+
+const BEREICHE = [
+  { id: 'ai', icon: Sparkles, t: 'Claude' },
+  { id: 'seiten', icon: ScanText, t: 'Originalseiten' },
+  { id: 'lernen', icon: SlidersHorizontal, t: 'Name und Lernen' },
+  { id: 'vorlesen', icon: Volume2, t: 'Vorlesen' },
+  { id: 'daten', icon: HardDrive, t: 'Sicherung und Speicher' },
+  { id: 'sync', icon: CloudUpload, t: 'Mehrere Geräte' },
+  { id: 'app', icon: Smartphone, t: 'App installieren' },
+] as const;
 
 declare global {
   interface Window {
@@ -16,6 +29,9 @@ declare global {
 }
 
 export function SettingsPage() {
+  const s0 = useRoute().query.get('s') ?? '';
+  const bereich = BEREICHE.find((b) => b.id === s0);
+  const seiten = usePageStatus();
   const app = useStore();
   const s = app.profile.settings;
   const online = useOnline();
@@ -33,10 +49,19 @@ export function SettingsPage() {
     navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null));
     const h = () => setInstallable(true);
     window.addEventListener('installprompt-ready', h);
-    if (location.hash.includes('s=ai')) setTimeout(() => document.getElementById('ai')?.scrollIntoView(), 100);
     return () => window.removeEventListener('installprompt-ready', h);
   }, []);
 
+  const counts = pageCounts();
+  const kurz: Record<(typeof BEREICHE)[number]['id'], string> = {
+    ai: s.aiKey ? `Eingerichtet, ${AI_MODELS.find((m) => m.id === s.aiModel)?.label.replace(/ \(.*/, '') ?? s.aiModel}` : 'Noch nicht eingerichtet',
+    seiten: counts.total ? (s.pageKey ? `${counts.loaded} von ${counts.total} auf dem Gerät` : 'Code eingeben') : 'Noch keine vorhanden',
+    lernen: s.name || 'Karten pro Tag, Töne, Animationen',
+    vorlesen: `Stimme, ${s.ttsRate.toLocaleString('de-DE')}× Tempo`,
+    daten: 'Lernstand sichern oder löschen',
+    sync: s.syncUrl ? 'Eingerichtet' : 'Lernstand abgleichen',
+    app: standalone ? 'Läuft als App' : 'Auf den Startbildschirm legen',
+  };
   const doExport = () => {
     const url = URL.createObjectURL(exportData());
     const a = document.createElement('a');
@@ -48,10 +73,47 @@ export function SettingsPage() {
 
   return (
     <>
-      <TopBar title="Einstellungen" backTo="/profile" />
+      <TopBar title={bereich?.t ?? 'Einstellungen'} backTo={bereich ? '/settings' : '/profile'} />
       <div className="page narrow stack-lg">
+        {!bereich && (
+          <div className="rows">
+            {BEREICHE.map((b) => (
+              <button key={b.id} className="rowitem" onClick={() => navigate(`/settings?s=${b.id}`)}>
+                <b.icon size={20} color="var(--accent)" />
+                <div className="grow"><div className="t">{b.t}</div><div className="d">{kurz[b.id]}</div></div>
+                <ChevronRight size={18} />
+              </button>
+            ))}
+            <button className="rowitem" onClick={() => navigate('/library')}>
+              <Library size={20} color="var(--accent)" />
+              <div className="grow"><div className="t">Stoff von Claude</div><div className="d">Gelöschte Fächer zurückholen</div></div>
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        )}
+        {s0 === 'seiten' && (
+          <section className="card stack">
+            <p className="small muted">
+              Das sind die Seiten, die du Claude zum Lernen geschickt hast. Weil die App öffentlich im Netz liegt, sind sie verschlüsselt. Mit deinem Code werden sie lesbar und bleiben dann auch offline auf diesem Gerät.
+            </p>
+            {counts.total > 0 && <div className="bold">{counts.loaded} von {counts.total} Seiten auf dem Gerät{seiten.busy ? ' – lädt …' : ''}</div>}
+            {!counts.total && <div className="bold">Noch keine Originalseiten vorhanden</div>}
+            {seiten.error && <div className="callout achtung small"><div>{PAGE_ERROR[seiten.error]}</div></div>}
+            {s.pageKey && seiten.error !== 'code-falsch' ? (
+              <div className="row wrap">
+                {counts.loaded < counts.total && <button className="btn primary" disabled={seiten.busy} onClick={() => downloadPages()}><Download size={16} /> Jetzt laden</button>}
+                <button className="btn" onClick={() => updateSettings({ pageKey: '' })}>Anderen Code eingeben</button>
+              </div>
+            ) : (
+              <>
+                <span className="small">Der Code steht auf deinem PC im Mindora-Ordner in der Datei <b>seiten-schluessel.txt</b>.</span>
+                <PageKeyForm />
+              </>
+            )}
+          </section>
+        )}
+        {s0 === 'lernen' && (
         <section className="card stack">
-          <h2>Profil & Lernen</h2>
           <div className="field">
             <label>Dein Name</label>
             <input className="input" value={s.name} onChange={(e) => updateSettings({ name: e.target.value })} />
@@ -67,9 +129,10 @@ export function SettingsPage() {
           <Switch checked={s.sound} onChange={(v) => updateSettings({ sound: v })} label="Soundeffekte" />
           <Switch checked={s.reduceMotion} onChange={(v) => updateSettings({ reduceMotion: v })} label="Animationen reduzieren" />
         </section>
+        )}
 
+        {s0 === 'vorlesen' && (
         <section className="card stack">
-          <h2><Volume2 size={18} style={{ verticalAlign: -3 }} /> Vorlesen</h2>
           {!tts.s.supported && <div className="callout achtung small"><div>Dein Browser unterstützt keine Sprachausgabe.</div></div>}
           <div className="field">
             <label>Standard-Geschwindigkeit</label>
@@ -81,13 +144,21 @@ export function SettingsPage() {
           <Switch checked={s.ttsWakeLock} onChange={(v) => updateSettings({ ttsWakeLock: v })} label={<>Bildschirm beim Vorlesen anlassen<div className="tiny muted">Manche Handys stoppen die Sprachausgabe bei gesperrtem Bildschirm</div></>} />
           <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => tts.speakOnce('Hallo! So klingt die Vorlesefunktion von Mindora.')}>Probe hören</button>
         </section>
+        )}
 
-        <section className="card stack" id="ai">
-          <h2><KeyRound size={18} style={{ verticalAlign: -3 }} /> KI-Assistent</h2>
+        {s0 === 'ai' && (
+        <section className="card stack">
           <p className="small muted">
-            Der Assistent funktioniert ohne Schlüssel lokal mit deinen Unterlagen. Mit einem eigenen Claude-API-Schlüssel (console.anthropic.com) formuliert er zusätzlich Erklärungen, Beispiele und Aufgaben.
-            Der Schlüssel wird nur auf diesem Gerät gespeichert, direkt an die Anthropic-API gesendet und nie synchronisiert oder exportiert. Anfragen kosten je nach Modell Geld auf deinem API-Konto.
+            Mit einem eigenen Schlüssel antwortet Claude direkt in der App, kennt das Kapitel, in dem du gerade bist, und macht auf Wunsch Fragen daraus.
           </p>
+          {!s.aiKey && (
+            <ol className="small" style={{ marginBottom: 0, paddingLeft: 20, lineHeight: 1.7 }}>
+              <li>Öffne die Claude Console und melde dich an. Das ist ein eigenes Konto, getrennt von claude.ai.</li>
+              <li>Lade unter „Billing“ etwas Guthaben auf und stelle dort ein Ausgabenlimit ein.</li>
+              <li>Erstelle unter „API keys“ einen Schlüssel und füge ihn hier ein.</li>
+            </ol>
+          )}
+          {!s.aiKey && <a className="btn" href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer"><ExternalLink size={16} /> Claude Console öffnen</a>}
           <div className="field">
             <label>API-Schlüssel</label>
             <input className="input" type="password" autoComplete="off" value={s.aiKey} placeholder="sk-ant-…" onChange={(e) => { updateSettings({ aiKey: e.target.value.trim() }); setKeyTest(null); }} />
@@ -99,13 +170,17 @@ export function SettingsPage() {
             </select>
           </div>
           <div className="row">
-            <button className="btn sm" disabled={!s.aiKey || !online} onClick={async () => { setKeyTest('Teste …'); try { const r = await testAiKey(); setKeyTest(`Verbindung OK (${r || 'Antwort erhalten'})`); } catch (e: any) { setKeyTest(`Fehler: ${e?.status === 401 ? 'Schlüssel ungültig' : e?.message ?? e}`); } }}>Verbindung testen</button>
+            <button className="btn sm" disabled={!s.aiKey || !online} onClick={async () => { setKeyTest('Teste …'); try { const r = await testAiKey(); setKeyTest(`Klappt. Claude antwortet: ${r || 'OK'}`); } catch (e: any) { setKeyTest(aiErrorText(e)); } }}>Verbindung testen</button>
             {keyTest && <span className="small muted">{keyTest}</span>}
           </div>
+          <p className="tiny muted">
+            Jede Frage kostet etwas Guthaben. Der Schlüssel bleibt nur auf diesem Gerät und wird weder abgeglichen noch mitgesichert. Deine Frage und der Text des Kapitels gehen an Anthropic; bei Claude Opus 5.6 werden sie dort 30 Tage gespeichert.
+          </p>
         </section>
+        )}
 
+        {s0 === 'sync' && (
         <section className="card stack">
-          <h2><CloudUpload size={18} style={{ verticalAlign: -3 }} /> Synchronisation</h2>
           <p className="small muted">
             Alles wird lokal gespeichert und funktioniert offline. Optional kannst du mehrere Geräte über deinen eigenen Sync-Server abgleichen (im Projekt enthalten: <code>npm run sync-server</code>). Sobald eine Verbindung besteht, wird automatisch synchronisiert.
           </p>
@@ -125,9 +200,10 @@ export function SettingsPage() {
             </span>
           </div>
         </section>
+        )}
 
+        {s0 === 'daten' && (
         <section className="card stack">
-          <h2><HardDrive size={18} style={{ verticalAlign: -3 }} /> Daten & Offline</h2>
           <div className="small">
             <div className="row between"><span>Verbindung</span><b style={{ color: online ? 'var(--success)' : 'var(--warning)' }}>{online ? 'online' : 'offline'}</b></div>
             <div className="row between"><span>Gespeichert</span><b>{storage ? `${(storage.usage / 1024 / 1024).toFixed(1)} MB von ${(storage.quota / 1024 / 1024 / 1024).toFixed(1)} GB` : '–'}</b></div>
@@ -150,11 +226,12 @@ export function SettingsPage() {
               e.target.value = '';
             }} />
           </div>
-          <span className="hint">Die Sicherung enthält Inhalte, Lernstand und Statistiken (ohne API-Schlüssel und ohne Original-Dateien von PDFs/Bildern).</span>
+          <span className="hint">Die Sicherung enthält Inhalte, Lernstand und Statistiken (ohne Schlüssel, Codes und Original-Dateien von PDFs/Bildern).</span>
         </section>
+        )}
 
+        {s0 === 'app' && (
         <section className="card stack">
-          <h2><Smartphone size={18} style={{ verticalAlign: -3 }} /> App installieren</h2>
           {standalone ? (
             <p className="small muted">Mindora läuft bereits als installierte App.</p>
           ) : installable ? (
@@ -165,11 +242,13 @@ export function SettingsPage() {
             </p>
           )}
         </section>
+        )}
 
+        {s0 === 'daten' && (
         <section className="card stack" style={{ borderColor: 'rgba(255,92,122,0.3)' }}>
-          <h2 style={{ color: 'var(--error)' }}>Gefahrenzone</h2>
+          <h2 style={{ color: 'var(--error)' }}>Alles löschen</h2>
           <button className="btn danger" style={{ alignSelf: 'flex-start' }} onClick={async () => {
-            if (await confirmDialog('Wirklich ALLE Daten auf diesem Gerät löschen? Themen, Lernstand, Materialien und Statistiken gehen verloren. Exportiere vorher eine Sicherung.', { danger: true, ok: 'Alles löschen' })) {
+            if (await confirmDialog('Wirklich ALLE Daten auf diesem Gerät löschen? Fächer, Lernstand, Materialien und Statistiken gehen verloren. Exportiere vorher eine Sicherung.', { danger: true, ok: 'Alles löschen' })) {
               tts.stop();
               await resetAll();
               location.hash = '#/';
@@ -177,7 +256,8 @@ export function SettingsPage() {
             }
           }}><Trash2 size={16} /> Alle Daten löschen</button>
         </section>
-        <p className="tiny muted center">Mindora 1.0 · alle Daten bleiben auf deinem Gerät{state.profile.lastSync ? ` · zuletzt synchronisiert ${relTime(state.profile.lastSync)}` : ''}</p>
+        )}
+        {!bereich && <p className="tiny muted center">Mindora 2.0 · alle Daten bleiben auf deinem Gerät{state.profile.lastSync ? ` · zuletzt synchronisiert ${relTime(state.profile.lastSync)}` : ''}</p>}
       </div>
       <VoiceSheet open={voices} onClose={() => setVoices(false)} />
     </>

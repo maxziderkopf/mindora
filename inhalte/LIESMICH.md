@@ -1,38 +1,61 @@
 # Mindora – eigener Stoff
 
 Hier liegt alles, was in der App gelernt wird. Neuen Stoff bringt Claude hier hinein, wenn Max in
-einem Chat **/mindora** schreibt. Aus diesem Ordner baut `npm run inhalte` die Themen der App
+einem Chat **/mindora** schreibt. Aus diesem Ordner baut `npm run inhalte` die Fächer der App
 (läuft auch automatisch vor `dev`, `test` und `build`). Nach dem Push installiert die App neue
-Themen von selbst, aktualisiert geänderte und entfernt gelöschte.
+Inhalte von selbst, aktualisiert geänderte und entfernt gelöschte.
 
 ## Aufbau
 
 ```
 inhalte/
-  Biologie/                  ← ein Thema (in der App unten unter „Themen“)
-    thema.json               ← Name, Symbol, Farbe (optional)
-    01 Die Zelle.md          ← ein Kapitel: Lektion + Fragen + Karten + Aufgaben
-    02 Genetik/              ← Ordner = Kapitel mit Unterkapiteln
-      01 DNA.md
+  Biologie/                  ← Fach
+    thema.json               ← Name, Symbol, Farbe des Fachs (optional)
+    01 Genetik/              ← Klausurthema (immer ein Ordner)
+      01 DNA.md              ← Kapitel: Lektion + Fragen + Karten + Aufgaben
       02 Vererbung.md
+      _seiten/               ← Originalseiten als JPG, PNG, WebP oder PDF (nur auf diesem PC)
+        01 Arbeitsblatt DNA.jpg
+        02 Buch S. 84.jpg
+      seiten.json            ← wird von `npm run seiten` erzeugt, nicht von Hand ändern
 ```
+
+- Immer **Fach → Klausurthema → Kapitel**. Max legt ein Klausurthema nach der Klausur in der App ins
+  Archiv. Neuer Stoff kommt deshalb in ein neues Klausurthema, nicht in ein abgeschlossenes.
 
 - Die **Nummer vorne** legt nur die Reihenfolge fest und wird nicht angezeigt.
 - Ordner und Dateien, die mit `_` oder `.` beginnen, werden ignoriert (z. B. `_quellen/`).
 - **Umbenennen setzt den Lernstand zurück.** Die IDs entstehen aus Ordner-, Datei-, Frage- und
   Kartentexten. Neues darf jederzeit dazukommen, auch mittendrin. Wird eine Frage umformuliert,
   beginnt nur diese Frage neu.
-- Ein Thema löschen = Ordner löschen. Auf dem Handy verschwindet es dann samt Lernstand.
+- Ein Fach oder Klausurthema löschen = Ordner löschen. Auf dem Handy verschwindet es dann samt Lernstand.
 
 ### thema.json
 
 ```json
-{ "name": "Biologie", "icon": "leaf", "farbe": "#2fd38c", "beschreibung": "Zellbiologie und Genetik, Klasse 10", "sprache": "de-DE" }
+{ "name": "Biologie", "icon": "leaf", "farbe": "#38bdf8", "beschreibung": "Zellbiologie und Genetik, Klasse 10", "sprache": "de-DE" }
 ```
 
 Alles ist optional. `icon`: sigma, code, atom, languages, calculator, cpu, database, flask, globe,
 book, brain, palette, music, landmark, leaf, heart, briefcase, dumbbell, binary, lightbulb, layers,
-graduation, printer. `sprache` gilt fürs Vorlesen (z. B. `en-GB` für ein Englisch-Thema).
+graduation, printer. `farbe`: die App ist blau gehalten, also am besten einen Blau- oder Türkiston. `sprache` gilt fürs Vorlesen (z. B. `en-GB` für ein Englisch-Thema).
+
+## Originalseiten
+
+Max will die Seiten, aus denen der Stoff kommt, in der App selbst lesen können.
+
+1. Jede Seite als eigene Datei in `_seiten/` des Klausurthemas legen. Name: `Nummer Titel`, z. B.
+   `03 Arbeitsblatt Reime.jpg`. Aus der Nummer entsteht die Reihenfolge, der Rest ist der Titel.
+2. `npm run seiten` ausführen. Das verkleinert Fotos, entfernt Aufnahmeort und andere Zusatzdaten,
+   verschlüsselt alles nach `public/seiten/` und schreibt `seiten.json`.
+3. Im Kopf jedes Kapitels angeben, welche Seiten dazugehören: `seiten: 1-3, 5` (gezählt wird die
+   Position in `_seiten/`, ab 1). Ohne Angabe zeigt das Kapitel alle Seiten des Klausurthemas.
+
+Repo und App sind öffentlich. Deshalb:
+- `_seiten/` und `seiten-schluessel.txt` stehen in `.gitignore` und werden **nie** hochgeladen.
+- Die **Titel** sind öffentlich lesbar: keine Namen, Noten oder andere persönliche Angaben hineinschreiben.
+- Den Code aus `seiten-schluessel.txt` gibt Max einmal in der App ein (Einstellungen → Originalseiten).
+  Den Code nie in einen Chat, einen Commit oder eine andere Datei schreiben.
 
 ## Ein Kapitel (`.md`)
 
@@ -40,6 +63,7 @@ graduation, printer. `sprache` gilt fürs Vorlesen (z. B. `en-GB` für ein Engli
 ---
 titel: Die Zelle            (optional, sonst der Dateiname ohne Nummer)
 beschreibung: Aufbau und Organellen
+seiten: 1-2                 (optional: zugehörige Originalseiten)
 ---
 # Überschrift
 Normaler Absatz mit **fett**, `Code` und Formeln wie $E = mc^2$.

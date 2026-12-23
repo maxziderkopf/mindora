@@ -24,4 +24,4 @@ export function Icon({ name, size = 20, className, style }: { name: string; size
   return <C size={size} className={className} style={style} />;
 }
 
-export const SUBJECT_COLORS = ['#8b6cff', '#4f8cff', '#2fd38c', '#ff8a3d', '#ff5c8a', '#22c5e0', '#ffcc4d', '#c06cff', '#5ee0a0', '#ff6b6b'];
+export const SUBJECT_COLORS = ['#4d8dff', '#38bdf8', '#22d3ee', '#2dd4bf', '#6d9bff', '#818cf8', '#5eb8ff', '#34c8b4', '#7dd3fc', '#93a8ff'];

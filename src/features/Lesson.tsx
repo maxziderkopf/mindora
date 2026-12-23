@@ -1,15 +1,16 @@
 // Lernmodus: Lektion lesen oder anhören. Lesefortschritt wird pro Abschnitt gespeichert,
 // der vorgelesene Satz (und wenn möglich das Wort) wird hervorgehoben.
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Headphones, Pause, Pencil, Zap, Brain, MessageCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Headphones, Pause, Pencil, Zap, Brain, List, ScanText, Sparkles } from 'lucide-react';
 import { nextLesson, nodePath, state, upsert, useStore, updateProfile } from '../lib/store';
 import { navigate } from '../lib/router';
 import { record, startStudyTimer } from '../lib/activity';
 import { buildLessonTrack, tts, useTts } from '../lib/tts';
 import { plain } from '../lib/text';
+import { pagesFor } from '../lib/pages';
 import { sound } from '../lib/sound';
 import { BlockView } from '../components/BlockView';
-import { Empty, ProgressBar, TopBar } from '../components/ui';
+import { Empty, ProgressBar, Sheet, TopBar } from '../components/ui';
 import type { NodeProgress } from '../lib/types';
 
 function saveProgress(nodeId: string, patch: Partial<NodeProgress>) {
@@ -23,6 +24,8 @@ export function LessonPage({ id }: { id: string }) {
   const t = useTts();
   const containerRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [toc, setToc] = useState(false);
+  const [abschnitt, setAbschnitt] = useState<string | null>(null);
   const trackIsMine = t.track?.nodeId === id;
   const prevTrackNode = useRef<string | undefined>(t.track?.nodeId);
 
@@ -37,6 +40,29 @@ export function LessonPage({ id }: { id: string }) {
     } else window.scrollTo(0, 0);
     return stop;
   }, [id]);
+
+  // Aktuellen Abschnitt fürs Inhaltsverzeichnis bestimmen
+  useEffect(() => {
+    if (!node) return;
+    const ids = node.blocks.filter((b) => b.type === 'heading').map((b) => b.id);
+    let frame = 0;
+    const messen = () => {
+      frame = 0;
+      let jetzt: string | null = null;
+      for (const h of ids) {
+        const el = document.getElementById(`blk-${h}`);
+        if (el && el.getBoundingClientRect().top < 150) jetzt = h;
+      }
+      setAbschnitt(jetzt);
+    };
+    const onScroll = () => (frame ||= requestAnimationFrame(messen));
+    window.addEventListener('scroll', onScroll, { passive: true });
+    messen();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [id, node?.blocks]);
 
   // Gelesene Abschnitte erfassen
   useEffect(() => {
@@ -142,6 +168,21 @@ export function LessonPage({ id }: { id: string }) {
   const questions = Object.values(app.questions).filter((q) => q.nodeId === id).length;
   const cards = Object.values(app.cards).filter((c) => c.nodeId === id).length;
 
+  const headings = node.blocks.filter((b) => b.type === 'heading');
+  const jetzt = headings.find((h) => h.id === abschnitt);
+  const pages = pagesFor(id).pages;
+  const springe = (blockId: string) => {
+    setToc(false);
+    setTimeout(() => document.getElementById(`blk-${blockId}`)?.scrollIntoView({ block: 'start', behavior: state.profile.settings.reduceMotion ? 'auto' : 'smooth' }), 30);
+  };
+  const verzeichnis = (
+    <div className="toc-list">
+      {headings.map((h, i) => (
+        <button key={h.id} className={h.id === abschnitt ? 'jetzt' : ''} onClick={() => springe(h.id)}><span>{i + 1}</span><span className="grow">{plain(h.text)}</span></button>
+      ))}
+    </div>
+  );
+
   const ensureTrack = () => {
     if (!trackIsMine) tts.load(buildLessonTrack(node, expanded), 0, false);
   };
@@ -190,11 +231,12 @@ export function LessonPage({ id }: { id: string }) {
       <div style={{ position: 'sticky', top: 0, zIndex: 20 }}>
       <TopBar
         title={node.title}
-        sub={path.slice(0, -1).map((x) => x.title).join(' › ') || subject?.name}
+        sub={jetzt ? plain(jetzt.text) : path.slice(0, -1).map((x) => x.title).join(' › ') || subject?.name}
         backTo={`/topic/${id}`}
         right={
           <>
-            <button className="iconbtn" aria-label="Bearbeiten" onClick={() => navigate(`/edit/${id}`)}><Pencil size={18} /></button>
+            {node.blocks.length > 0 && <button className="iconbtn" aria-label="Inhaltsverzeichnis" onClick={() => setToc(true)}><List size={21} /></button>}
+            <button className="iconbtn" aria-label="Claude fragen" onClick={() => navigate(`/assistant?node=${id}`)}><Sparkles size={19} /></button>
             {node.blocks.length > 0 && (
               <button className={`btn sm ${trackIsMine && t.playing ? '' : 'primary'}`} onClick={listen} aria-label="Vorlesen">
                 {trackIsMine && t.playing ? <Pause size={16} /> : <Headphones size={16} />}
@@ -208,11 +250,17 @@ export function LessonPage({ id }: { id: string }) {
       </div>
       <div className="page narrow">
         {node.blocks.length === 0 ? (
-          <Empty icon="book" title="Noch kein Lerninhalt" text="Schreibe den Inhalt selbst, übernimm ihn aus einem Material oder lass dir vom Assistenten helfen." action={<button className="btn primary" onClick={() => navigate(`/edit/${id}`)}><Pencil size={16} /> Inhalt schreiben</button>} />
+          <Empty icon="book" title="Noch kein Lerninhalt" text="Schreibe den Inhalt selbst, übernimm ihn aus einem Material oder lass dir von Claude helfen." action={<button className="btn primary" onClick={() => navigate(`/edit/${id}`)}><Pencil size={16} /> Inhalt schreiben</button>} />
         ) : (
           <article className="lesson" ref={containerRef} onClick={onTextClick}>
             <div className="tiny muted bold" style={{ textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>{subject?.name}</div>
-            <h1 style={{ marginBottom: 22 }}><span className="seg" data-seg={`title-${id}`}>{node.title}</span></h1>
+            <h1 style={{ marginBottom: 18 }}><span className="seg" data-seg={`title-${id}`}>{node.title}</span></h1>
+            {headings.length > 1 && (
+              <details className="toc" open>
+                <summary><List size={18} color="var(--accent)" /> <span className="grow">Inhalt</span><span className="tiny muted">{headings.length} Abschnitte</span></summary>
+                {verzeichnis}
+              </details>
+            )}
             {node.blocks.map((b) => (
               <BlockView key={b.id} block={b} onPlay={playBlock} onExpand={onExpand} expanded={expanded.has(b.id)} />
             ))}
@@ -233,13 +281,20 @@ export function LessonPage({ id }: { id: string }) {
               <div className="row wrap" style={{ justifyContent: 'center', marginTop: 16 }}>
                 {questions > 0 && <button className="btn" onClick={() => navigate(`/quiz/${id}`)}><Zap size={16} /> Quiz ({questions})</button>}
                 {cards > 0 && <button className="btn" onClick={() => navigate(`/cards/${id}`)}><Brain size={16} /> Karten ({cards})</button>}
-                <button className="btn" onClick={() => navigate(`/assistant?node=${id}`)}><MessageCircle size={16} /> Fragen stellen</button>
+                <button className="btn" onClick={() => navigate(`/assistant?node=${id}`)}><Sparkles size={16} /> Claude fragen</button>
                 {next && <button className="btn primary" onClick={() => { if (!p?.completed) complete(); navigate(`/learn/${next.id}`); }}>Weiter: {next.title} <ArrowRight size={16} /></button>}
               </div>
             </div>
           </article>
         )}
       </div>
+      <Sheet open={toc} onClose={() => setToc(false)} title="Inhalt">
+        <div className="toc" style={{ margin: 0 }}>{verzeichnis}</div>
+        <div className="list" style={{ marginTop: 14 }}>
+          {pages.length > 0 && <div className="list-item" onClick={() => navigate(`/pages/${id}`)}><ScanText size={18} /> Originalseiten ansehen</div>}
+          <div className="list-item" onClick={() => navigate(`/edit/${id}`)}><Pencil size={18} /> Lektion bearbeiten</div>
+        </div>
+      </Sheet>
     </>
   );
 }

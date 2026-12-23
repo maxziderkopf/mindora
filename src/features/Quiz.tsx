@@ -223,7 +223,7 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
         <div className="stat-tiles">
           <div className="stat-tile" style={{ borderColor: 'rgba(47,211,140,0.5)' }}><div className="v" style={{ color: 'var(--success)' }}>{correctFirst}</div><div className="l">richtig</div></div>
           <div className="stat-tile" style={{ borderColor: 'rgba(255,92,122,0.5)' }}><div className="v" style={{ color: 'var(--error)' }}>{firstTry.length - correctFirst}</div><div className="l">falsch</div></div>
-          <div className="stat-tile" style={{ borderColor: 'rgba(139,108,255,0.5)' }}><div className="v">{nowMastered}</div><div className="l">neu sicher</div></div>
+          <div className="stat-tile" style={{ borderColor: 'rgba(77,141,255,0.5)' }}><div className="v">{nowMastered}</div><div className="l">neu sicher</div></div>
         </div>
         <ScopeMastery scope={scope} />
         {wrong.length > 0 && (

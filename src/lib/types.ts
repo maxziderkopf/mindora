@@ -29,7 +29,11 @@ export interface TopicNode extends Base {
   order: number;
   favorite?: boolean;
   difficult?: boolean;
+  /** Nach der Klausur weggelegt (nur bei Themen, also Knoten ohne Eltern): zählt nirgends mehr mit. */
+  archived?: boolean;
   description?: string;
+  /** Originalseiten (Material-IDs), auf denen dieses Kapitel beruht. */
+  pageIds?: ID[];
   blocks: Block[];
   packId?: string;
 }
@@ -128,6 +132,9 @@ export interface Material extends Base {
   size?: number;
   hasBlob?: boolean; // Originaldatei liegt im Blob-Speicher
   sourceNote?: string; // z. B. "Schulbuch S. 42"
+  /** Verschlüsselte Originalseite, die Claude mitgeliefert hat (Pfad relativ zur App). */
+  remote?: string;
+  order?: number;
 }
 
 /** Lernstand pro Frage – angelehnt an Fahrschul-Apps: 0 = neu/falsch, 1 = 1× richtig, 2+ = gelernt */
@@ -200,6 +207,8 @@ export interface Settings {
   ttsWakeLock: boolean;
   aiKey: string;
   aiModel: string;
+  /** Code zum Entschlüsseln der Originalseiten – bleibt auf dem Gerät. */
+  pageKey: string;
   syncUrl: string;
   syncToken: string;
   examPassPercent: number;
@@ -275,4 +284,6 @@ export interface ContentPack {
   questions: Omit<Question, 'createdAt' | 'updatedAt'>[];
   cards: Omit<Card, 'createdAt' | 'updatedAt' | 'srs'>[];
   exercises: Omit<Exercise, 'createdAt' | 'updatedAt'>[];
+  /** Originalseiten (Fotos, PDFs), verschlüsselt neben der App abgelegt */
+  pages?: Omit<Material, 'createdAt' | 'updatedAt'>[];
 }

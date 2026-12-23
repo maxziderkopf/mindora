@@ -15,7 +15,7 @@ import { parseMarkup } from '../src/lib/markup.ts';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const ICONS = ['sigma', 'code', 'atom', 'languages', 'calculator', 'cpu', 'database', 'flask', 'globe', 'book', 'brain', 'palette', 'music', 'landmark', 'leaf', 'heart', 'briefcase', 'dumbbell', 'binary', 'lightbulb', 'layers', 'graduation', 'printer'];
-const FARBEN = ['#8b6cff', '#4f8cff', '#2fd38c', '#ff8a3d', '#ff5c8a', '#22c5e0', '#ffcc4d', '#c06cff', '#5ee0a0', '#ff6b6b'];
+const FARBEN = ['#4d8dff', '#38bdf8', '#22d3ee', '#2dd4bf', '#6d9bff', '#818cf8', '#5eb8ff', '#34c8b4', '#7dd3fc', '#93a8ff'];
 
 export const slug = (s) =>
   String(s)
@@ -157,7 +157,27 @@ export function baueThema(ordner) {
   const pack = { id: packId, version: 0, subject, nodes: [], questions: [], cards: [], exercises: [] };
   const id = idVergabe();
 
-  const walk = (dir, parentId, pfad) => {
+  /** Originalseiten aus seiten.json (erzeugt von scripts/seiten.mjs) als Material des Ordners. */
+  const seitenVon = (dir, nodeId, geerbt) => {
+    const datei = path.join(dir, 'seiten.json');
+    if (!fs.existsSync(datei)) return geerbt;
+    const liste = JSON.parse(fs.readFileSync(datei, 'utf8')).map((s, i) => ({
+      id: `${packId}-s-${s.datei.replace(/\.bin$/, '')}`, subjectId: subject.id, nodeId, title: s.titel, kind: s.art, mime: s.mime, text: '', order: i + 1, remote: `seiten/${s.datei}`,
+    }));
+    (pack.pages ??= []).push(...liste);
+    return liste;
+  };
+  /** „1-3, 5“ → IDs der Seiten 1, 2, 3 und 5 */
+  const seitenIds = (angabe, seiten, rel) =>
+    angabe.split(',').flatMap((teil) => {
+      const m = teil.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
+      if (!m) fehler(rel, `„seiten: ${angabe}“ verstehe ich nicht (richtig z. B. „1-3, 5“)`);
+      const von = +m[1], bis = +(m[2] ?? m[1]);
+      return Array.from({ length: Math.max(0, bis - von + 1) }, (_, i) => seiten[von + i - 1]?.id ?? fehler(rel, `Originalseite ${von + i} gibt es nicht (vorhanden: ${seiten.length})`));
+    });
+
+  const walk = (dir, parentId, pfad, geerbt = []) => {
+    const seiten = seitenVon(dir, parentId, geerbt);
     const eintraege = fs
       .readdirSync(dir, { withFileTypes: true })
       .filter((e) => !e.name.startsWith('.') && !e.name.startsWith('_') && (e.isDirectory() || /\.md$/i.test(e.name)))
@@ -170,12 +190,12 @@ export function baueThema(ordner) {
       const nodeId = id(`${packId}-${[...pfad, slug(titelAusName)].join('-')}`);
       if (e.isDirectory()) {
         pack.nodes.push({ id: nodeId, subjectId: subject.id, parentId, title: titelAusName, order: ++order, blocks: [], packId });
-        walk(voll, nodeId, [...pfad, slug(titelAusName)]);
+        walk(voll, nodeId, [...pfad, slug(titelAusName)], seiten);
         continue;
       }
       const { kopf, lektion, sonder } = zerlegeKapitel(fs.readFileSync(voll, 'utf8'));
       const blocks = parseMarkup(lektion).map((b, i) => ({ ...b, id: `${nodeId}-b${i}` }));
-      pack.nodes.push({ id: nodeId, subjectId: subject.id, parentId, title: kopf.titel ?? titelAusName, order: ++order, blocks, ...(kopf.beschreibung ? { description: kopf.beschreibung } : {}), packId });
+      pack.nodes.push({ id: nodeId, subjectId: subject.id, parentId, title: kopf.titel ?? titelAusName, order: ++order, blocks, ...(kopf.beschreibung ? { description: kopf.beschreibung } : {}), ...(kopf.seiten ? { pageIds: seitenIds(kopf.seiten, seiten, rel) } : {}), packId });
       const qid = idVergabe();
       for (const s of sonder) {
         if (s.art === 'fragen' || s.art === 'aufgaben') {
@@ -266,7 +286,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const packs = baueAlle(path.join(ROOT, 'inhalte'));
     schreibe(packs, path.join(ROOT, 'src', 'content', 'gen'));
     if (!packs.length) console.log('inhalte/: noch keine Themen.');
-    for (const p of packs) console.log(`${p.subject.name}: ${p.nodes.length} Kapitel, ${p.questions.length} Fragen, ${p.cards.length} Karten, ${p.exercises.length} Aufgaben`);
+    for (const p of packs) console.log(`${p.subject.name}: ${p.nodes.length} Kapitel, ${p.questions.length} Fragen, ${p.cards.length} Karten, ${p.exercises.length} Aufgaben${p.pages ? `, ${p.pages.length} Originalseiten` : ''}`);
   } catch (err) {
     if (err instanceof Fehler) {
       console.error(`Fehler in inhalte/${err.message}`);

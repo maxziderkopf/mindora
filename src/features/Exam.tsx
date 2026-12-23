@@ -34,7 +34,7 @@ export function ExamPage() {
   const app = useStore();
   const route = useRoute();
   const initialScope = route.query.get('scope');
-  const [scopes, setScopes] = useState<string[]>(initialScope ? [initialScope] : Object.keys(app.subjects).slice(0, 1));
+  const [scopes, setScopes] = useState<string[]>(initialScope ? [initialScope] : Object.keys(app.subjects).filter((s) => scopeNodeIds(s).length).slice(0, 1));
   const [count, setCount] = useState(15);
   const [minutes, setMinutes] = useState(20);
   const [run, setRun] = useState<{ questions: Question[]; key: number } | null>(null);
@@ -54,17 +54,17 @@ export function ExamPage() {
   if (review) return <ExamReview result={review} onBack={() => setReview(null)} onRetry={() => { setReview(null); start(true); }} />;
 
   const toggle = (id: string) => setScopes(scopes.includes(id) ? scopes.filter((s) => s !== id) : [...scopes, id]);
-  const subjects = Object.values(app.subjects).sort((a, b) => a.order - b.order);
+  const subjects = Object.values(app.subjects).filter((s) => scopeNodeIds(s.id).length).sort((a, b) => a.order - b.order);
   return (
     <>
-      <TopBar title="Prüfungssimulation" backTo="/review" />
+      <TopBar title="Prüfung" backTo="/review" />
       <div className="page narrow stack-lg">
         <div className="hero">
           <div className="row">
             <IconTile icon="graduation" color="#ffcc4d" size="lg" />
             <div>
               <h2>Wie in der echten Prüfung</h2>
-              <p className="small" style={{ color: '#c9c2ff' }}>Zufällige Fragen, Zeitlimit, Punkte nach Schwierigkeit. Bestanden ab {app.profile.settings.examPassPercent} %.</p>
+              <p className="small" style={{ color: '#b9d2ff' }}>Zufällige Fragen, Zeitlimit, Punkte nach Schwierigkeit. Bestanden ab {app.profile.settings.examPassPercent} %.</p>
             </div>
           </div>
         </div>
@@ -76,7 +76,7 @@ export function ExamPage() {
             ))}
           </div>
           {subjects.map((s) => {
-            const tops = Object.values(app.nodes).filter((n) => n.subjectId === s.id && !n.parentId).sort((a, b) => a.order - b.order);
+            const tops = Object.values(app.nodes).filter((n) => n.subjectId === s.id && !n.parentId && !n.archived).sort((a, b) => a.order - b.order);
             if (scopes.includes(s.id) || !tops.length) return null;
             return (
               <div key={s.id} className="row wrap" style={{ gap: 6 }}>

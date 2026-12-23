@@ -1,7 +1,7 @@
 # Mindora – persönliche Lernplattform (PWA)
 
 Lektionen, Quiz im Fahrschul-Stil, Karteikarten mit Spaced Repetition, Prüfungssimulation, Übungsaufgaben
-mit Rechenweg-Prüfung, Vorlesefunktion, interaktive Grafiken, sichtbarer Lernfortschritt und ein Lernassistent –
+mit Rechenweg-Prüfung, Vorlesefunktion, interaktive Grafiken, Originalseiten zum Nachlesen und Claude als Lernhilfe –
 alles lokal gespeichert und offline nutzbar.
 
 ## Starten
@@ -31,13 +31,19 @@ Icons neu erzeugen (aus `design/icon/mindora-icon.svg`): `node scripts/make-icon
 
 ## Eigener Stoff: der Ordner `inhalte/`
 
-In der App steht nur eigener Stoff. Er liegt in `inhalte/<Thema>/…` als Markdown mit Fragen, Karteikarten,
+In der App steht nur eigener Stoff. Er liegt in `inhalte/<Fach>/<Klausurthema>/<Kapitel>.md` als Markdown mit Fragen, Karteikarten,
 Vokabeln und Übungsaufgaben – Aufbau und Schreibweise in [`inhalte/LIESMICH.md`](inhalte/LIESMICH.md).
 In Claude Code bringt der Skill **/mindora** neuen Stoff dort hinein und veröffentlicht ihn.
 
-`npm run inhalte` (läuft auch vor `dev`, `test` und `build`) macht daraus `src/content/gen/` – je Thema ein
+`npm run inhalte` (läuft auch vor `dev`, `test` und `build`) macht daraus `src/content/gen/` – je Fach ein
 Paket mit inhaltsabhängiger Versionsnummer. Die installierte App gleicht beim Start ab: neue Themen werden
 installiert, geänderte aktualisiert (Lernstand bleibt), gelöschte samt Lernstand entfernt.
+
+### Originalseiten
+
+`npm run seiten` verschlüsselt die Dateien aus den `_seiten/`-Ordnern (AES-256-GCM) nach `public/seiten/`.
+Die Originale und der Code (`seiten-schluessel.txt`) bleiben auf dem PC und stehen in `.gitignore`. In der App
+wird der Code einmal unter Einstellungen → Originalseiten eingegeben; danach liegen die Seiten offline auf dem Gerät.
 
 Die früheren Beispiel- und Import-Inhalte (Mathe, Informatik, Physik, Englisch, C++, OOP, Vokabeln, 3D-Druck)
 wurden am 2026-12-05 entfernt; sie liegen noch in der Git-Geschichte (Commit `12b239f`).
@@ -48,20 +54,20 @@ wurden am 2026-12-05 entfernt; sie liegen noch in der Git-Geschichte (Commit `12
 $env:SYNC_TOKEN = "geheim"; npm run sync-server   # Port 8787, Daten in mindora-sync.json
 ```
 
-In der App unter Einstellungen → Synchronisation Adresse und Schlüssel eintragen. Für den Zugriff von
+In der App unter Einstellungen → Mehrere Geräte Adresse und Schlüssel eintragen. Für den Zugriff von
 unterwegs muss der Server über HTTPS erreichbar sein (z. B. hinter einem Reverse-Proxy).
 
-## KI-Assistent
+## Claude in der App
 
-Ohne Schlüssel arbeitet er lokal (Suche, Zusammenfassung, Lückentext-Fragen aus deinen Unterlagen).
-Mit eigenem Claude-API-Schlüssel (Einstellungen → KI-Assistent) erklärt er, erzeugt Beispiele, Aufgaben und
+Ohne Schlüssel arbeitet die Seite „Claude“ lokal (Suche, Zusammenfassung, Lückentext-Fragen aus deinen Unterlagen).
+Mit eigenem Claude-API-Schlüssel (Einstellungen → Claude) erklärt Claude den Stoff und erzeugt Beispiele, Aufgaben und
 Quizfragen – immer mit Quellenangabe aus deinen Materialien. Der Schlüssel bleibt auf dem Gerät.
 
 ## Aufbau
 
 - `src/lib` – Logik: Speicher (IndexedDB), Spaced Repetition, Mathe-Parser, Antwortprüfung, Vorlese-Engine,
   Lernstatistik, Suche, Assistent, Sync
-- `src/features` – Seiten (Dashboard, Themen, Lektion, Quiz, Karten, Prüfung, Üben, Assistent, Profil …)
+- `src/features` – Seiten (Start, Fächer, Kapitel, Lektion, Originalseiten, Quiz, Karten, Prüfung, Üben, Claude, Fortschritt …)
 - `src/visuals` – interaktive Grafiken (im Editor mit `[grafik:name …]` nutzbar)
 - `inhalte/` – eigener Stoff; `scripts/inhalte.mjs` macht daraus `src/content/gen/`
 - `server/sync-server.mjs` – Sync-Server ohne Abhängigkeiten
