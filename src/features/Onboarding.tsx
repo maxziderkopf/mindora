@@ -17,7 +17,7 @@ export function Onboarding() {
       {step === 0 && (
         <div className="stack-lg center">
           <img
-            src="./icon-512.png"
+            src="./icon-v2-512.png"
             alt="Mindora"
             width={128}
             height={128}

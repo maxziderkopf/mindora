@@ -118,7 +118,7 @@ export function App() {
       {!focus && (
         <aside className="sidebar">
           <div className="brand">
-            <img src="./icon-192.png" alt="" width={34} height={34} style={{ borderRadius: 10, boxShadow: '0 4px 14px -4px rgba(56,150,248,0.7)' }} />
+            <img src="./icon-v2-192.png" alt="" width={34} height={34} style={{ borderRadius: 10, boxShadow: '0 4px 14px -4px rgba(56,150,248,0.7)' }} />
             Mindora
           </div>
           {NAV.map((n) => (
