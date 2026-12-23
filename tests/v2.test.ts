@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { baueThema } from '../scripts/inhalte.mjs';
-import { baueSeiten, neuerCode, normCode as normSkript, verschluessele } from '../scripts/seiten.mjs';
-import { decryptPage, normCode, pagesFor } from '../src/lib/pages';
+import { baueSeiten, neuerCode, neuesPaar, normCode as normSkript, verschluessele } from '../scripts/seiten.mjs';
+import { decryptPage, normCode, openKey, pagesFor } from '../src/lib/pages';
 import { allStats, nextStep } from '../src/lib/progress';
 import { installPack, scopeNodeIds, state, upsert } from '../src/lib/store';
 import type { ContentPack } from '../src/lib/types';
@@ -15,11 +15,12 @@ const ab = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLeng
 describe('Originalseiten', () => {
   it('lassen sich in der App nur mit dem richtigen Code entschlüsseln', async () => {
     const code = neuerCode();
-    const geheim = verschluessele(Buffer.from('Seite 1'), code);
+    const paar = neuesPaar(code);
+    const geheim = verschluessele(Buffer.from('Seite 1'), paar.oeffentlich);
     expect(geheim.includes('Seite 1')).toBe(false);
-    const klar = await decryptPage(ab(geheim), code.toLowerCase().replace(/-/g, ' '));
+    const klar = await decryptPage(ab(geheim), await openKey(paar.privat, code.toLowerCase().replace(/-/g, ' ')));
     expect(Buffer.from(klar).toString()).toBe('Seite 1');
-    await expect(decryptPage(ab(geheim), 'AAAA-BBBB-CCCC-DDDD-EEEE')).rejects.toThrow();
+    await expect(openKey(paar.privat, 'AAAA-BBBB-CCCC-DDDD-EEEE')).rejects.toThrow();
     expect(normCode('oi-l')).toBe(normSkript('oi-l'));
   });
 
@@ -33,7 +34,8 @@ describe('Originalseiten', () => {
     fs.writeFileSync(path.join(thema, '02 Wand.md'), '# Wand\nText.');
     const opt = { quelle: path.join(tmp, 'inhalte'), ziel: path.join(tmp, 'seiten'), codeDatei: path.join(tmp, 'code.txt'), log: () => {} };
     await baueSeiten(opt);
-    const erste = fs.readdirSync(opt.ziel).sort();
+    const bins = () => fs.readdirSync(opt.ziel).filter((f) => f.endsWith('.bin')).sort();
+    const erste = bins();
     expect(erste).toHaveLength(2);
     expect(erste.some((f) => fs.readFileSync(path.join(opt.ziel, f)).includes('%PDF'))).toBe(false);
 
@@ -47,14 +49,41 @@ describe('Originalseiten', () => {
 
     // Zweiter Lauf ändert nichts, eine entfernte Seite verschwindet überall
     await baueSeiten(opt);
-    expect(fs.readdirSync(opt.ziel).sort()).toEqual(erste);
+    expect(bins()).toEqual(erste);
     fs.rmSync(path.join(thema, '_seiten', '01 Blatt A.pdf'));
     await baueSeiten(opt);
-    expect(fs.readdirSync(opt.ziel)).toHaveLength(1);
+    expect(bins()).toHaveLength(1);
     fs.writeFileSync(path.join(thema, '01 Kern.md'), '# Kern\nText.');
     installPack(baueThema(path.join(tmp, 'inhalte', 'Bio')) as ContentPack);
     expect(pagesFor(id('Kern')).pages.map((p) => p.title)).toEqual(['Blatt B']);
     expect(Object.values(state.materials).filter((m) => m.remote)).toHaveLength(1);
+    fs.rmSync(tmp, { recursive: true });
+  });
+
+  it('lassen sich auf einem anderen Rechner ohne Code ergänzen, ohne vorhandene zu verlieren', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mindora-'));
+    const seiten = path.join(tmp, 'inhalte', 'Bio', '01 Zelle', '_seiten');
+    fs.mkdirSync(seiten, { recursive: true });
+    fs.writeFileSync(path.join(seiten, '01 Blatt A.pdf'), 'A');
+    const opt = { quelle: path.join(tmp, 'inhalte'), ziel: path.join(tmp, 'seiten'), codeDatei: path.join(tmp, 'code.txt'), log: () => {} };
+    await baueSeiten(opt);
+    const code = fs.readFileSync(opt.codeDatei, 'utf8').split('\n')[0];
+
+    // Frische Kopie wie in der Cloud: weder Originale noch Code vorhanden
+    fs.rmSync(seiten, { recursive: true });
+    fs.rmSync(opt.codeDatei);
+    fs.mkdirSync(seiten);
+    fs.writeFileSync(path.join(seiten, '01 Anderes.pdf'), 'X');
+    await expect(baueSeiten(opt)).rejects.toThrow(/Seite 1 gibt es schon/);
+    fs.renameSync(path.join(seiten, '01 Anderes.pdf'), path.join(seiten, '02 Blatt B.pdf'));
+    await baueSeiten(opt);
+    expect(fs.existsSync(opt.codeDatei)).toBe(false);
+
+    const liste = JSON.parse(fs.readFileSync(path.join(seiten, '..', 'seiten.json'), 'utf8'));
+    expect(liste.map((x: any) => x.titel)).toEqual(['Blatt A', 'Blatt B']);
+    const privat = await openKey(JSON.parse(fs.readFileSync(path.join(opt.ziel, 'schluessel.json'), 'utf8')).privat, code);
+    const klar = await Promise.all(liste.map(async (x: any) => Buffer.from(await decryptPage(ab(fs.readFileSync(path.join(opt.ziel, x.datei))), privat)).toString()));
+    expect(klar).toEqual(['A', 'X']);
     fs.rmSync(tmp, { recursive: true });
   });
 

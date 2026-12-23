@@ -33,7 +33,8 @@ Icons neu erzeugen (aus `design/icon/mindora-icon.svg`): `node scripts/make-icon
 
 In der App steht nur eigener Stoff. Er liegt in `inhalte/<Fach>/<Klausurthema>/<Kapitel>.md` als Markdown mit Fragen, Karteikarten,
 Vokabeln und Übungsaufgaben – Aufbau und Schreibweise in [`inhalte/LIESMICH.md`](inhalte/LIESMICH.md).
-In Claude Code bringt der Skill **/mindora** neuen Stoff dort hinein und veröffentlicht ihn.
+In Claude Code bringt der Skill **/mindora** (`.claude/skills/mindora/`) neuen Stoff dort hinein und veröffentlicht ihn.
+In der Cloud legt er ihn auf einen Zweig `claude/…`; `.github/workflows/stoff.yml` prüft ihn und übernimmt ihn in `main`.
 
 `npm run inhalte` (läuft auch vor `dev`, `test` und `build`) macht daraus `src/content/gen/` – je Fach ein
 Paket mit inhaltsabhängiger Versionsnummer. Die installierte App gleicht beim Start ab: neue Themen werden
@@ -41,7 +42,9 @@ installiert, geänderte aktualisiert (Lernstand bleibt), gelöschte samt Lernsta
 
 ### Originalseiten
 
-`npm run seiten` verschlüsselt die Dateien aus den `_seiten/`-Ordnern (AES-256-GCM) nach `public/seiten/`.
+`npm run seiten` verschlüsselt die Dateien aus den `_seiten/`-Ordnern nach `public/seiten/` (AES-256-GCM,
+der Schlüssel jeder Seite mit RSA-OAEP). Zum Verschlüsseln reicht der öffentliche Schlüssel in
+`public/seiten/schluessel.json`, es geht also auch in der Cloud.
 Die Originale und der Code (`seiten-schluessel.txt`) bleiben auf dem PC und stehen in `.gitignore`. In der App
 wird der Code einmal unter Einstellungen → Originalseiten eingegeben; danach liegen die Seiten offline auf dem Gerät.
 

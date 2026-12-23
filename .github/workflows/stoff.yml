@@ -1,0 +1,60 @@
+# Übernimmt neuen Lernstoff, den Claude in der Cloud auf einen Zweig "claude/…" gelegt hat, in "main".
+# Nur wenn ausschließlich inhalte/ und public/seiten/ geändert sind und alle Tests bestehen.
+name: Lernstoff übernehmen
+
+on:
+  push:
+    branches: ['claude/**']
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: stoff
+
+jobs:
+  uebernehmen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Nur Lernstoff geändert?
+        id: pruefen
+        run: |
+          git fetch origin main
+          git -c core.quotepath=false diff --name-only origin/main...HEAD > "$RUNNER_TEMP/dateien"
+          cat "$RUNNER_TEMP/dateien"
+          if grep -E '(^|/)_seiten/|seiten-schluessel' "$RUNNER_TEMP/dateien"; then
+            echo "::error::Unverschlüsselte Seiten oder der Seiten-Code dürfen nicht ins Repo."
+            exit 1
+          fi
+          if [ ! -s "$RUNNER_TEMP/dateien" ]; then
+            echo "::notice::Keine Änderungen."
+          elif grep -vE '^(inhalte/|public/seiten/[^/]+\.bin$)' "$RUNNER_TEMP/dateien"; then
+            echo "::notice::Der Zweig ändert mehr als Lernstoff und wird nicht automatisch übernommen."
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Mit main zusammenführen
+        if: steps.pruefen.outputs.ok == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --no-edit origin/main
+      - uses: actions/setup-node@v4
+        if: steps.pruefen.outputs.ok == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - name: Testen
+        if: steps.pruefen.outputs.ok == 'true'
+        run: npm ci && npm test && npm run build
+      - name: Übernehmen und veröffentlichen
+        if: steps.pruefen.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push origin HEAD:main
+          gh workflow run deploy.yml --ref main
