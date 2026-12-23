@@ -47,7 +47,8 @@ Max will die Seiten, aus denen der Stoff kommt, in der App selbst lesen können.
 1. Jede Seite als eigene Datei in `_seiten/` des Klausurthemas legen. Name: `Nummer Titel`, z. B.
    `03 Arbeitsblatt Reime.jpg`. Aus der Nummer entsteht die Reihenfolge, der Rest ist der Titel.
 2. `npm run seiten` ausführen. Das verkleinert Fotos, entfernt Aufnahmeort und andere Zusatzdaten,
-   verschlüsselt alles nach `public/seiten/` und schreibt `seiten.json`.
+   verschlüsselt alles nach `public/seiten/` und schreibt `seiten.json`. Einen Code braucht man dafür
+   nicht. Seiten, die schon in `seiten.json` stehen, bleiben; neue bekommen die nächste freie Nummer.
 3. Im Kopf jedes Kapitels angeben, welche Seiten dazugehören: `seiten: 1-3, 5` (gezählt wird die
    Position in `_seiten/`, ab 1). Ohne Angabe zeigt das Kapitel alle Seiten des Klausurthemas.
 
