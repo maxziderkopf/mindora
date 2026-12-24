@@ -58,18 +58,11 @@ la lista de la compra :: die Einkaufsliste :: Necesito la lista de la compra par
 ```karten
 🇪🇸 el invitado/la invitada :: 🇩🇪 der Gast\nVoy a una fiesta con doce invitados. – Ich gehe zu einem Fest mit zwölf Gästen.
 🇩🇪 der Gast :: 🇪🇸 el invitado/la invitada
-Was ist der Unterschied zwischen „hay que“ und „tener que“? :: hay que = man muss (allgemein)\ntener que = eine bestimmte Person muss\nNach beiden steht der Infinitiv.
 ```
 
 ```fragen
 [
   { "frage": "Was bedeutet 🇪🇸 **el invitado/la invitada**?", "richtig": "der Gast", "falsch": ["die Einladung", "die Einkaufsliste", "das Getränk"], "erklaerung": "el invitado/la invitada – der Gast. Die Einladung heißt la invitación." },
-  { "frage": "Übersetze ins Spanische: 🇩🇪 „der Gast“", "antwort": ["el invitado/la invitada", "el invitado", "la invitada", "el invitado, la invitada"], "modus": "vokabel", "erklaerung": "der Gast – el invitado/la invitada", "schwierigkeit": 2 },
-  { "frage": "Ergänze: „Después de la comida, ___ lavar los platos.“ (Nach dem Essen muss man abwaschen.)", "richtig": "hay que", "falsch": ["tienes que", "tengo que", "tenemos que"], "erklaerung": "„man muss“ ohne bestimmte Person = hay que + Infinitiv." },
-  { "frage": "Ergänze: „___ limpiar tu habitación.“ (Du musst dein Zimmer sauber machen.)", "richtig": "Tienes que", "falsch": ["Hay que", "Tengo que", "Tenemos que"], "erklaerung": "„du musst“ = tienes que + Infinitiv." },
-  { "frage": "Nach „hay que“ steht das Verb im Infinitiv.", "wahr": true, "erklaerung": "Hay que lavar los platos. – Man muss abwaschen." },
-  { "frage": "Was heißt „todos los días“?", "richtig": "jeden Tag", "falsch": ["den ganzen Tag", "am Sonntag", "manchmal"], "erklaerung": "Mi padre hace la compra todos los días. – Mein Vater geht jeden Tag zum Einkaufen." },
-  { "frage": "Welches Verb gehört zur Wortfamilie von „la compra“?", "antwort": "comprar", "erklaerung": "comprar – kaufen; hacer la compra – (Lebensmittel) einkaufen." },
-  { "frage": "Bring die Wörter in die richtige Reihenfolge: „Ich gehe zu einem Fest mit zwölf Gästen.“", "reihenfolge": ["Voy", "a una fiesta", "con doce", "invitados."], "erklaerung": "Voy a una fiesta con doce invitados." }
+  { "frage": "Übersetze ins Spanische: 🇩🇪 „der Gast“", "antwort": ["el invitado/la invitada", "el invitado", "la invitada", "el invitado, la invitada"], "modus": "vokabel", "erklaerung": "der Gast – el invitado/la invitada", "schwierigkeit": 2 }
 ]
 ```

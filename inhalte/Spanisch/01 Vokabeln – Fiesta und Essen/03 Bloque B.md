@@ -127,22 +127,13 @@ el atún :: der Thunfisch :: A veces, ceno solo pan, tomates, aceite y atún. �
 
 ```karten
 Was ist der Unterschied: el aceite – la aceituna? :: el aceite = das Öl\nla aceituna = die Olive
-Wann „me gusta“, wann „me gustan“? :: me gusta + Einzahl oder Infinitiv (No me gusta el tomate.)\nme gustan + Mehrzahl (Me gustan las ensaladas.)
 ```
 
 ```fragen
 [
   { "frage": "Welche Wörter sind weiblich (la)?", "richtig": ["sal", "miel", "carne"], "falsch": ["tomate", "arroz", "aguacate"], "erklaerung": "la sal, la miel, la carne – aber el tomate, el arroz, el aguacate.", "schwierigkeit": 2 },
   { "frage": "Welche Wörter sind männlich (el)?", "richtig": ["aceite", "pimiento", "tomate"], "falsch": ["aceituna", "lechuga", "zanahoria"], "erklaerung": "el aceite, el pimiento, el tomate – aber la aceituna, la lechuga, la zanahoria.", "schwierigkeit": 2 },
-  { "frage": "Ergänze: „En mi cocina uso poco azúcar, pero ___ miel.“", "richtig": "mucha", "falsch": ["mucho", "muchos", "muy"], "erklaerung": "la miel ist weiblich → mucha miel.", "schwierigkeit": 2 },
-  { "frage": "Ergänze: „Me ___ las ensaladas con mucho aceite.“", "richtig": "gustan", "falsch": ["gusta", "gusto", "gustamos"], "erklaerung": "las ensaladas ist Plural → gustan.", "schwierigkeit": 2 },
-  { "frage": "Ergänze: „Me ___ cocinar verduras y pescado.“", "richtig": "gusta", "falsch": ["gustan", "gusto", "gustas"], "erklaerung": "Vor einem Infinitiv (cocinar) steht gusta.", "schwierigkeit": 2 },
-  { "frage": "Was gehört zu den „productos lácteos“?", "richtig": ["la leche", "el queso"], "falsch": ["el huevo", "el aceite", "la miel"], "erklaerung": "La leche y el queso son productos lácteos." },
   { "frage": "Was ist „verdura“?", "richtig": ["la cebolla", "la zanahoria", "la lechuga"], "falsch": ["la piña", "el pollo", "el atún"], "erklaerung": "la cebolla (Zwiebel), la zanahoria (Karotte) und la lechuga (Kopfsalat) sind Gemüse." },
-  { "frage": "„la aceituna“ heißt „das Öl“.", "wahr": false, "erklaerung": "la aceituna = die Olive, el aceite = das Öl." },
-  { "frage": "Was heißt „para desayunar“ in „Siempre como una naranja para desayunar“?", "richtig": "zum Frühstück", "falsch": ["zum Abendessen", "zum Mittagessen", "zum Nachtisch"], "erklaerung": "Ich esse immer eine Orange zum Frühstück." },
-  { "frage": "Was heißt „sin cebolla“?", "richtig": "ohne Zwiebeln", "falsch": ["mit Zwiebeln", "nur Zwiebeln", "viele Zwiebeln"], "erklaerung": "Hago siempre mis ensaladas sin cebolla. – Meine Salate mache ich immer ohne Zwiebeln." },
-  { "frage": "„A veces, ceno solo pan, tomates, aceite y atún.“ – Was heißt „a veces“?", "richtig": "manchmal", "falsch": ["immer", "abends", "nie"], "erklaerung": "a veces – manchmal; siempre – immer." },
-  { "frage": "Bring die Wörter in die richtige Reihenfolge: „Man soll viel Obst und Gemüse essen.“", "reihenfolge": ["Hay que", "comer", "mucha fruta", "y verdura."], "erklaerung": "Hay que comer mucha fruta y verdura.", "schwierigkeit": 2 }
+  { "frage": "„la aceituna“ heißt „das Öl“.", "wahr": false, "erklaerung": "la aceituna = die Olive, el aceite = das Öl." }
 ]
 ```

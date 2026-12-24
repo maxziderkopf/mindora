@@ -137,7 +137,6 @@ el trabajo :: die Arbeit :: Ana no va al cine. Tiene mucho trabajo. – Ana geht
 🇩🇪 etwas :: 🇪🇸 algo
 🇪🇸 ayudar a alguien con algo/a hacer algo :: 🇩🇪 jdm bei etw. helfen; jdm helfen, etw. zu tun\nTenemos que ayudar a Ana a organizar la fiesta. – Wir müssen Ana helfen, die Party zu organisieren. (verwandt: la ayuda – die Hilfe)
 🇩🇪 jdm bei etw. helfen; jdm helfen, etw. zu tun :: 🇪🇸 ayudar a alguien con algo/a hacer algo
-Warum heißt es „mucha agua“, obwohl man „el agua“ sagt? :: agua ist weiblich (f.). Nur der Artikel ist „el“, alles andere richtet sich nach weiblich.
 ```
 
 ```fragen
@@ -151,16 +150,6 @@ Warum heißt es „mucha agua“, obwohl man „el agua“ sagt? :: agua ist wei
   { "frage": "Was bedeutet 🇪🇸 **algo**?", "richtig": "etwas", "falsch": ["mehr", "wenn; falls", "wie viel"], "erklaerung": "algo – etwas" },
   { "frage": "Übersetze ins Spanische: 🇩🇪 „etwas“", "antwort": "algo", "modus": "text", "erklaerung": "etwas – algo", "schwierigkeit": 2 },
   { "frage": "Was bedeutet 🇪🇸 **ayudar a alguien con algo/a hacer algo**?", "richtig": "jdm bei etw. helfen; jdm helfen, etw. zu tun", "falsch": ["jdn einladen, etw. zu tun", "an etw./jdn denken", "etw. mit jdm organisieren"], "erklaerung": "ayudar – helfen; verwandt: la ayuda – die Hilfe" },
-  { "frage": "Übersetze ins Spanische: 🇩🇪 „jdm bei etw. helfen; jdm helfen, etw. zu tun“", "antwort": ["ayudar a alguien con algo/a hacer algo", "ayudar", "ayudar a alguien", "ayudar a alguien con algo", "ayudar a alguien a hacer algo"], "modus": "vokabel", "erklaerung": "ayudar a alguien con algo/a hacer algo", "schwierigkeit": 2 },
-  { "frage": "Ergänze: „En verano tienes que beber ___ agua.“", "richtig": "mucha", "falsch": ["mucho", "muchos", "muy"], "erklaerung": "el agua ist weiblich (f.), deshalb mucha agua.", "schwierigkeit": 2 },
-  { "frage": "Ergänze: „¿___ libros tienes?“ (Wie viele Bücher hast du?)", "richtig": "Cuántos", "falsch": ["Cuánto", "Cuánta", "Cuántas"], "erklaerung": "cuánto passt sich an: libros ist männlich und Plural → cuántos.", "schwierigkeit": 2 },
-  { "frage": "Ergänze: „Luis, ¿en qué ___?“ (Luis, woran denkst du?)", "richtig": "piensas", "falsch": ["pensas", "pienso", "pones"], "erklaerung": "pensar (-ie-): e wird zu ie → piensas.", "schwierigkeit": 2 },
-  { "frage": "Welche Präposition gehört zu „pensar“ (denken an)?", "richtig": "en", "falsch": ["a", "con", "de"], "erklaerung": "pensar en algo/alguien: Estoy pensando en las vacaciones." },
-  { "frage": "Ergänze: „Tenemos que ayudar ___ Ana ___ organizar la fiesta.“", "richtig": "a … a", "falsch": ["en … a", "a … con", "de … en"], "erklaerung": "ayudar a alguien a hacer algo", "schwierigkeit": 2 },
-  { "frage": "Ergänze: „A mi hermano pequeño le ___ solo las patatas fritas y la pizza.“", "richtig": "gustan", "falsch": ["gusta", "gusto", "gustas"], "erklaerung": "Er mag mehrere Dinge, deshalb Plural: gustan.", "schwierigkeit": 2 },
-  { "frage": "„Vamos a organizar una fiesta en la playa.“ heißt:", "richtig": "Wir werden eine Strandparty organisieren.", "falsch": ["Wir gehen auf eine Strandparty.", "Wir müssen eine Strandparty organisieren.", "Wir haben eine Strandparty organisiert."], "erklaerung": "ir a + Infinitiv = etwas werden/vorhaben." },
-  { "frage": "Welche Paare gehören zur selben Wortfamilie?", "richtig": ["beber – la bebida", "jugar – el juego", "trabajar – el trabajo"], "falsch": ["buscar – el lugar", "poner – el zumo"], "erklaerung": "Außerdem: ayudar – la ayuda, necesitar – necesario.", "schwierigkeit": 2 },
-  { "frage": "„Si tengo tiempo, voy a tu casa.“ – „si“ heißt hier „ja“.", "wahr": false, "erklaerung": "si ohne Akzent = wenn, falls. „ja“ schreibt man sí." },
-  { "frage": "Bring die Wörter in die richtige Reihenfolge: „Ich muss die Einladungen für die Party schreiben.“", "reihenfolge": ["Tengo que", "escribir", "las invitaciones", "para la fiesta."], "erklaerung": "Tengo que escribir las invitaciones para la fiesta.", "schwierigkeit": 2 }
+  { "frage": "Übersetze ins Spanische: 🇩🇪 „jdm bei etw. helfen; jdm helfen, etw. zu tun“", "antwort": ["ayudar a alguien con algo/a hacer algo", "ayudar", "ayudar a alguien", "ayudar a alguien con algo", "ayudar a alguien a hacer algo"], "modus": "vokabel", "erklaerung": "ayudar a alguien con algo/a hacer algo", "schwierigkeit": 2 }
 ]
 ```

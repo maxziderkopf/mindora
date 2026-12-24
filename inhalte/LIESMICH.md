@@ -154,6 +154,10 @@ Sprache hinter `vokabeln`: `en`, `es`, `fr`, `it`, `la`. Je Wort entstehen Karte
 Richtungen, eine Auswahlfrage (Fremdwort → Deutsch) und eine Schreibfrage (Deutsch → Fremdwort,
 faire Vokabel-Bewertung). Die deutsche Seite ist immer die **ganze Zeile** aus dem Buch.
 
+**Nur die schwarz (fett) gedruckten Wörter abfragen**, auch in zusätzlichen `fragen` und `karten`. Blaue
+Beispielsätze und graue Zusätze (Wortfamilie, Englisch) dürfen nur als Hinweis auf der Rückseite und in der
+Lektion stehen. Keine Lückensätze, Satzbau- oder Grammatikfragen daraus, außer Max wünscht sie.
+
 ### Übungsaufgaben (mit Tipps und Rechenweg)
 
 ````
