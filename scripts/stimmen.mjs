@@ -1,0 +1,88 @@
+// Erzeugt die natürlichen Vorlesestimmen: je Lektion und Stimme eine MP3 in public/stimmen/<stimme>/<prüfsumme>.mp3
+// und die Satzanfänge in src/content/stimmen.json. Vorhandene Dateien bleiben, nicht mehr gebrauchte werden entfernt.
+//
+// Aufruf: npm run stimmen            (braucht Internet und einmalig: python -m pip install edge-tts)
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { createServer } from 'vite';
+
+const WURZEL = path.resolve(import.meta.dirname, '..');
+const ZIEL = path.join(WURZEL, 'public/stimmen');
+const PLAN = path.join(WURZEL, 'src/content/stimmen.json');
+
+const vite = await createServer({ root: WURZEL, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true } });
+let auftraege = [];
+let stimmen;
+const lektionen = new Map();
+try {
+  const { STIMMEN, PROBE, vorleseTexte, textPruefsumme } = await vite.ssrLoadModule('/src/lib/stimmen.ts');
+  const { KATALOG } = await vite.ssrLoadModule('/src/content/gen/katalog.ts');
+  stimmen = STIMMEN;
+  lektionen.set(textPruefsumme([PROBE]), { titel: 'Hörprobe', texte: [PROBE] });
+  for (const p of KATALOG) {
+    const pack = await p.load();
+    // Fremdsprachen mischen zwei Sprachen in einer Zeile. Dort nimmt die Gerätestimme je Satz die passende Sprache.
+    if (!(pack.subject.lang ?? 'de-DE').startsWith('de')) {
+      console.log(`${pack.subject.name}: Fremdsprache, bleibt bei der Gerätestimme.`);
+      continue;
+    }
+    for (const n of pack.nodes.filter((x) => x.blocks.length)) {
+      const texte = vorleseTexte(n, pack.subject.lang ?? 'de-DE').map((t) => t.text);
+      lektionen.set(textPruefsumme(texte), { titel: n.title, texte });
+    }
+  }
+} finally {
+  await vite.close();
+}
+
+const alt = fs.existsSync(PLAN) ? JSON.parse(fs.readFileSync(PLAN, 'utf8')) : {};
+const neu = {};
+for (const [summe, l] of lektionen) {
+  neu[summe] = {};
+  for (const s of stimmen) {
+    const datei = path.join(ZIEL, s.id, `${summe}.mp3`);
+    const zeiten = alt[summe]?.[s.id];
+    if (zeiten?.length === l.texte.length + 1 && fs.existsSync(datei)) neu[summe][s.id] = zeiten;
+    else auftraege.push({ summe, stimme: s.id, dienst: s.dienst, datei, titel: l.titel, texte: l.texte });
+  }
+}
+
+const sichern = () => fs.writeFileSync(PLAN, JSON.stringify(neu) + '\n');
+let fehler = 0;
+// Stimme für Stimme in der Reihenfolge aus stimmen.ts, damit die wichtigste zuerst vollständig ist
+auftraege.sort((x, y) => stimmen.findIndex((s) => s.id === x.stimme) - stimmen.findIndex((s) => s.id === y.stimme));
+if (auftraege.length) {
+  console.log(`${auftraege.length} Tondateien werden erzeugt …`);
+  for (const s of stimmen) fs.mkdirSync(path.join(ZIEL, s.id), { recursive: true });
+  const py = spawn('python', [path.join(import.meta.dirname, 'stimmen.py')], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, PYTHONUTF8: '1' } });
+  py.stdin.end(JSON.stringify(auftraege.map(({ dienst, datei, texte }) => ({ dienst, datei, texte }))));
+  let rest = '';
+  py.stdout.setEncoding('utf8').on('data', (d) => {
+    const zeilen = (rest + d).split('\n');
+    rest = zeilen.pop();
+    for (const z of zeilen.filter(Boolean)) {
+      const { nr, zeiten, fehler: f } = JSON.parse(z);
+      const a = auftraege[nr];
+      if (zeiten) {
+        neu[a.summe][a.stimme] = zeiten;
+        sichern();
+      } else fehler++;
+      console.log(zeiten ? `✓ ${a.stimme}: ${a.titel} (${Math.round(zeiten.at(-1) / 1000)} s)` : `✗ ${a.stimme}: ${a.titel} – ${f}`);
+    }
+  });
+  const code = await new Promise((r) => { py.on('close', r); py.on('error', (e) => { console.error(`Python fehlt: ${e.message}`); r(1); }); });
+  if (code) fehler ||= 1;
+}
+
+sichern();
+if (!fehler) {
+  // Dateien zu geändertem oder gelöschtem Stoff und zu entfernten Stimmen aufräumen
+  for (const ordner of fs.existsSync(ZIEL) ? fs.readdirSync(ZIEL) : []) {
+    for (const f of fs.readdirSync(path.join(ZIEL, ordner))) {
+      if (f.endsWith('.mp3') && !neu[f.slice(0, -4)]?.[ordner]) fs.rmSync(path.join(ZIEL, ordner, f));
+    }
+  }
+}
+console.log(fehler ? 'Nicht alles hat geklappt. Einfach noch einmal starten, Fertiges bleibt erhalten.' : `Fertig: ${lektionen.size - 1} Lektionen, ${stimmen.length} Stimmen.`);
+process.exitCode = fehler ? 1 : 0;

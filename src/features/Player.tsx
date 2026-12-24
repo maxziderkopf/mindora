@@ -1,9 +1,11 @@
 // Globaler Vorlese-Player: Mini-Leiste unten, aufklappbar mit Geschwindigkeit, Stimmen und Absatz-Sprüngen.
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, Pause, Play, Rewind, FastForward, SkipBack, SkipForward, X, Gauge, Mic2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pause, Play, Rewind, FastForward, SkipBack, SkipForward, X, Gauge, Mic2, Check, Download } from 'lucide-react';
 import { RATES, tts, useTts } from '../lib/tts';
 import { navigate } from '../lib/router';
 import { state, useStore } from '../lib/store';
+import { STIMMEN } from '../lib/stimmen';
+import { groesseMB, ladeStimme, pruefeStand, tonFuer, useLadeStand } from '../lib/stimmdateien';
 import { Sheet } from '../components/ui';
 
 export function Player({ focus }: { focus: boolean }) {
@@ -20,6 +22,8 @@ export function Player({ focus }: { focus: boolean }) {
   const seg = s.track.segments[s.index];
   const progress = (s.index + 1) / s.track.segments.length;
   const rate = s.rate || app.profile.settings.ttsRate;
+  const vorleser = app.profile.settings.vorleser;
+  const ohneAufnahme = vorleser !== 'geraet' && !tonFuer(vorleser, s.track.ton?.summe);
   const cycleRate = () => tts.setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length] ?? 1);
 
   return (
@@ -39,7 +43,7 @@ export function Player({ focus }: { focus: boolean }) {
               {s.track.title}
             </div>
             <div className="s ellipsis">
-              {s.track.subtitle ? `${s.track.subtitle} · ` : ''}Satz {s.index + 1}/{s.track.segments.length}
+              {s.track.subtitle ? `${s.track.subtitle} · ` : ''}{s.laedt ? 'Stimme lädt …' : `Satz ${s.index + 1}/${s.track.segments.length}`}{s.ersatz ? ' · Gerätestimme (kein Internet)' : ohneAufnahme && ' · Gerätestimme'}
             </div>
           </div>
           <button className="iconbtn sm" aria-label="Vorheriger Satz" onClick={() => tts.prev()}>
@@ -86,7 +90,7 @@ export function Player({ focus }: { focus: boolean }) {
                 </button>
               ))}
               <button className="chip" onClick={() => setVoiceSheet(true)}>
-                <Mic2 size={14} /> Stimme
+                <Mic2 size={14} /> Stimme: {STIMMEN.find((x) => x.id === app.profile.settings.vorleser)?.name ?? 'Gerät'}
               </button>
               <button className="chip" onClick={() => tts.stop()}>
                 <X size={14} /> Beenden
@@ -139,12 +143,52 @@ export function VoiceSheet({ open, onClose }: { open: boolean; onClose: () => vo
       {!voices.length && <div className="muted small" style={{ padding: 10 }}>Keine Stimmen gefunden. Installiere in den Systemeinstellungen eine Sprachausgabe.</div>}
     </div>
   );
+  const wahl = STIMMEN.find((x) => x.id === st.vorleser);
+  const waehle = (id: string) => {
+    const lief = s.playing;
+    tts.setVorleser(id);
+    if (!lief) id === 'geraet' ? tts.speakOnce('Hallo! So klinge ich.', 'de-DE') : void tts.probe(id);
+  };
   return (
     <Sheet open={open} onClose={onClose} title="Stimme wählen">
-      <div className="label" style={{ marginBottom: 6 }}>Deutsch</div>
-      {list(de, st.ttsVoice, false)}
-      <div className="label" style={{ margin: '16px 0 6px' }}>Englisch (für englische Sätze)</div>
-      {list(en, st.ttsVoiceEn, true)}
+      <div className="small muted" style={{ marginBottom: 10 }}>Antippen: anhören und auswählen.</div>
+      <div className="stimmen" role="radiogroup" aria-label="Vorlesestimme">
+        {[...STIMMEN, { id: 'geraet', name: 'Gerätestimme', info: 'klingt einfacher' }].map((x) => {
+          const an = x.id === (wahl?.id ?? 'geraet');
+          return (
+            <button key={x.id} role="radio" aria-checked={an} className={an ? 'on' : ''} onClick={() => waehle(x.id)}>
+              {an ? <Check size={18} /> : <Play size={16} />}
+              <span className="grow"><b>{x.name}</b><small>{x.info}</small></span>
+            </button>
+          );
+        })}
+      </div>
+      {wahl && <Unterwegs key={wahl.id} stimme={wahl.id} name={wahl.name} />}
+      <div className="tiny muted" style={{ margin: '12px 0' }}>Die Stimmen lesen deutsche Lektionen vor. Fremdsprachen, ganz neue Lektionen und Quizfragen liest die Gerätestimme.</div>
+      <details className="geraetestimmen">
+        <summary className="small">Gerätestimme ändern</summary>
+        <div className="label" style={{ margin: '12px 0 6px' }}>Deutsch</div>
+        {list(de, st.ttsVoice, false)}
+        <div className="label" style={{ margin: '16px 0 6px' }}>Englisch (für englische Sätze)</div>
+        {list(en, st.ttsVoiceEn, true)}
+      </details>
     </Sheet>
+  );
+}
+
+/** Alle Lektionen mit der gewählten Stimme aufs Gerät laden, damit Anhören im Bus ohne Internet geht. */
+function Unterwegs({ stimme, name }: { stimme: string; name: string }) {
+  const l = useLadeStand();
+  useEffect(() => void pruefeStand(stimme), [stimme]);
+  const meins = l.stimme === stimme;
+  if (meins && l.gesamt > 0 && l.fertig === l.gesamt)
+    return <div className="row small" style={{ marginTop: 12, color: 'var(--success)' }}><Check size={18} /> {name} ist geladen und läuft ohne Internet.</div>;
+  return (
+    <div style={{ marginTop: 12 }}>
+      <button className="btn primary block" disabled={l.laeuft} onClick={() => ladeStimme(stimme)}>
+        <Download size={18} /> {l.laeuft ? (meins ? `Lädt … ${l.fertig} von ${l.gesamt}` : 'Andere Stimme lädt noch …') : `Für unterwegs laden (${groesseMB(stimme)} MB)`}
+      </button>
+      {meins && l.fehler && <div className="small" role="alert" style={{ marginTop: 8, color: 'var(--error)' }}>Das hat nicht geklappt. Prüfe dein Internet und tippe noch einmal.</div>}
+    </div>
   );
 }
