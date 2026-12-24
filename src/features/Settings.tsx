@@ -5,6 +5,7 @@ import { resetAll, state, toast, updateSettings, useStore } from '../lib/store';
 import { AI_MODELS, aiErrorText, testAiKey } from '../lib/assistant';
 import { exportData, importData, syncNow, useSyncStatus } from '../lib/sync';
 import { RATES, tts } from '../lib/tts';
+import { STIMMEN } from '../lib/stimmen';
 import { requestPersistence, storageEstimate } from '../lib/db';
 import { Segmented, Switch, TopBar, confirmDialog, relTime, useOnline } from '../components/ui';
 import { VoiceSheet } from './Player';
@@ -52,12 +53,13 @@ export function SettingsPage() {
     return () => window.removeEventListener('installprompt-ready', h);
   }, []);
 
+  const stimmName = STIMMEN.find((x) => x.id === s.vorleser)?.name ?? 'Gerätestimme';
   const counts = pageCounts();
   const kurz: Record<(typeof BEREICHE)[number]['id'], string> = {
     ai: s.aiKey ? `Eingerichtet, ${AI_MODELS.find((m) => m.id === s.aiModel)?.label.replace(/ \(.*/, '') ?? s.aiModel}` : 'Noch nicht eingerichtet',
     seiten: counts.total ? (s.pageKey ? `${counts.loaded} von ${counts.total} auf dem Gerät` : 'Code eingeben') : 'Noch keine vorhanden',
     lernen: s.name || 'Karten pro Tag, Töne, Animationen',
-    vorlesen: `Stimme, ${s.ttsRate.toLocaleString('de-DE')}× Tempo`,
+    vorlesen: `${stimmName}, ${s.ttsRate.toLocaleString('de-DE')}× Tempo`,
     daten: 'Lernstand sichern oder löschen',
     sync: s.syncUrl ? 'Eingerichtet' : 'Lernstand abgleichen',
     app: standalone ? 'Läuft als App' : 'Auf den Startbildschirm legen',
@@ -138,11 +140,10 @@ export function SettingsPage() {
             <label>Standard-Geschwindigkeit</label>
             <Segmented value={s.ttsRate} onChange={(v) => tts.setRate(v)} options={RATES.map((r) => ({ value: r, label: `${r.toLocaleString('de-DE')}×` }))} />
           </div>
-          <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => setVoices(true)}><Mic2 size={16} /> Stimme wählen ({tts.s.voices.length} verfügbar)</button>
+          <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => setVoices(true)}><Mic2 size={16} /> Stimme: {stimmName}</button>
           <Switch checked={s.ttsAutoNext} onChange={(v) => updateSettings({ ttsAutoNext: v })} label={<>Automatisch mit dem nächsten Kapitel weitermachen<div className="tiny muted">Ideal für längere Busfahrten</div></>} />
           <Switch checked={s.ttsFollow} onChange={(v) => updateSettings({ ttsFollow: v })} label="Beim Vorlesen mitscrollen" />
-          <Switch checked={s.ttsWakeLock} onChange={(v) => updateSettings({ ttsWakeLock: v })} label={<>Bildschirm beim Vorlesen anlassen<div className="tiny muted">Manche Handys stoppen die Sprachausgabe bei gesperrtem Bildschirm</div></>} />
-          <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => tts.speakOnce('Hallo! So klingt die Vorlesefunktion von Mindora.')}>Probe hören</button>
+          <Switch checked={s.ttsWakeLock} onChange={(v) => updateSettings({ ttsWakeLock: v })} label={<>Bildschirm beim Vorlesen anlassen<div className="tiny muted">Nur für die Gerätestimme nötig: Sie stoppt auf manchen Handys bei gesperrtem Bildschirm</div></>} />
         </section>
         )}
 

@@ -1,10 +1,13 @@
-// Vorlese-Engine auf Basis der Web Speech API.
+// Vorlese-Engine: natürliche Stimmen als Tondatei (lib/stimmen.ts), sonst die Gerätestimme (Web Speech API).
+// - Tondateien laufen auch bei gesperrtem Bildschirm weiter und liegen nach dem ersten Hören auf dem Gerät
 // - spricht Satz für Satz (robust gegen Abbrüche langer Texte in Chrome/Android)
 // - Pause = anhalten und am Satzanfang fortsetzen (zuverlässiger als speechSynthesis.pause auf Mobilgeräten)
 // - meldet Wortgrenzen für die Hervorhebung, Media-Session-Steuerung (Kopfhörer/Sperrbildschirm)
 import { useSyncExternalStore } from 'react';
 import { state as appState, nextLesson, updateSettings } from './store';
 import { lessonSegments } from './segments';
+import { textPruefsumme, vorleseTexte } from './stimmen';
+import { holeTon, probeUrl, tonFuer } from './stimmdateien';
 import type { TopicNode } from './types';
 import { record } from './activity';
 
@@ -24,6 +27,8 @@ export interface TtsTrack {
   route?: string;
   lang: string;
   segments: TtsSegment[];
+  /** Zuordnung zur Tondatei: Prüfsumme des Textes und die Kennungen aller Sätze darin. */
+  ton?: { summe: string; ids: string[] };
 }
 
 export interface VoiceInfo {
@@ -42,7 +47,13 @@ export interface TtsState {
   voices: VoiceInfo[];
   word: { segId: string; start: number; len: number } | null;
   singleBlock: string | null;
+  /** Tondatei wird gerade geholt. */
+  laedt: boolean;
+  /** Natürliche Stimme nicht erreichbar, die Gerätestimme springt ein. */
+  ersatz: boolean;
 }
+
+const STILLE = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
 export const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -67,14 +78,24 @@ export function detectLang(text: string, fallback = 'de-DE'): string {
 }
 
 class TtsEngine {
-  s: TtsState = { supported: !!synth, track: null, index: 0, playing: false, rate: 1, voices: [], word: null, singleBlock: null };
+  s: TtsState = { supported: !!synth || typeof Audio !== 'undefined', track: null, index: 0, playing: false, rate: 1, voices: [], word: null, singleBlock: null, laedt: false, ersatz: false };
   private listeners = new Set<() => void>();
   private token = 0;
   private listenStart = 0;
   private wakeLock: any = null;
+  private audio: HTMLAudioElement | null = null;
+  /** Welche Datei im Audio-Element liegt, mit Anfang und Ende je Satz des aktuellen Tracks. */
+  private datei: { url: string; blob: string } | null = null;
+  private bereiche: [number, number][] = [];
+  /** true, solange die Tondatei wirklich für uns läuft (sonst sind Ereignisse Nachzügler). */
+  private laeuft = false;
+  private taktgeber = 0;
+  /** Sätze hintereinander, die die Gerätestimme nicht wirklich gesprochen hat – bei dreien anhalten, statt durch die Lektion zu rasen. */
+  private pannen = 0;
   onTrackEnd: ((t: TtsTrack) => TtsTrack | null) | null = null;
 
   constructor() {
+    this.setupMediaSession();
     if (!synth) return;
     const load = () => {
       this.s = {
@@ -88,7 +109,6 @@ class TtsEngine {
     };
     load();
     synth.addEventListener?.('voiceschanged', load);
-    this.setupMediaSession();
   }
 
   subscribe = (fn: () => void) => {
@@ -106,13 +126,14 @@ class TtsEngine {
 
   load(track: TtsTrack, index = 0, autoplay = true) {
     this.cancelSpeech();
-    this.set({ track, index: Math.max(0, Math.min(index, track.segments.length - 1)), word: null, singleBlock: null, rate: appState.profile.settings.ttsRate });
+    this.set({ track, index: Math.max(0, Math.min(index, track.segments.length - 1)), word: null, singleBlock: null, ersatz: false, rate: appState.profile.settings.ttsRate });
     this.updateMediaMetadata();
     if (autoplay) this.play();
   }
 
   play() {
-    if (!synth || !this.s.track) return;
+    if (!this.s.track) return;
+    this.entsperren();
     if (!this.s.playing) this.listenStart = Date.now();
     this.set({ playing: true });
     this.speakCurrent();
@@ -123,7 +144,7 @@ class TtsEngine {
   pause() {
     this.flushListen();
     this.cancelSpeech();
-    this.set({ playing: false, word: null });
+    this.set({ playing: false, word: null, laedt: false });
     this.releaseWakeLock();
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
   }
@@ -188,7 +209,29 @@ class TtsEngine {
   setRate(rate: number) {
     this.set({ rate });
     updateSettings({ ttsRate: rate });
+    if (this.laeuft) this.tempo();
+    else if (this.s.playing) this.speakCurrent();
+  }
+
+  /** Natürliche Stimme (oder „geraet“) wählen; läuft gerade etwas, geht es ab dem aktuellen Satz mit ihr weiter. */
+  setVorleser(id: string) {
+    updateSettings({ vorleser: id });
+    this.set({ ersatz: false });
     if (this.s.playing) this.speakCurrent();
+  }
+
+  /** Kurze Hörprobe einer natürlichen Stimme. */
+  async probe(id: string) {
+    const u = probeUrl(id);
+    if (!u) return;
+    if (this.s.playing) this.pause();
+    this.cancelSpeech();
+    this.entsperren();
+    const tok = this.token;
+    if (!(await this.lege(u, tok))) return;
+    this.tempo();
+    this.audio!.currentTime = 0;
+    this.audio!.play().catch(() => {});
   }
 
   setVoice(uri: string | null, en = false) {
@@ -200,7 +243,7 @@ class TtsEngine {
   speakOnce(text: string, lang?: string) {
     if (!synth) return;
     if (this.s.playing) this.pause();
-    synth.cancel();
+    this.cancelSpeech();
     const u = new SpeechSynthesisUtterance(text);
     const L = lang ?? detectLang(text);
     u.lang = L;
@@ -236,6 +279,9 @@ class TtsEngine {
 
   private cancelSpeech() {
     this.token++;
+    this.laeuft = false;
+    clearTimeout(this.taktgeber);
+    this.audio?.pause();
     try {
       synth?.cancel();
     } catch {
@@ -245,11 +291,14 @@ class TtsEngine {
 
   private speakCurrent() {
     const t = this.s.track;
-    if (!synth || !t) return;
+    if (!t) return;
     const seg = t.segments[this.s.index];
     if (!seg) return;
-    const tok = ++this.token;
-    synth.cancel();
+    this.cancelSpeech();
+    const tok = this.token;
+    const ton = this.s.ersatz ? null : tonFuer(appState.profile.settings.vorleser, t.ton?.summe);
+    if (ton) return void this.spieleTon(t, ton, tok);
+    if (!synth) return this.pause();
     const lang = seg.lang ?? t.lang;
     const u = new SpeechSynthesisUtterance(seg.speak);
     u.lang = lang;
@@ -261,20 +310,143 @@ class TtsEngine {
       const len = e.charLength || (seg.speak.slice(e.charIndex).match(/^[^\s.,;:!?]+/)?.[0].length ?? 0);
       this.set({ word: { segId: seg.id, start: e.charIndex, len } });
     };
+    let beginn = 0;
+    const weiter = (panne: boolean) => {
+      if (panne) this.pannen++;
+      else if (seg.speak.length > 20) this.pannen = 0;
+      if (this.pannen >= 3) {
+        this.pannen = 0;
+        this.pause();
+      } else this.advance();
+    };
     u.onend = () => {
-      if (tok === this.token) this.advance();
+      if (tok !== this.token) return;
+      // Manche Browser ohne Stimme melden sofort „fertig“, ohne etwas zu sagen
+      const stumm = seg.speak.length > 20 && Date.now() - beginn < 150;
+      weiter(stumm);
     };
     u.onerror = (e: SpeechSynthesisErrorEvent) => {
       if (tok !== this.token) return;
       if (e.error === 'interrupted' || e.error === 'canceled') return;
       console.warn('TTS-Fehler', e.error);
       if (e.error === 'not-allowed') this.pause();
-      else this.advance();
+      else weiter(true);
     };
     // Kurze Verzögerung: Chrome verschluckt sonst gelegentlich das Utterance direkt nach cancel()
     setTimeout(() => {
-      if (tok === this.token) synth.speak(u);
+      if (tok !== this.token) return;
+      beginn = Date.now();
+      synth.speak(u);
     }, 40);
+  }
+
+  // ---------- Tondateien ----------
+
+  private element(): HTMLAudioElement {
+    if (this.audio) return this.audio;
+    const a = (this.audio = new Audio());
+    a.preload = 'auto';
+    a.addEventListener('timeupdate', () => this.takt());
+    a.addEventListener('ended', () => this.takt(true));
+    // Vom System angehalten (Anruf, Kopfhörer abgezogen): Anzeige nachziehen
+    a.addEventListener('pause', () => {
+      if (this.laeuft && !a.ended) this.pause();
+    });
+    return a;
+  }
+
+  /** iPhone erlaubt Ton nur, wenn direkt beim Tippen etwas abgespielt wird – die Datei kommt erst danach. */
+  private entsperren() {
+    if (this.audio || typeof Audio === 'undefined') return;
+    const a = this.element();
+    a.src = STILLE;
+    a.play().catch(() => {});
+  }
+
+  private tempo() {
+    const a = this.element();
+    a.defaultPlaybackRate = a.playbackRate = this.s.rate || appState.profile.settings.ttsRate;
+  }
+
+  /** Legt eine Datei ins Audio-Element. false = nicht erreichbar oder inzwischen überholt. */
+  private async lege(u: string, tok: number): Promise<boolean> {
+    if (this.datei?.url === u) return true;
+    const blob = await holeTon(u);
+    if (!blob || tok !== this.token) return false;
+    const a = this.element();
+    const alt = this.datei;
+    this.datei = { url: u, blob: URL.createObjectURL(blob) };
+    a.src = this.datei.blob;
+    if (alt) URL.revokeObjectURL(alt.blob);
+    if (a.readyState < 1) {
+      await new Promise<void>((r) => {
+        a.addEventListener('loadedmetadata', () => r(), { once: true });
+        a.addEventListener('error', () => r(), { once: true });
+      });
+    }
+    if (a.error) this.datei = null;
+    return !a.error && tok === this.token;
+  }
+
+  private async spieleTon(t: TtsTrack, ton: { url: string; zeiten: number[] }, tok: number) {
+    const platz = new Map(t.ton!.ids.map((id, i) => [id, i]));
+    this.bereiche = t.segments.map((s) => {
+      const i = platz.get(s.id) ?? 0;
+      return [ton.zeiten[i], ton.zeiten[i + 1]];
+    });
+    if (this.datei?.url !== ton.url) this.set({ laedt: true });
+    const ok = await this.lege(ton.url, tok);
+    if (tok !== this.token) return;
+    this.set({ laedt: false });
+    const a = this.element();
+    try {
+      if (!ok) throw new Error('nicht erreichbar');
+      this.tempo();
+      a.currentTime = this.bereiche[this.s.index][0] / 1000;
+      await a.play();
+      if (tok !== this.token) return;
+      this.laeuft = true;
+    } catch (e) {
+      if (tok !== this.token) return;
+      if ((e as Error).name === 'NotAllowedError') return this.pause();
+      this.set({ ersatz: true });
+      this.speakCurrent();
+      return;
+    }
+    // Nächstes Kapitel schon holen, damit es ohne Pause (und ohne Netz) weitergeht
+    const n = this.onTrackEnd?.(t);
+    const naechster = n && tonFuer(appState.profile.settings.vorleser, n.ton?.summe);
+    if (naechster) void holeTon(naechster.url);
+  }
+
+  /** Zieht den aktuellen Satz nach und überspringt, was nicht zum Track gehört (zugeklappte Vertiefungen). */
+  private takt(zuEnde = false) {
+    const t = this.s.track;
+    const a = this.audio;
+    if (!this.laeuft || !t || !a) return;
+    clearTimeout(this.taktgeber);
+    const jetzt = zuEnde ? Infinity : a.currentTime * 1000;
+    let i = this.s.index;
+    const start = i;
+    while (jetzt >= this.bereiche[i][1] - 15) {
+      const n = i + 1;
+      const fertig = n >= t.segments.length;
+      if (fertig || (this.s.singleBlock && t.segments[n].blockId !== this.s.singleBlock)) {
+        this.set({ index: i });
+        this.cancelSpeech();
+        this.advance();
+        return;
+      }
+      if (this.bereiche[n][0] > this.bereiche[i][1] + 15) {
+        a.currentTime = this.bereiche[n][0] / 1000;
+        i = n;
+        break;
+      }
+      i = n;
+    }
+    if (i !== start) this.set({ index: i, word: null });
+    const rest = (this.bereiche[i][1] - a.currentTime * 1000) / (a.playbackRate || 1);
+    if (rest < 400) this.taktgeber = window.setTimeout(() => this.takt(), Math.max(10, rest));
   }
 
   private advance() {
@@ -296,7 +468,7 @@ class TtsEngine {
     if (nextTrack) {
       this.flushListen();
       this.listenStart = Date.now();
-      this.set({ track: nextTrack, index: 0, word: null });
+      this.set({ track: nextTrack, index: 0, word: null, ersatz: false });
       this.updateMediaMetadata();
       this.speakCurrent();
     } else {
@@ -365,7 +537,9 @@ export function buildLessonTrack(node: TopicNode, expanded: Set<string> = new Se
   const lang = subject?.lang ?? 'de-DE';
   const segs = lessonSegments(node.blocks, lang, expanded).map((s) => ({ ...s, lang: detectLang(s.speak, lang) }));
   const titleSeg: TtsSegment = { id: `title-${node.id}`, speak: node.title, blockId: `title-${node.id}`, lang: 'de-DE' };
-  return { id: node.id, title: node.title, subtitle: subject?.name, nodeId: node.id, route: `/learn/${node.id}`, lang, segments: [titleSeg, ...segs] };
+  const texte = vorleseTexte(node, lang);
+  const ton = { summe: textPruefsumme(texte.map((x) => x.text)), ids: texte.map((x) => x.id) };
+  return { ton, id: node.id, title: node.title, subtitle: subject?.name, nodeId: node.id, route: `/learn/${node.id}`, lang, segments: [titleSeg, ...segs] };
 }
 
 // Automatisch mit dem nächsten Kapitel weitermachen

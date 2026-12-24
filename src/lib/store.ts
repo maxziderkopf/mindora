@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: true,
   reduceMotion: false,
   ttsRate: 1,
+  vorleser: 'hyunsu',
   ttsVoice: null,
   ttsVoiceEn: null,
   ttsAutoNext: true,

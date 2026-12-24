@@ -6,6 +6,7 @@
   "scripts": {
     "inhalte": "node scripts/inhalte.mjs",
     "seiten": "node scripts/seiten.mjs",
+    "stimmen": "node scripts/inhalte.mjs && node scripts/stimmen.mjs",
     "predev": "node scripts/inhalte.mjs",
     "dev": "vite",
     "prebuild": "node scripts/inhalte.mjs",

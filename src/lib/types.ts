@@ -200,6 +200,8 @@ export interface Settings {
   sound: boolean;
   reduceMotion: boolean;
   ttsRate: number;
+  /** Natürliche Stimme (Kennung aus lib/stimmen.ts) oder „geraet“ für die Stimme des Geräts. */
+  vorleser: string;
   ttsVoice: string | null;
   ttsVoiceEn: string | null;
   ttsAutoNext: boolean; // nach Lektionsende mit nächstem Kapitel weiter
