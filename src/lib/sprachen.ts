@@ -95,7 +95,10 @@ export function teile(satz: string, l: Wortlisten): Teil[] {
   // Schreibhinweise wie (-ie-), (c-qu), (f.) stehen am Bildschirm, vorgelesen verwirren sie nur
   const s = satz.replace(/\s*\((?:-?\p{Ll}{1,3}-\p{Ll}{0,3}|[fm]\.|irr\.)\)/gu, '');
   const w = [...s.matchAll(WORT)].map((m) => ({ text: m[0], von: m.index, bis: m.index + m[0].length }));
-  if (!w.length) return [];
+  if (!w.length) return /\d/.test(s) ? [{ lang: 'de', text: hoerbar(s, 'de'), pause: 'trenner' }] : [];
+  // „volver – zurückkehren“: Steht rechts vom Strich klar Deutsch, ist links (klein geschrieben) meist das spanische Wort
+  const links = s.match(/^\P{L}*\p{Ll}[^–]* – (?=[^–]*$)/u)?.[0].length ?? s.length;
+  const rechtsDeutsch = w.filter((x) => x.von >= links).reduce((n, x) => n + kosten(x.text, l).es - kosten(x.text, l).de, 0) > 0.5;
   // Günstigste Folge von Sprachen: Wörter sollen passen, ein Wechsel mitten im Satzfluss ist teuer
   let weg: { summe: number; folge: Sprache[] }[] = [];
   w.forEach((x, i) => {
@@ -103,6 +106,7 @@ export function teile(satz: string, l: Wortlisten): Teil[] {
     const wechsel = TRENNER.test(davor) ? 0.4 : /[,/+„“]/.test(davor) ? 1 : 1.4;
     const k = kosten(x.text, l);
     if (/[¿¡]/.test(davor)) k.de += 4;
+    if (!i && rechtsDeutsch) k.de += 1;
     weg = (['de', 'es'] as const).map((lang, j) => {
       if (!i) return { summe: k[lang], folge: [lang] };
       const bleibt = weg[j].summe <= weg[1 - j].summe + wechsel;
