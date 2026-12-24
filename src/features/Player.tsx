@@ -164,7 +164,7 @@ export function VoiceSheet({ open, onClose }: { open: boolean; onClose: () => vo
         })}
       </div>
       {wahl && <Unterwegs key={wahl.id} stimme={wahl.id} name={wahl.name} />}
-      <div className="tiny muted" style={{ margin: '12px 0' }}>Die Stimmen lesen deutsche Lektionen vor. Fremdsprachen, ganz neue Lektionen und Quizfragen liest die Gerätestimme.</div>
+      <div className="tiny muted" style={{ margin: '12px 0' }}>Spanische Wörter liest immer Álvaro. Ganz neue Lektionen, andere Fremdsprachen und Quizfragen liest die Gerätestimme.</div>
       <details className="geraetestimmen">
         <summary className="small">Gerätestimme ändern</summary>
         <div className="label" style={{ margin: '12px 0 6px' }}>Deutsch</div>

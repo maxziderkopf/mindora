@@ -1,5 +1,6 @@
 // Erzeugt die natürlichen Vorlesestimmen: je Lektion und Stimme eine MP3 in public/stimmen/<stimme>/<prüfsumme>.mp3
 // und die Satzanfänge in src/content/stimmen.json. Vorhandene Dateien bleiben, nicht mehr gebrauchte werden entfernt.
+// In Spanisch-Lektionen spricht die gewählte Stimme das Deutsche und Álvaro das Spanische.
 //
 // Aufruf: npm run stimmen            (braucht Internet und einmalig: python -m pip install edge-tts)
 import fs from 'node:fs';
@@ -16,20 +17,23 @@ let auftraege = [];
 let stimmen;
 const lektionen = new Map();
 try {
-  const { STIMMEN, PROBE, vorleseTexte, textPruefsumme } = await vite.ssrLoadModule('/src/lib/stimmen.ts');
+  const { STIMMEN, FREMDSPRACHEN, PROBE, vorleseTexte, textPruefsumme } = await vite.ssrLoadModule('/src/lib/stimmen.ts');
+  const { lektionTeile, wortlisten } = await vite.ssrLoadModule('/src/lib/sprachen.ts');
   const { KATALOG } = await vite.ssrLoadModule('/src/content/gen/katalog.ts');
   stimmen = STIMMEN;
   lektionen.set(textPruefsumme([PROBE]), { titel: 'Hörprobe', texte: [PROBE] });
   for (const p of KATALOG) {
     const pack = await p.load();
-    // Fremdsprachen mischen zwei Sprachen in einer Zeile. Dort nimmt die Gerätestimme je Satz die passende Sprache.
-    if (!(pack.subject.lang ?? 'de-DE').startsWith('de')) {
-      console.log(`${pack.subject.name}: Fremdsprache, bleibt bei der Gerätestimme.`);
+    const sprache = (pack.subject.lang ?? 'de-DE').slice(0, 2);
+    const fremd = FREMDSPRACHEN[sprache];
+    if (sprache !== 'de' && !fremd) {
+      console.log(`${pack.subject.name}: Für diese Sprache gibt es noch keine Stimme, sie bleibt bei der Gerätestimme.`);
       continue;
     }
     for (const n of pack.nodes.filter((x) => x.blocks.length)) {
       const texte = vorleseTexte(n, pack.subject.lang ?? 'de-DE').map((t) => t.text);
-      lektionen.set(textPruefsumme(texte), { titel: n.title, texte });
+      const teile = fremd && lektionTeile(texte, wortlisten(pack.cards)).map((satz) => satz.map((t) => ({ ...t, dienst: t.lang === 'de' ? null : fremd })));
+      lektionen.set(textPruefsumme(texte), { titel: n.title, texte, teile });
     }
   }
 } finally {
@@ -44,7 +48,7 @@ for (const [summe, l] of lektionen) {
     const datei = path.join(ZIEL, s.id, `${summe}.mp3`);
     const zeiten = alt[summe]?.[s.id];
     if (zeiten?.length === l.texte.length + 1 && fs.existsSync(datei)) neu[summe][s.id] = zeiten;
-    else auftraege.push({ summe, stimme: s.id, dienst: s.dienst, datei, titel: l.titel, texte: l.texte });
+    else auftraege.push({ summe, stimme: s.id, dienst: s.dienst, datei, titel: l.titel, texte: l.texte, teile: l.teile, ausgleich: s.ausgleich ?? 0 });
   }
 }
 
@@ -56,7 +60,7 @@ if (auftraege.length) {
   console.log(`${auftraege.length} Tondateien werden erzeugt …`);
   for (const s of stimmen) fs.mkdirSync(path.join(ZIEL, s.id), { recursive: true });
   const py = spawn('python', [path.join(import.meta.dirname, 'stimmen.py')], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, PYTHONUTF8: '1' } });
-  py.stdin.end(JSON.stringify(auftraege.map(({ dienst, datei, texte }) => ({ dienst, datei, texte }))));
+  py.stdin.end(JSON.stringify(auftraege.map(({ dienst, datei, texte, teile, ausgleich }) => ({ dienst, datei, texte, teile, ausgleich }))));
   let rest = '';
   py.stdout.setEncoding('utf8').on('data', (d) => {
     const zeilen = (rest + d).split('\n');

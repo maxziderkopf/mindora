@@ -69,7 +69,8 @@ Quizfragen – immer mit Quellenangabe aus deinen Materialien. Der Schlüssel bl
 ## Aufbau
 
 - `public/stimmen` und `src/content/stimmen.json` – fertige Tondateien der Vorlesestimmen, erzeugt mit `npm run stimmen`
-  (braucht `python -m pip install edge-tts`); Stimmen festlegen in `src/lib/stimmen.ts`
+  (braucht `python -m pip install edge-tts`); Stimmen festlegen in `src/lib/stimmen.ts`. In Spanisch-Lektionen
+  spricht ein Spanier die spanischen Wörter, `src/lib/sprachen.ts` trennt dafür die Sätze nach Sprache
 - `src/lib` – Logik: Speicher (IndexedDB), Spaced Repetition, Mathe-Parser, Antwortprüfung, Vorlese-Engine,
   Lernstatistik, Suche, Assistent, Sync
 - `src/features` – Seiten (Start, Fächer, Kapitel, Lektion, Originalseiten, Quiz, Karten, Prüfung, Üben, Claude, Fortschritt …)

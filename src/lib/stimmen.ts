@@ -10,17 +10,22 @@ export interface Stimme {
   info: string;
   /** Name beim Sprachdienst, nur für scripts/stimmen.mjs. */
   dienst: string;
+  /** Um so viele Stufen zu 1,5 dB wird der fremdsprachige Sprecher lauter, damit er zu dieser Stimme passt. */
+  ausgleich?: number;
 }
 
 export const STIMMEN: Stimme[] = [
-  { id: 'hyunsu', name: 'Hyunsu', info: 'männlich', dienst: 'ko-KR-HyunsuMultilingualNeural' },
-  { id: 'tanja', name: 'Tanja', info: 'weiblich', dienst: 'de-DE-TanjaNeural' },
-  { id: 'christoph', name: 'Christoph', info: 'männlich', dienst: 'de-DE-ChristophNeural' },
-  { id: 'ava', name: 'Ava', info: 'weiblich', dienst: 'en-US-AvaMultilingualNeural' },
+  { id: 'hyunsu', name: 'Hyunsu', info: 'männlich', dienst: 'ko-KR-HyunsuMultilingualNeural', ausgleich: 1 },
+  { id: 'tanja', name: 'Tanja', info: 'weiblich', dienst: 'de-DE-TanjaNeural', ausgleich: 1 },
+  { id: 'christoph', name: 'Christoph', info: 'männlich', dienst: 'de-DE-ChristophNeural', ausgleich: 1 },
+  { id: 'ava', name: 'Ava', info: 'weiblich', dienst: 'en-US-AvaMultilingualNeural', ausgleich: 1 },
   { id: 'andrew', name: 'Andrew', info: 'männlich', dienst: 'en-US-AndrewMultilingualNeural' },
-  { id: 'emma', name: 'Emma', info: 'weiblich', dienst: 'en-US-EmmaMultilingualNeural' },
+  { id: 'emma', name: 'Emma', info: 'weiblich', dienst: 'en-US-EmmaMultilingualNeural', ausgleich: 2 },
   { id: 'brian', name: 'Brian', info: 'männlich', dienst: 'en-US-BrianMultilingualNeural' },
 ];
+
+/** Wer fremdsprachige Wörter spricht, egal welche Stimme für Deutsch gewählt ist. Andere Fächer liest die Gerätestimme. */
+export const FREMDSPRACHEN: Record<string, string> = { es: 'es-ES-AlvaroNeural' };
 
 /** Hörprobe für die Stimmenauswahl. */
 export const PROBE = 'Hallo! So klinge ich. Ich lese dir deine Lektionen vor, zum Beispiel auf dem Weg zur Schule.';

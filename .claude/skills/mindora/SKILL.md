@@ -59,8 +59,8 @@ Max schickt Fotos, PDFs, Notizen oder ein Thema. Claude macht daraus ein Klausur
    Danach warten, bis der neue Stand auf `main` liegt und „Mindora veröffentlichen“ grün ist
    (`https://api.github.com/repos/maxziderkopf/mindora/actions/runs?per_page=5`). Schlägt etwas fehl,
    die Ursache beheben, nicht einfach erneut pushen.
-8. **Einsprechen – nur am PC, nur deutsche Fächer.** Erst nach dem Veröffentlichen, denn es dauert (je Stimme etwa
-   so lang wie die Lektion). Am besten im Hintergrund:
+8. **Einsprechen – nur am PC, für Deutsch und Spanisch** (die spanischen Wörter spricht ein Spanier). Erst nach dem
+   Veröffentlichen, denn es dauert. Am besten im Hintergrund:
 
        npm run stimmen
        git add public/stimmen src/content/stimmen.json

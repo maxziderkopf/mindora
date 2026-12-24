@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import PLAN_JSON from '../src/content/stimmen.json';
 import { CATALOG } from '../src/content/catalog';
+import { lektionTeile, teile, wortlisten } from '../src/lib/sprachen';
 import { STIMMEN, textPruefsumme, vorleseTexte } from '../src/lib/stimmen';
 
 const PLAN = PLAN_JSON as Record<string, Record<string, number[]>>;
@@ -34,5 +35,49 @@ describe('Vorlesestimmen', () => {
   it('die Prüfsumme ändert sich mit dem Text', () => {
     expect(textPruefsumme(['Jambus', 'Trochäus'])).toBe(textPruefsumme(['Jambus', 'Trochäus']));
     expect(textPruefsumme(['Jambus', 'Trochäus'])).not.toBe(textPruefsumme(['Jambus', 'Trochaeus']));
+  });
+});
+
+describe('Gemischte Sätze in Spanisch', () => {
+  const l = wortlisten([
+    { front: '🇪🇸 la bebida', back: '🇩🇪 das Getränk\nCarlos compra las bebidas. – Carlos kauft die Getränke.' },
+    { front: '🇩🇪 etw. (hinein)legen', back: '🇪🇸 poner (-g-) algo' },
+    { front: '🇪🇸 ayudar a alguien', back: '🇩🇪 jdm helfen' },
+  ]);
+  const kurz = (satz: string) => teile(satz, l).map((t) => `${t.lang}: ${t.text}`);
+
+  it('trennt Spanisch und Deutsch', () => {
+    expect(kurz('la bebida – das Getränk')).toEqual(['es: la bebida', 'de: das Getränk']);
+    expect(kurz('hay que und tener que')).toEqual(['es: hay que', 'de: und', 'es: tener que']);
+    expect(kurz('Beispiel: la bebida. ¿Carlos compra las bebidas?')).toEqual(['de: Beispiel:', 'es: la bebida. ¿Carlos compra las bebidas?']);
+    expect(kurz('Achtung: el agua ist weiblich, obwohl „el“ davorsteht.')).toEqual(['de: Achtung:', 'es: el agua', 'de: ist weiblich, obwohl', 'es: el', 'de: davorsteht.']);
+    expect(kurz('Carlos kauft die Getränke.')).toEqual(['de: Carlos kauft die Getränke.']);
+    expect(kurz('…')).toEqual([]);
+  });
+
+  it('macht Kurzformen und Zeichen hörbar', () => {
+    expect(kurz('poner (-g-) algo – etw. (hinein)legen')).toEqual(['es: poner algo', 'de: etwas hineinlegen']);
+    expect(kurz('ayudar a alguien con algo / a hacer algo – jdm helfen')).toEqual(['es: ayudar a alguien con algo, a hacer algo', 'de: jemandem helfen']);
+    expect(kurz('necesario, -a – notwendig')).toEqual(['es: necesario, necesaria', 'de: notwendig']);
+    expect(kurz('hay que + Infinitiv = man muss')).toEqual(['es: hay que', 'de: plus Infinitiv heißt man muss']);
+  });
+
+  it('lernt unbekannte Formen aus der übrigen Lektion', () => {
+    const [satz] = lektionTeile(['Die Formen vengo und vienes sind unregelmäßig.', 'Unregelmäßig → vengo, vienes, organicé'], l);
+    expect(satz.map((t) => t.text)).toEqual(['Die Formen', 'vengo', 'und', 'vienes', 'sind unregelmäßig.']);
+  });
+
+  it('lässt in echten Lektionen nichts aus und keine Zeichen zum Buchstabieren übrig', async () => {
+    for (const p of CATALOG) {
+      const pack = await p.load();
+      if (!pack.subject.lang?.startsWith('es')) continue;
+      for (const n of pack.nodes.filter((x) => x.blocks.length)) {
+        const texte = vorleseTexte(n, pack.subject.lang).map((t) => t.text);
+        lektionTeile(texte, wortlisten(pack.cards)).forEach((satz, i) => {
+          expect(satz.length, texte[i]).toBeGreaterThan(0);
+          for (const t of satz) expect(t.text, texte[i]).not.toMatch(/[()/=→+„“]|^[\s,;–-]|\b(?:etw|jdn|jdm)\b/);
+        });
+      }
+    }
   });
 });
