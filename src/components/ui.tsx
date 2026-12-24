@@ -44,13 +44,13 @@ export function IconTile({ icon, color, size = '' }: { icon: string; color: stri
   );
 }
 
-/** Öffnet auf dem Handy die Seitenleiste. Am PC unsichtbar, dort steht sie immer da. */
+/** Öffnet auf dem Handy die Leiste mit Fächern und Themen. Am PC unsichtbar, dort steht sie immer da. */
 export function MenuButton() {
   const open = useMenu();
   const route = useRoute();
   if (FOCUS_ROUTES.includes(route.parts[0] ?? '')) return null;
   return (
-    <button className="iconbtn menubtn" aria-label="Menü öffnen" aria-expanded={open} onClick={openMenu}>
+    <button className="iconbtn menubtn" aria-label="Fächer und Themen öffnen" aria-expanded={open} onClick={openMenu}>
       <Menu size={23} />
     </button>
   );

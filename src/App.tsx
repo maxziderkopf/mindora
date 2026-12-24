@@ -1,13 +1,13 @@
-// App-Hülle: Seitenleiste (am PC fest, auf dem Handy zum Aufklappen), Routing, Offline-Hinweis, Player.
+// App-Hülle: Abschnitte (am PC links, auf dem Handy unten), Themenleiste (auf dem Handy zum Aufklappen), Routing, Offline-Hinweis, Player.
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { BarChart3, Brain, Home, Library as LibraryIcon, Sparkles, WifiOff, X } from 'lucide-react';
 import { useRoute } from './lib/router';
 import { closeMenu, FOCUS_ROUTES, goFromMenu, useMenu } from './lib/menu';
-import { state, useStore } from './lib/store';
+import { useStore } from './lib/store';
 import { allStats } from './lib/progress';
 import { useOnline, ConfirmHost, PromptHost } from './components/ui';
 import { Effects } from './components/Effects';
-import { IconTile } from './components/ui';
+import { Themenliste } from './components/Themenliste';
 import { Dashboard } from './features/Dashboard';
 import { SubjectPage, SubjectsPage } from './features/Subjects';
 import { TopicPage } from './features/Topic';
@@ -131,7 +131,6 @@ export function App() {
   );
 
   const due = allStats().dueCards;
-  const subjects = Object.values(state.subjects).sort((a, b) => a.order - b.order);
   const link = (to: string) => ({
     href: `#${to}`,
     onClick: (e: MouseEvent) => {
@@ -148,7 +147,7 @@ export function App() {
           ref={leiste}
           tabIndex={-1}
           className={`sidebar ${menu ? 'offen' : ''}`}
-          aria-label="Hauptnavigation"
+          aria-label="Seitenleiste"
           onTouchStart={(e) => { wisch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
           onTouchEnd={(e) => {
             const a = wisch.current;
@@ -159,7 +158,7 @@ export function App() {
           <div className="brand">
             <img src="./icon-v2-192.png" alt="" width={34} height={34} style={{ borderRadius: 10, boxShadow: '0 4px 14px -4px rgba(56,150,248,0.7)' }} />
             Mindora
-            <button className="iconbtn menuclose" aria-label="Menü schließen" onClick={closeMenu}><X size={22} /></button>
+            <button className="iconbtn menuclose" aria-label="Themen schließen" onClick={closeMenu}><X size={22} /></button>
           </div>
           {NAV.map((n) => (
             <a key={n.to} {...link(n.to)} className={`navlink ${n.match.includes(route.parts[0]) ? 'active' : ''}`}>
@@ -167,12 +166,7 @@ export function App() {
               {n.to === '/review' && due > 0 && <span className="count-badge" style={{ marginLeft: 'auto' }}>{due}</span>}
             </a>
           ))}
-          <div className="section-label">Fächer</div>
-          {subjects.map((s) => (
-            <a key={s.id} {...link(`/subject/${s.id}`)} className="subjectlink">
-              <IconTile icon={s.icon} color={s.color} size="sm" /> {s.name}
-            </a>
-          ))}
+          <Themenliste link={link} />
           <div style={{ marginTop: 'auto', padding: '16px 12px 0' }} className="row">
             {!online && <span className="chip warning"><WifiOff size={13} /></span>}
           </div>
@@ -186,6 +180,17 @@ export function App() {
         )}
         <Page />
       </main>
+      {!focus && (
+        <nav className="bottomnav" aria-label="Hauptnavigation" inert={menu}>
+          {NAV.map((n) => (
+            <a key={n.to} href={`#${n.to}`} className={n.match.includes(route.parts[0]) ? 'active' : ''}>
+              <n.icon size={22} />
+              {n.label}
+              {n.to === '/review' && due > 0 && <span className="badge-dot" />}
+            </a>
+          ))}
+        </nav>
+      )}
       <Player focus={focus} />
       <Effects />
       <ConfirmHost />

@@ -1,4 +1,4 @@
-// Aufklappbare Seitenleiste auf dem Handy. Am PC steht sie fest links, dann ist der Zustand hier ohne Wirkung.
+// Aufklappbare Leiste mit Fächern und Themen auf dem Handy. Am PC steht sie fest links, dann ist der Zustand hier ohne Wirkung.
 // Beim Öffnen kommt ein Eintrag in den Verlauf, damit die Zurück-Taste nur die Leiste schließt.
 import { useSyncExternalStore } from 'react';
 import { currentPath, navigate } from './router';
