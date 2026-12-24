@@ -78,6 +78,45 @@ describe('Antwortprüfung', () => {
     expect(checkVokabel('well-known', ['well-known']).ok).toBe(true);
     expect(checkVokabel('well', ['well-known']).ok).toBe(false);
   });
+  it('nimmt bei Vokabeln mit Schrägstrich oder „a alguien“ jede sinnvolle Kurzform', () => {
+    const imBuch = (eingabe: string, loesung: string) =>
+      expect(checkVokabel(eingabe, [loesung]), `${eingabe} | ${loesung}`).toEqual({ ok: true, note: `Richtig – im Buch steht: „${loesung}“` });
+    const falsch = (eingabe: string, loesung: string) => expect(checkVokabel(eingabe, [loesung]).ok, `${eingabe} | ${loesung}`).toBe(false);
+
+    // nur Füllwörter: voller Text zählt
+    expect(checkVokabel('algo', ['algo'])).toEqual({ ok: true });
+    falsch('alguien', 'algo');
+    falsch('algo', 'buscar algo');
+
+    for (const e of ['pensar en algo', 'pensar en alguien', 'pensar en']) imBuch(e, 'pensar (-ie-) en algo/alguien');
+    for (const e of ['pensar', 'alguien', 'pensar con algo']) falsch(e, 'pensar (-ie-) en algo/alguien');
+    for (const e of ['buscar', 'buscar algo', 'buscar a alguien', 'buscar algo/a alguien']) imBuch(e, 'buscar (c-qu) algo/a alguien');
+    for (const e of ['a alguien', 'algo', 'a']) falsch(e, 'buscar (c-qu) algo/a alguien');
+    imBuch('invitar', 'invitar a alguien');
+    falsch('visitar', 'invitar a alguien');
+    falsch('jugar', 'jugar a algo');
+    falsch('tomar', 'tomar a alguien en serio');
+    const ayudar = 'ayudar a alguien con algo/a hacer algo';
+    for (const e of ['ayudar', 'ayudar a alguien', 'ayudar a alguien con algo', 'ayudar a alguien a hacer algo']) imBuch(e, ayudar);
+    for (const e of ['ayudar a alguien de algo', 'hacer algo']) falsch(e, ayudar);
+    expect(checkVokabel(ayudar, [ayudar])).toEqual({ ok: true });
+
+    // zwei Formen: eine reicht, aber mit passendem Artikel
+    for (const e of ['el invitado', 'la invitada']) imBuch(e, 'el invitado/la invitada');
+    for (const e of ['invitado', 'invitada', 'la invitado', 'el invitada'])
+      expect(checkVokabel(e, ['el invitado/la invitada'])).toMatchObject({ ok: false, note: expect.stringContaining('Artikel') });
+    expect(checkVokabel('el invitdo', ['el invitado/la invitada'])).toMatchObject({ ok: true, note: expect.stringContaining('Tippfehler') });
+    for (const e of ['el estudiante', 'la estudiante']) imBuch(e, 'el/la estudiante');
+    for (const e of ['el', 'la', 'estudiante']) falsch(e, 'el/la estudiante');
+    imBuch('guapo', 'guapo/a');
+    imBuch('guapo', 'guapo/-a');
+    falsch('a', 'guapo/a');
+    for (const e of ['uno', 'dos', 'tres']) imBuch(e, 'uno/dos/tres');
+    for (const e of ['help', 'to help sb']) imBuch(e, 'to help sb/sth');
+    for (const e of ['begin', 'to start sth']) imBuch(e, 'to begin/to start sth');
+    // mehrere Lösungen mit verschiedenem Artikel
+    expect(checkVokabel('la guía', ['el guía', 'la guía'])).toEqual({ ok: true });
+  });
   it('prüft Rechenwege Zeile für Zeile', () => {
     const ex = { mode: 'equation', answer: 'x = 3', hints: [], solution: [] } as unknown as Exercise;
     expect(checkSteps(ex, ['2x + 4 = 10', '2x = 6', 'x = 3'])).toEqual(['ok', 'ok', 'ok']);

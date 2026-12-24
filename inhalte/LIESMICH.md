@@ -125,7 +125,8 @@ Unter die Lektion kommen beliebig viele Sonderblöcke. Sie erscheinen nicht im L
 - `richtig` + `falsch`: Auswahl (die Reihenfolge wird gemischt; mehrere richtige = Mehrfachauswahl)
 - `wahr`: richtig/falsch-Aussage
 - `antwort`: Eingabe. `modus`: `text` (Tippfehler werden verziehen), `zahl`, `term` (Mathe-Ausdruck),
-  `vokabel` (Füllwörter wie to/sth/algo dürfen fehlen, Artikel nicht)
+  `vokabel` (Füllwörter wie to/sth/algo/a alguien dürfen fehlen, Artikel nicht; bei `el invitado/la invitada`
+  reicht eine Form)
 - `zeilen` + `fehlerzeile` (ab 1 gezählt): die fehlerhafte Zeile antippen
 - `reihenfolge`: die Zeilen in richtiger Reihenfolge angeben, die App mischt sie
 - optional überall: `erklaerung`, `schwierigkeit` (1–3), `code` + `sprache`

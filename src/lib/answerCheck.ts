@@ -52,30 +52,104 @@ export function checkText(given: string, accepted: string[]): CheckResult {
 const FUELLWOERTER = new Set(['to', 'sth', 'sb', 'algo', 'alguien', 'etw', 'jdm', 'jdn', 'jds']);
 const ARTIKEL = new Set(['el', 'la', 'los', 'las']);
 
-/** Vokabel ohne das, was beim Schreiben fehlen darf: Klammern wie (irr.) oder (of), Füllwörter, ¡ ¿, Endungen wie „, -a“. */
-export function vokabelKern(s: string): string {
-  return normalizeText(s.replace(/\([^)]*\)/g, ' ').replace(/[¡¿]/g, ' ').replace(/(?:,\s*|\s+)-[a-zäöüñ]+/gi, ' '))
+/** Vokabel ohne Klammern wie (irr.) oder (of), ¡ ¿ und Endungen wie „, -a“ oder „/-a“. */
+function ohneZusaetze(s: string): string {
+  return normalizeText(s.replace(/\([^)]*\)/g, ' ').replace(/[¡¿]/g, ' ').replace(/(?:,\s*|\s*\/\s*|\s+)-[a-zäöüñ]+/gi, ' '));
+}
+
+function ohneFuellwoerter(s: string): string {
+  return s
     .split(' ')
     .filter((w) => w && !FUELLWOERTER.has(w))
     .join(' ');
 }
 
+/** Vokabel ohne das, was beim Schreiben fehlen darf. Besteht sie nur aus Füllwörtern (algo), bleibt sie ganz. */
+export function vokabelKern(s: string): string {
+  const text = ohneZusaetze(s);
+  return ohneFuellwoerter(text) || text;
+}
+
+// Ergänzung wie „algo“, „a alguien“, „con algo“, „a hacer algo“
+const PLATZHALTER = '(?:algo|alguien|sth|sb)';
+const ERGAENZUNG = `(?:(?:a|con|de|en|por|para|sobre|to|for|with|about|of|from|at|on|in) (?:hacer )?)?${PLATZHALTER}`;
+const ERGAENZUNG_VORN = new RegExp(`^${ERGAENZUNG}(?=[ /]|$)`);
+const ERGAENZUNG_HINTEN = new RegExp(`(?:^| )(${ERGAENZUNG})$`);
+const PLATZHALTER_VORN = new RegExp(`^${PLATZHALTER}(?=[ /]|$)`);
+const PLATZHALTER_HINTEN = new RegExp(`(?:^| )(${PLATZHALTER})$`);
+const A_ALGUIEN_AM_ENDE = new RegExp(` a alguien(?: ${ERGAENZUNG})*$`);
+/** Beginnt der Teil nach dem Schrägstrich so, ist er eine eigene ganze Form: „el invitado/la invitada“. */
+const FORM_ANFANG = /^(?:el|la|los|las|un|una|unos|unas|to) [^ /]/;
+
+/** Löst Schrägstriche auf: „en algo/alguien“ → „en algo“, „en alguien“; „el/la guía“ → „el guía“, „la guía“. */
+function schraegstrichFormen(text: string): string[] {
+  const i = text.indexOf('/');
+  if (i < 0) return [text];
+  const links = text.slice(0, i);
+  const rechts = text.slice(i + 1);
+  const wort = links.split(' ').pop()!;
+
+  let l: string | undefined;
+  let r: string | undefined;
+  if (PLATZHALTER_VORN.test(rechts)) {
+    l = links.match(PLATZHALTER_HINTEN)?.[1];
+    r = rechts.match(PLATZHALTER_VORN)![0];
+  } else if (ERGAENZUNG_VORN.test(rechts)) {
+    l = links.match(ERGAENZUNG_HINTEN)?.[1];
+    r = rechts.match(ERGAENZUNG_VORN)![0];
+  }
+  if (!l || !r) {
+    if (FORM_ANFANG.test(links) && FORM_ANFANG.test(rechts)) return [links, ...schraegstrichFormen(rechts)];
+    l = wort;
+    r = rechts.match(/^[^ /]*/)![0];
+    // „guapo/a“: nur eine Endung, kein eigenes Wort
+    if (wort.length >= 3 && /^(?:a|o|as|os)$/.test(r)) return schraegstrichFormen(links + rechts.slice(r.length));
+  }
+  const davor = links.slice(0, links.length - l.length);
+  const danach = rechts.slice(r.length);
+  // Folgt ein weiterer Schrägstrich, gehört er zur selben Aufzählung: „a/b/c“
+  if (danach.startsWith('/')) {
+    const ende = danach.match(/^[^ ]*/)![0].length;
+    return [...schraegstrichFormen(davor + l + danach.slice(ende)), ...schraegstrichFormen(davor + rechts)];
+  }
+  return [davor + l, davor + r].flatMap((v) => schraegstrichFormen(v + danach));
+}
+
+/** Alle Schreibweisen einer Lösung, die als richtig gelten (schon ohne Füllwörter). */
+function vokabelFormen(loesung: string): string[] {
+  const formen = [vokabelKern(loesung)];
+  const text = ohneZusaetze(loesung).replace(/\s*\/\s*/g, '/').replace(/^\/+|\/+$/g, '');
+  for (const v of schraegstrichFormen(text)) {
+    formen.push(ohneFuellwoerter(v) || v);
+    // „a alguien“ darf samt „a“ fehlen, am Ende auch mit allem, was daran hängt („con algo“, „a hacer algo“)
+    const kurz = [v.replace(/ a alguien(?= |$)/, ''), v.replace(A_ALGUIEN_AM_ENDE, ''), v.replace(A_ALGUIEN_AM_ENDE, ' a alguien')];
+    formen.push(...kurz.map(ohneFuellwoerter));
+  }
+  return [...new Set(formen.filter(Boolean))];
+}
+
 /**
  * Vokabel-Bewertung nach Max' Regeln: Füllwörter, Klammerzusätze, Akzente und Groß-/Kleinschreibung sind egal,
- * kleine Tippfehler werden verziehen. Fehlt der spanische Artikel, zählt es noch nicht als richtig.
+ * bei Schrägstrichen reicht eine der Formen, kleine Tippfehler werden verziehen.
+ * Fehlt der spanische Artikel, zählt es noch nicht als richtig.
  */
 export function checkVokabel(given: string, accepted: string[]): CheckResult {
   const g = vokabelKern(given);
   if (!g) return { ok: false };
-  for (const a of accepted) {
-    const n = vokabelKern(a);
-    const voll = normalizeText(a) === normalizeText(given);
-    if (n === g) return voll ? { ok: true } : { ok: true, note: `Richtig – im Buch steht: „${a}“` };
-    const ohneArtikel = n.split(' ').filter((w, i) => !(i === 0 && ARTIKEL.has(w))).join(' ');
-    if (ohneArtikel !== n && (ohneArtikel === g || g.split(' ').slice(1).join(' ') === ohneArtikel))
-      return { ok: false, note: `Fast – achte auf den Artikel: „${a}“` };
-    const allowed = n.length >= 10 ? 2 : n.length >= 5 ? 1 : 0;
-    if (allowed && levenshtein(n, g) <= allowed) return { ok: true, note: `Kleiner Tippfehler – richtig geschrieben: „${a}“` };
+  if (accepted.some((a) => normalizeText(a) === normalizeText(given))) return { ok: true };
+  const loesungen = accepted.map((a) => ({ a, formen: vokabelFormen(a) }));
+  const treffer = loesungen.find((l) => l.formen.includes(g));
+  if (treffer) return { ok: true, note: `Richtig – im Buch steht: „${treffer.a}“` };
+  for (const { a, formen } of loesungen) {
+    for (const n of formen) {
+      const ohneArtikel = n.split(' ').filter((w, i) => !(i === 0 && ARTIKEL.has(w))).join(' ');
+      if (ohneArtikel !== n && (ohneArtikel === g || g.split(' ').slice(1).join(' ') === ohneArtikel))
+        return { ok: false, note: `Fast – achte auf den Artikel: „${a}“` };
+    }
+    for (const n of formen) {
+      const allowed = n.length >= 10 ? 2 : n.length >= 5 ? 1 : 0;
+      if (allowed && levenshtein(n, g) <= allowed) return { ok: true, note: `Kleiner Tippfehler – richtig geschrieben: „${a}“` };
+    }
   }
   return { ok: false };
 }
