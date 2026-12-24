@@ -38,7 +38,7 @@ inhalte/
 
 Alles ist optional. `icon`: sigma, code, atom, languages, calculator, cpu, database, flask, globe,
 book, brain, palette, music, landmark, leaf, heart, briefcase, dumbbell, binary, lightbulb, layers,
-graduation, printer. `farbe`: die App ist blau gehalten, also am besten einen Blau- oder Türkiston. `sprache` gilt fürs Vorlesen (z. B. `en-GB` für ein Englisch-Thema).
+graduation, printer. `farbe`: die App ist blau gehalten, also am besten einen Blau- oder Türkiston. `sprache` gilt fürs Vorlesen (z. B. `en-GB` für ein Englisch-Thema). Deutsche und spanische Lektionen nimmt GitHub danach von selbst mit natürlichen Stimmen auf, andere Sprachen liest die Gerätestimme.
 
 ## Originalseiten
 
