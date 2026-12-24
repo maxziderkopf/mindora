@@ -158,7 +158,7 @@ export function LessonPage({ id }: { id: string }) {
     }
   }, [t.track?.nodeId]);
 
-  if (!node) return <div className="page"><Empty title="Lektion nicht gefunden" /></div>;
+  if (!node) return <><TopBar title="Lektion" /><div className="page"><Empty title="Lektion nicht gefunden" /></div></>;
   const subject = app.subjects[node.subjectId];
   const p = app.progress[id];
   const readable = node.blocks.filter((b) => b.type !== 'heading').length;

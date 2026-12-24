@@ -192,7 +192,7 @@ export function SubjectsPage() {
 export function SubjectPage({ id }: { id: string }) {
   const app = useStore();
   const s = app.subjects[id];
-  if (!s) return <div className="page"><Empty title="Fach nicht gefunden" action={<button className="btn" onClick={() => navigate('/subjects')}>Zur Übersicht</button>} /></div>;
+  if (!s) return <><TopBar title="Fach" /><div className="page"><Empty title="Fach nicht gefunden" action={<button className="btn" onClick={() => navigate('/subjects')}>Zur Übersicht</button>} /></div></>;
   return (
     <>
       <TopBar title={s.name} sub={s.description} backTo="/subjects" />

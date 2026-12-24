@@ -1,7 +1,8 @@
 // Wiederverwendbare UI-Bausteine.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, WifiOff, X } from 'lucide-react';
-import { navigate } from '../lib/router';
+import { ArrowLeft, Menu, WifiOff, X } from 'lucide-react';
+import { navigate, useRoute } from '../lib/router';
+import { FOCUS_ROUTES, openMenu, useMenu } from '../lib/menu';
 import { Icon } from './icons';
 
 export function ProgressBar({ value, className = '', thick }: { value: number; className?: string; thick?: boolean }) {
@@ -43,6 +44,18 @@ export function IconTile({ icon, color, size = '' }: { icon: string; color: stri
   );
 }
 
+/** Öffnet auf dem Handy die Seitenleiste. Am PC unsichtbar, dort steht sie immer da. */
+export function MenuButton() {
+  const open = useMenu();
+  const route = useRoute();
+  if (FOCUS_ROUTES.includes(route.parts[0] ?? '')) return null;
+  return (
+    <button className="iconbtn menubtn" aria-label="Menü öffnen" aria-expanded={open} onClick={openMenu}>
+      <Menu size={23} />
+    </button>
+  );
+}
+
 export function TopBar({ title, sub, backTo, right, onClose }: { title: ReactNode; sub?: ReactNode; backTo?: string; right?: ReactNode; onClose?: () => void }) {
   const online = useOnline();
   return (
@@ -52,6 +65,7 @@ export function TopBar({ title, sub, backTo, right, onClose }: { title: ReactNod
           <WifiOff size={11} /> offline
         </span>
       )}
+      <MenuButton />
       {backTo !== undefined && (
         <button className="iconbtn" aria-label="Zurück" onClick={() => navigate(backTo)}>
           <ArrowLeft size={20} />

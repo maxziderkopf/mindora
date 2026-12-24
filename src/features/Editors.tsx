@@ -56,7 +56,7 @@ export function LessonEditor({ id }: { id: string }) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
-  if (!node) return <div className="page">Kapitel nicht gefunden.</div>;
+  if (!node) return <><TopBar title="Kapitel" /><div className="page">Kapitel nicht gefunden.</div></>;
   const save = () => {
     // Block-IDs stabil halten, wo sich der Inhalt nicht geändert hat (Lesefortschritt bleibt erhalten)
     const old = new Map(node.blocks.map((b) => [JSON.stringify({ ...b, id: '' }), b.id]));

@@ -29,7 +29,7 @@ export function TopicPage({ id }: { id: string }) {
   const [cEdit, setCEdit] = useState<{ open: boolean; c?: Card }>({ open: false });
   const [eEdit, setEEdit] = useState<{ open: boolean; e?: Exercise }>({ open: false });
   const [upload, setUpload] = useState(false);
-  if (!node) return <div className="page"><Empty title="Kapitel nicht gefunden" action={<button className="btn" onClick={() => navigate('/subjects')}>Zur Übersicht</button>} /></div>;
+  if (!node) return <><TopBar title="Kapitel" /><div className="page"><Empty title="Kapitel nicht gefunden" action={<button className="btn" onClick={() => navigate('/subjects')}>Zur Übersicht</button>} /></div></>;
   const subject = app.subjects[node.subjectId];
   const path = nodePath(id);
   const parent = path.length > 1 ? path[path.length - 2] : null;

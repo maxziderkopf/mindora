@@ -1,7 +1,8 @@
-// App-Hülle: Navigation (unten auf dem Handy, Seitenleiste am Desktop), Routing, Offline-Hinweis, Player.
-import { useEffect } from 'react';
-import { BarChart3, Brain, Home, Library as LibraryIcon, Sparkles, WifiOff } from 'lucide-react';
+// App-Hülle: Seitenleiste (am PC fest, auf dem Handy zum Aufklappen), Routing, Offline-Hinweis, Player.
+import { useEffect, useRef, type MouseEvent } from 'react';
+import { BarChart3, Brain, Home, Library as LibraryIcon, Sparkles, WifiOff, X } from 'lucide-react';
 import { useRoute } from './lib/router';
+import { closeMenu, FOCUS_ROUTES, goFromMenu, useMenu } from './lib/menu';
 import { state, useStore } from './lib/store';
 import { allStats } from './lib/progress';
 import { useOnline, ConfirmHost, PromptHost } from './components/ui';
@@ -26,8 +27,6 @@ import { Onboarding } from './features/Onboarding';
 import { Player } from './features/Player';
 import { PagesPage } from './features/Pages';
 import { downloadPages } from './lib/pages';
-
-const FOCUS_ROUTES = ['quiz', 'cards', 'exam-run', 'pages'];
 
 function Page() {
   const r = useRoute();
@@ -87,6 +86,26 @@ export function App() {
   const route = useRoute();
   const online = useOnline();
   const focus = FOCUS_ROUTES.includes(route.parts[0] ?? '');
+  const menu = useMenu();
+  const leiste = useRef<HTMLElement>(null);
+  const wisch = useRef<{ x: number; y: number } | null>(null);
+
+  // Offene Leiste (Handy): Hintergrund ruhigstellen, mit Escape oder beim Wechsel auf ein breites Fenster schließen
+  useEffect(() => {
+    if (!menu) return;
+    const breit = matchMedia('(min-width: 960px)');
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeMenu();
+    document.documentElement.classList.add('menu-offen');
+    window.addEventListener('keydown', onKey);
+    breit.addEventListener('change', closeMenu);
+    leiste.current?.focus({ preventScroll: true });
+    return () => {
+      document.documentElement.classList.remove('menu-offen');
+      window.removeEventListener('keydown', onKey);
+      breit.removeEventListener('change', closeMenu);
+      document.querySelector<HTMLElement>('.menubtn')?.focus({ preventScroll: true });
+    };
+  }, [menu]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', app.profile.settings.reduceMotion);
@@ -113,23 +132,44 @@ export function App() {
 
   const due = allStats().dueCards;
   const subjects = Object.values(state.subjects).sort((a, b) => a.order - b.order);
+  const link = (to: string) => ({
+    href: `#${to}`,
+    onClick: (e: MouseEvent) => {
+      if (!menu) return;
+      e.preventDefault();
+      goFromMenu(to);
+    },
+  });
   return (
     <div className="app">
+      {!focus && <div className={`sidebar-bg ${menu ? 'offen' : ''}`} onClick={closeMenu} />}
       {!focus && (
-        <aside className="sidebar">
+        <aside
+          ref={leiste}
+          tabIndex={-1}
+          className={`sidebar ${menu ? 'offen' : ''}`}
+          aria-label="Hauptnavigation"
+          onTouchStart={(e) => { wisch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+          onTouchEnd={(e) => {
+            const a = wisch.current;
+            const b = e.changedTouches[0];
+            if (a && a.x - b.clientX > 60 && a.x - b.clientX > 2 * Math.abs(a.y - b.clientY)) closeMenu();
+          }}
+        >
           <div className="brand">
             <img src="./icon-v2-192.png" alt="" width={34} height={34} style={{ borderRadius: 10, boxShadow: '0 4px 14px -4px rgba(56,150,248,0.7)' }} />
             Mindora
+            <button className="iconbtn menuclose" aria-label="Menü schließen" onClick={closeMenu}><X size={22} /></button>
           </div>
           {NAV.map((n) => (
-            <a key={n.to} href={`#${n.to}`} className={`navlink ${n.match.includes(route.parts[0]) ? 'active' : ''}`}>
+            <a key={n.to} {...link(n.to)} className={`navlink ${n.match.includes(route.parts[0]) ? 'active' : ''}`}>
               <n.icon size={20} /> {n.label}
               {n.to === '/review' && due > 0 && <span className="count-badge" style={{ marginLeft: 'auto' }}>{due}</span>}
             </a>
           ))}
           <div className="section-label">Fächer</div>
           {subjects.map((s) => (
-            <a key={s.id} href={`#/subject/${s.id}`} className="subjectlink">
+            <a key={s.id} {...link(`/subject/${s.id}`)} className="subjectlink">
               <IconTile icon={s.icon} color={s.color} size="sm" /> {s.name}
             </a>
           ))}
@@ -138,7 +178,7 @@ export function App() {
           </div>
         </aside>
       )}
-      <main className="main">
+      <main className="main" inert={menu}>
         {!online && (
           <div className="offline-bar" role="status">
             <WifiOff size={15} /> Offline – gespeicherte Inhalte, Quiz und Karten funktionieren weiter. Fortschritt wird lokal gespeichert.
@@ -146,17 +186,6 @@ export function App() {
         )}
         <Page />
       </main>
-      {!focus && (
-        <nav className="bottomnav" aria-label="Hauptnavigation">
-          {NAV.map((n) => (
-            <a key={n.to} href={`#${n.to}`} className={n.match.includes(route.parts[0]) ? 'active' : ''}>
-              <n.icon size={22} />
-              {n.label}
-              {n.to === '/review' && due > 0 && <span className="badge-dot" />}
-            </a>
-          ))}
-        </nav>
-      )}
       <Player focus={focus} />
       <Effects />
       <ConfirmHost />

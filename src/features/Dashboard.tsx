@@ -4,7 +4,7 @@ import { useStore } from '../lib/store';
 import { navigate } from '../lib/router';
 import { todayStats } from '../lib/activity';
 import { allStats, nextStep } from '../lib/progress';
-import { IconTile, MasteryBar } from '../components/ui';
+import { IconTile, MasteryBar, MenuButton } from '../components/ui';
 
 function greeting() {
   const h = new Date().getHours();
@@ -19,8 +19,9 @@ export function Dashboard() {
   const name = app.profile.settings.name;
   return (
     <div className="page narrow stack-lg">
-      <div className="row between">
-        <h1>{greeting()}{name ? `, ${name}` : ''}</h1>
+      <div className="row">
+        <MenuButton />
+        <h1 className="grow">{greeting()}{name ? `, ${name}` : ''}</h1>
         <button className="iconbtn" aria-label="Einstellungen" onClick={() => navigate('/settings')}><Settings size={21} /></button>
       </div>
 

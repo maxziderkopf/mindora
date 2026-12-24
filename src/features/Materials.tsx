@@ -226,7 +226,7 @@ export function MaterialView({ id }: { id: string }) {
       if (url) URL.revokeObjectURL(url);
     };
   }, [id]);
-  if (!m) return <div className="page"><Empty title="Material nicht gefunden" /></div>;
+  if (!m) return <><TopBar title="Material" /><div className="page"><Empty title="Material nicht gefunden" /></div></>;
   const listen = () => {
     const segs = m.text
       .split(/\n\s*\n|\n/)
