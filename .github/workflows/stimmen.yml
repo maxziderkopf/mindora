@@ -1,0 +1,64 @@
+# Nimmt neue und geänderte Lektionen mit Hyunsu auf (die spanischen Wörter mit Álvaro) und veröffentlicht sie.
+# Läuft nach jeder Änderung am Lernstoff; vorhandene Aufnahmen bleiben. Bis dahin liest die Gerätestimme.
+name: Stimmen aufnehmen
+
+on:
+  push:
+    branches: [main]
+    paths: ['inhalte/**', 'src/lib/stimmen.ts']
+  workflow_run:  # Stoff aus der Cloud: Was ein anderer Ablauf auf main legt, löst „push“ nicht aus
+    workflows: [Lernstoff übernehmen]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: stimmen
+
+jobs:
+  aufnehmen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci && pip install -q edge-tts==7.3.1
+      - name: Aufnehmen und veröffentlichen
+        shell: bash
+        env:
+          ZWEIG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Der Sprachdienst ist zeitweise überlastet. Jede Runde holt den neuesten Stoff, macht dort weiter,
+          # wo es hakte, und veröffentlicht, was schon fertig ist.
+          for runde in 1 2 3 4 5 6 7 8; do
+            git fetch -q origin "$ZWEIG"
+            git reset -q --hard FETCH_HEAD
+            offen=0
+            npm run -s stimmen -- --nur hyunsu | tee "$RUNNER_TEMP/aus" || offen=1
+            echo "::notice::Runde $runde: $(grep -c '^✓' "$RUNNER_TEMP/aus" || true) Aufnahmen. $(tail -n 1 "$RUNNER_TEMP/aus")"
+            git add -A public/stimmen src/content/stimmen.json
+            if ! git diff --cached --quiet; then
+              git commit -q -m 'Stimmen: neue Aufnahmen mit Hyunsu'
+              if ! git push -q origin "HEAD:$ZWEIG"; then
+                echo 'Inzwischen gab es eine andere Änderung, noch eine Runde.'
+                continue
+              fi
+              if [ "$ZWEIG" = main ]; then gh workflow run deploy.yml --ref main; fi
+            fi
+            if [ $offen = 0 ]; then exit 0; fi
+            sleep 120
+          done
+          echo '::error::Nicht alle Lektionen sind aufgenommen. Später „Stimmen aufnehmen“ noch einmal starten.'
+          exit 1

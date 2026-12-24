@@ -2,7 +2,10 @@
 // und die Satzanfänge in src/content/stimmen.json. Vorhandene Dateien bleiben, nicht mehr gebrauchte werden entfernt.
 // In Spanisch-Lektionen spricht die gewählte Stimme das Deutsche und Álvaro das Spanische.
 //
-// Aufruf: npm run stimmen            (braucht Internet und einmalig: python -m pip install edge-tts)
+// Neuer Stoff wird auf GitHub von selbst mit Hyunsu aufgenommen (.github/workflows/stimmen.yml).
+//
+// Aufruf: npm run stimmen                    alle Stimmen (braucht Internet und einmalig: python -m pip install edge-tts)
+//         npm run stimmen -- --nur hyunsu    nur diese Stimme, vorhandene andere bleiben
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -11,6 +14,7 @@ import { createServer } from 'vite';
 const WURZEL = path.resolve(import.meta.dirname, '..');
 const ZIEL = path.join(WURZEL, 'public/stimmen');
 const PLAN = path.join(WURZEL, 'src/content/stimmen.json');
+const NUR = process.argv.includes('--nur') ? process.argv[process.argv.indexOf('--nur') + 1] : null;
 
 const vite = await createServer({ root: WURZEL, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true } });
 let auftraege = [];
@@ -21,6 +25,7 @@ try {
   const { lektionTeile, wortlisten } = await vite.ssrLoadModule('/src/lib/sprachen.ts');
   const { KATALOG } = await vite.ssrLoadModule('/src/content/gen/katalog.ts');
   stimmen = STIMMEN;
+  if (NUR && !STIMMEN.some((s) => s.id === NUR)) throw new Error(`Die Stimme „${NUR}“ gibt es nicht.`);
   lektionen.set(textPruefsumme([PROBE]), { titel: 'Hörprobe', texte: [PROBE] });
   for (const p of KATALOG) {
     const pack = await p.load();
@@ -48,7 +53,7 @@ for (const [summe, l] of lektionen) {
     const datei = path.join(ZIEL, s.id, `${summe}.mp3`);
     const zeiten = alt[summe]?.[s.id];
     if (zeiten?.length === l.texte.length + 1 && fs.existsSync(datei)) neu[summe][s.id] = zeiten;
-    else auftraege.push({ summe, stimme: s.id, dienst: s.dienst, datei, titel: l.titel, texte: l.texte, teile: l.teile, ausgleich: s.ausgleich ?? 0 });
+    else if (!NUR || s.id === NUR) auftraege.push({ summe, stimme: s.id, dienst: s.dienst, datei, titel: l.titel, texte: l.texte, teile: l.teile, ausgleich: s.ausgleich ?? 0 });
   }
 }
 
@@ -88,5 +93,5 @@ if (!fehler) {
     }
   }
 }
-console.log(fehler ? 'Nicht alles hat geklappt. Einfach noch einmal starten, Fertiges bleibt erhalten.' : `Fertig: ${lektionen.size - 1} Lektionen, ${stimmen.length} Stimmen.`);
+console.log(fehler ? 'Nicht alles hat geklappt. Einfach noch einmal starten, Fertiges bleibt erhalten.' : `Fertig: ${lektionen.size - 1} Lektionen, ${NUR ? `aufgenommen mit ${NUR}` : `${stimmen.length} Stimmen`}.`);
 process.exitCode = fehler ? 1 : 0;

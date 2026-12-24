@@ -67,7 +67,8 @@ Quizfragen – immer mit Quellenangabe aus deinen Materialien. Der Schlüssel bl
 
 ## Aufbau
 
-- `public/stimmen` und `src/content/stimmen.json` – fertige Tondateien der Vorlesestimmen, erzeugt mit `npm run stimmen`
+- `public/stimmen` und `src/content/stimmen.json` – fertige Tondateien der Vorlesestimmen. Neuen Stoff nimmt
+  `.github/workflows/stimmen.yml` von selbst mit Hyunsu auf, alle Stimmen erzeugt `npm run stimmen`
   (braucht `python -m pip install edge-tts`); Stimmen festlegen in `src/lib/stimmen.ts`. In Spanisch-Lektionen
   spricht ein Spanier die spanischen Wörter, `src/lib/sprachen.ts` trennt dafür die Sätze nach Sprache
 - `src/lib` – Logik: Speicher (IndexedDB), Spaced Repetition, Mathe-Parser, Antwortprüfung, Vorlese-Engine,

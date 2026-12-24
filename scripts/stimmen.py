@@ -40,8 +40,13 @@ def gruppen(texte, hoechstens=GRUPPE):
         yield g
 
 
+def sprechbar(text):
+    return any(z.isalnum() for z in text)
+
+
 async def sprechen(texte, dienst):
-    """Liefert (Ton, [Anfang je Text oder None], [Ende je Text oder None]) für eine Gruppe."""
+    """Liefert (Ton, [Anfang je Text oder None], [Ende je Text oder None], Zweifel) für eine Gruppe. Der Zweifel
+    sagt, was nicht zum Text passt: Der Dienst hat mittendrin aufgehört oder Wörter anders zurückgemeldet."""
     ganz, bereiche = "", []
     for t in texte:
         t = t.strip()
@@ -68,15 +73,22 @@ async def sprechen(texte, dienst):
             if von <= k < bis:
                 anfang[j] = ab if anfang[j] is None else anfang[j]
                 schluss[j] = ab + dauer
-    if not worte or verfehlt > len(worte) * 0.05:
-        raise ValueError(f"{verfehlt} von {len(worte)} Wörtern nicht zugeordnet")
-    ende = worte[-1][0] + worte[-1][1] + PAUSE_MS
-    return bytes(ton[: (int(ende / RAHMEN_MS) + 1) * RAHMEN]), anfang, schluss
+    stumm = sum(a is None and sprechbar(t) for a, t in zip(anfang, texte))
+    rest = sum(z.isalnum() for z in ganz[pos:])
+    zweifel = None
+    if verfehlt > len(worte) * 0.05 or stumm or rest > 3:
+        zweifel = f"{len(worte)} Wörter, davon {verfehlt} nicht zugeordnet, {stumm} Sätze stumm, am Ende fehlen {rest} Zeichen"
+    ende = worte[-1][0] + worte[-1][1] if worte else len(ton) // RAHMEN * RAHMEN_MS
+    if len(texte) == 1:  # ein einzelner Text braucht keine Zuordnung
+        anfang, schluss = [worte[0][0] if worte else 0], [ende]
+    return bytes(ton[: (int((ende + PAUSE_MS) / RAHMEN_MS) + 1) * RAHMEN]), anfang, schluss, zweifel
 
 
 async def holen(texte, dienst):
     """Wie sprechen(), aber mit Wiederholung und Zwischenlager: Nach einem Abbruch oder bei geändertem Stoff
     werden nur die Teilstücke neu gesprochen, die es noch nicht gibt."""
+    if not any(map(sprechbar, texte)):
+        return STILLE * 2, [None] * len(texte), [None] * len(texte)
     ort = os.path.join(LAGER, hashlib.sha1(json.dumps([2, dienst, texte]).encode()).hexdigest() + ".json")
     async with SPERREN.setdefault(ort, asyncio.Lock()):  # dasselbe Spanisch brauchen mehrere Stimmen gleichzeitig
         return await holen_oder_sprechen(ort, texte, dienst)
@@ -87,15 +99,26 @@ async def holen_oder_sprechen(ort, texte, dienst):
         with open(ort, encoding="utf-8") as f:
             d = json.load(f)
         return base64.b64decode(d["ton"]), d["anfang"], d["ende"]
+    vorher = None
     for versuch in range(9):
         try:
             async with JE_STIMME[dienst], GLEICHZEITIG:
-                ton, anfang, ende = await asyncio.wait_for(sprechen(texte, dienst), 240)
+                ton, anfang, ende, zweifel = await asyncio.wait_for(sprechen(texte, dienst), 240)
+            if zweifel and zweifel != vorher:  # noch einmal; kommt wieder dasselbe heraus, liegt es am Text
+                vorher = zweifel
+                raise ValueError(zweifel)
             break
         except Exception:
             if versuch == 8:
                 raise
             await asyncio.sleep(min(60, 6 * 2**versuch))  # überlastet: später noch einmal
+    if zweifel and len(texte) > 1:  # in kleineren Gruppen gelingt die Zuordnung
+        m = len(texte) // 2
+        ton, anfang, ende = await holen(texte[:m], dienst)
+        ton2, anfang2, ende2 = await holen(texte[m:], dienst)
+        ab = len(ton) // RAHMEN * RAHMEN_MS
+        ton += ton2
+        anfang, ende = (x + [z if z is None else z + ab for z in y] for x, y in ((anfang, anfang2), (ende, ende2)))
     with open(ort + ".tmp", "w", encoding="utf-8") as f:
         json.dump({"ton": base64.b64encode(ton).decode(), "anfang": anfang, "ende": ende}, f)
     os.replace(ort + ".tmp", ort)
@@ -141,9 +164,7 @@ async def mischen(saetze, stimme, ausgleich=0):
         for g in gruppen(texte, GRUPPE_STUECKE):
             ton, anfang, ende = await holen([texte[i] for i in g], dienst)
             for i, von, bis in zip(g, anfang, ende):
-                if von is None:
-                    raise ValueError(f"nicht gesprochen: {texte[i]}")
-                stueck = ausschnitt(ton, von - VORLAUF_MS, bis + NACHLAUF_MS)
+                stueck = b"" if von is None else ausschnitt(ton, von - VORLAUF_MS, bis + NACHLAUF_MS)
                 stuecke[dienst, texte[i]] = stueck if dienst == stimme else lauter(stueck, ausgleich)
     ton, zeiten, stellen = bytearray(), [], []
     for s in saetze:

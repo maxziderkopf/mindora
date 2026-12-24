@@ -21,7 +21,7 @@ Max schickt Fotos, PDFs, Notizen oder ein Thema. Claude macht daraus ein Klausur
 | | PC | Cloud |
 |---|---|---|
 | vorher | `git pull`, Zweig muss `main` sein (sonst wird gerade an der App gebaut: Max fragen) | `npm ci` |
-| veröffentlichen | Commit auf `main`, `git push` | eigenen Zweig `claude/…` pushen, **kein Pull Request**. GitHub prüft ihn und übernimmt ihn von selbst in `main`, solange nur `inhalte/` und `public/seiten/` geändert sind |
+| veröffentlichen | Commit auf `main`, `git push` (abgelehnt? GitHub hat inzwischen Stimmen ergänzt: `git pull --rebase`, noch einmal) | eigenen Zweig `claude/…` pushen, **kein Pull Request**. GitHub prüft ihn und übernimmt ihn von selbst in `main`, solange nur `inhalte/` und `public/seiten/` geändert sind |
 
 ## Ablauf
 
@@ -59,15 +59,12 @@ Max schickt Fotos, PDFs, Notizen oder ein Thema. Claude macht daraus ein Klausur
    Danach warten, bis der neue Stand auf `main` liegt und „Mindora veröffentlichen“ grün ist
    (`https://api.github.com/repos/maxziderkopf/mindora/actions/runs?per_page=5`). Schlägt etwas fehl,
    die Ursache beheben, nicht einfach erneut pushen.
-8. **Einsprechen – nur am PC, für Deutsch und Spanisch** (die spanischen Wörter spricht ein Spanier). Erst nach dem
-   Veröffentlichen, denn es dauert. Am besten im Hintergrund:
-
-       npm run stimmen
-       git add public/stimmen src/content/stimmen.json
-       git commit -m "Stimmen: <Klausurthema>"
-
-   Bricht es ab, einfach noch einmal starten, Fertiges bleibt. Bis dahin und bei Stoff aus der Cloud liest die
-   Gerätestimme vor.
+8. **Einsprechen läuft von selbst.** Danach nimmt GitHub („Stimmen aufnehmen“) neue und geänderte Lektionen mit
+   Hyunsu auf und veröffentlicht noch einmal, meist nach wenigen Minuten. Nichts selbst aufnehmen. Höchstens
+   10 Minuten darauf warten, dann muss Max nur einmal aktualisieren. Dauert es länger, trotzdem Bescheid sagen:
+   Bis dahin liest die Gerätestimme. Das gilt für Deutsch und Spanisch (die spanischen Wörter spricht ein
+   Spanier), andere Sprachen liest immer die Gerätestimme. Die übrigen Stimmen nur, wenn Max sie will, am PC:
+   `npm run stimmen`, dann `public/stimmen` und `src/content/stimmen.json` committen.
 9. **Max kurz sagen:** was drin ist (Kapitel, Anzahl Fragen/Karten/Aufgaben/Originalseiten), und dass er
    Mindora mit Internet öffnen und bei „Neue Version verfügbar“ aktualisieren soll.
 

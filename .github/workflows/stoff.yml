@@ -56,5 +56,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git push origin HEAD:main
+          versuch=0
+          until git push origin HEAD:main; do  # „Stimmen aufnehmen“ schreibt auch auf main und kam dazwischen
+            versuch=$((versuch + 1))
+            [ $versuch -lt 5 ]
+            git pull --no-rebase --no-edit origin main
+          done
           gh workflow run deploy.yml --ref main

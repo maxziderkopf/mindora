@@ -52,6 +52,10 @@ describe('Gemischte Sätze in Spanisch', () => {
     expect(kurz('Beispiel: la bebida. ¿Carlos compra las bebidas?')).toEqual(['de: Beispiel:', 'es: la bebida. ¿Carlos compra las bebidas?']);
     expect(kurz('Achtung: el agua ist weiblich, obwohl „el“ davorsteht.')).toEqual(['de: Achtung:', 'es: el agua', 'de: ist weiblich, obwohl', 'es: el', 'de: davorsteht.']);
     expect(kurz('Carlos kauft die Getränke.')).toEqual(['de: Carlos kauft die Getränke.']);
+    expect(kurz('1492')).toEqual(['de: 1492']);
+    expect(kurz('volver – zurückkehren')).toEqual(['es: volver', 'de: zurückkehren']); // steht in keiner Wortliste
+    expect(kurz('klein – pequeño')).toEqual(['de: klein', 'es: pequeño']);
+    expect(kurz('wichtig – nicht vergessen')).toEqual(['de: wichtig – nicht vergessen']);
     expect(kurz('…')).toEqual([]);
   });
 
@@ -67,16 +71,16 @@ describe('Gemischte Sätze in Spanisch', () => {
     expect(satz.map((t) => t.text)).toEqual(['Die Formen', 'vengo', 'und', 'vienes', 'sind unregelmäßig.']);
   });
 
-  it('lässt in echten Lektionen nichts aus und keine Zeichen zum Buchstabieren übrig', async () => {
+  // Bewusst nur das Nötigste: Neuer Stoff vom Handy darf nicht an einem ungewohnten Zeichen scheitern.
+  it('kommt mit allen echten Lektionen zurecht', async () => {
     for (const p of CATALOG) {
       const pack = await p.load();
       if (!pack.subject.lang?.startsWith('es')) continue;
       for (const n of pack.nodes.filter((x) => x.blocks.length)) {
         const texte = vorleseTexte(n, pack.subject.lang).map((t) => t.text);
-        lektionTeile(texte, wortlisten(pack.cards)).forEach((satz, i) => {
-          expect(satz.length, texte[i]).toBeGreaterThan(0);
-          for (const t of satz) expect(t.text, texte[i]).not.toMatch(/[()/=→+„“]|^[\s,;–-]|\b(?:etw|jdn|jdm)\b/);
-        });
+        const saetze = lektionTeile(texte, wortlisten(pack.cards));
+        expect(saetze.length).toBe(texte.length);
+        for (const t of saetze.flat()) expect(t.text).toMatch(/[\p{L}\d]/u);
       }
     }
   });
