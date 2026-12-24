@@ -26,13 +26,13 @@ jobs:
           git fetch origin main
           git -c core.quotepath=false diff --name-only origin/main...HEAD > "$RUNNER_TEMP/dateien"
           cat "$RUNNER_TEMP/dateien"
-          if grep -E '(^|/)_seiten/|seiten-schluessel' "$RUNNER_TEMP/dateien"; then
-            echo "::error::Unverschlüsselte Seiten oder der Seiten-Code dürfen nicht ins Repo."
+          if grep -E '(^|/)_seiten/' "$RUNNER_TEMP/dateien"; then
+            echo "::error::Die Originale aus _seiten/ dürfen nicht ins Repo (nur das Ergebnis von npm run seiten)."
             exit 1
           fi
           if [ ! -s "$RUNNER_TEMP/dateien" ]; then
             echo "::notice::Keine Änderungen."
-          elif grep -vE '^(inhalte/|public/seiten/[^/]+\.bin$)' "$RUNNER_TEMP/dateien"; then
+          elif grep -vE '^(inhalte/|public/seiten/[^/]+\.(webp|pdf)$)' "$RUNNER_TEMP/dateien"; then
             echo "::notice::Der Zweig ändert mehr als Lernstoff und wird nicht automatisch übernommen."
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"

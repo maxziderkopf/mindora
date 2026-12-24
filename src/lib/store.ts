@@ -30,7 +30,6 @@ export const DEFAULT_SETTINGS: Settings = {
   ttsWakeLock: false,
   aiKey: '',
   aiModel: 'claude-opus-5-6',
-  pageKey: '',
   syncUrl: '',
   syncToken: '',
   examPassPercent: 70,

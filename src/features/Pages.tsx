@@ -1,9 +1,9 @@
 // Originalseiten lesen: eine Seite nach der anderen, mit Vergrößern. Fotos und PDFs.
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, KeyRound, ZoomIn, ZoomOut } from 'lucide-react';
-import { state, updateSettings, useStore } from '../lib/store';
+import { ArrowLeft, ArrowRight, ZoomIn, ZoomOut } from 'lucide-react';
+import { state, useStore } from '../lib/store';
 import { back, navigate, useRoute } from '../lib/router';
-import { PAGE_ERROR, downloadPages, loadPage, normCode, pagesFor, type PageError } from '../lib/pages';
+import { PAGE_ERROR, loadPage, pagesFor, type PageError } from '../lib/pages';
 import { Empty, TopBar } from '../components/ui';
 import type { Material } from '../lib/types';
 
@@ -14,32 +14,11 @@ async function openPdf(blob: Blob) {
   return pdfjs.getDocument({ data: await blob.arrayBuffer() }).promise;
 }
 
-/** Eingabe des Seiten-Codes (steht auf dem PC in seiten-schluessel.txt). */
-export function PageKeyForm({ onSaved }: { onSaved?: () => void }) {
-  const [code, setCode] = useState('');
-  return (
-    <form
-      className="stack"
-      onSubmit={(e) => {
-        e.preventDefault();
-        updateSettings({ pageKey: normCode(code) });
-        onSaved?.();
-        void downloadPages();
-      }}
-    >
-      <input className="input" autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-label="Seiten-Code" value={code} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" onChange={(e) => setCode(e.target.value)} />
-      <button className="btn primary block" disabled={normCode(code).length < 8}>Freischalten</button>
-    </form>
-  );
-}
-
 function PageImage({ m, sub, zoom, onCount }: { m: Material; sub: number; zoom: number; onCount: (n: number) => void }) {
-  const app = useStore();
   const [url, setUrl] = useState<string | null>(null);
   const [pdf, setPdf] = useState<any>(null);
   const [error, setError] = useState<PageError | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const code = app.profile.settings.pageKey;
 
   useEffect(() => {
     let alive = true;
@@ -69,7 +48,7 @@ function PageImage({ m, sub, zoom, onCount }: { m: Material; sub: number; zoom: 
       if (u) URL.revokeObjectURL(u);
       doc?.destroy();
     };
-  }, [m.id, code]);
+  }, [m.id]);
 
   useEffect(() => {
     if (!pdf || !canvas.current) return;
@@ -92,13 +71,7 @@ function PageImage({ m, sub, zoom, onCount }: { m: Material; sub: number; zoom: 
   if (error)
     return (
       <div className="page narrow">
-        <Empty icon="book" title={error === 'code-fehlt' || error === 'code-falsch' ? 'Seiten freischalten' : 'Seite nicht da'} text={PAGE_ERROR[error]} />
-        {(error === 'code-fehlt' || error === 'code-falsch') && (
-          <div className="card stack">
-            <div className="row small"><KeyRound size={18} color="var(--accent)" /><span className="grow">Der Code steht auf deinem PC im Mindora-Ordner in der Datei <b>seiten-schluessel.txt</b>. Du gibst ihn nur einmal ein.</span></div>
-            <PageKeyForm />
-          </div>
-        )}
+        <Empty icon="book" title="Seite nicht da" text={PAGE_ERROR[error]} />
       </div>
     );
   if (!url && !pdf) return <div className="empty"><span className="typing"><i /><i /><i /></span></div>;

@@ -9,7 +9,6 @@ import { STIMMEN } from '../lib/stimmen';
 import { requestPersistence, storageEstimate } from '../lib/db';
 import { Segmented, Switch, TopBar, confirmDialog, relTime, useOnline } from '../components/ui';
 import { VoiceSheet } from './Player';
-import { PageKeyForm } from './Pages';
 import { PAGE_ERROR, downloadPages, pageCounts, usePageStatus } from '../lib/pages';
 import { navigate, useRoute } from '../lib/router';
 
@@ -57,7 +56,7 @@ export function SettingsPage() {
   const counts = pageCounts();
   const kurz: Record<(typeof BEREICHE)[number]['id'], string> = {
     ai: s.aiKey ? `Eingerichtet, ${AI_MODELS.find((m) => m.id === s.aiModel)?.label.replace(/ \(.*/, '') ?? s.aiModel}` : 'Noch nicht eingerichtet',
-    seiten: counts.total ? (s.pageKey ? `${counts.loaded} von ${counts.total} auf dem Gerät` : 'Code eingeben') : 'Noch keine vorhanden',
+    seiten: counts.total ? `${counts.loaded} von ${counts.total} auf dem Gerät` : 'Noch keine vorhanden',
     lernen: s.name || 'Karten pro Tag, Töne, Animationen',
     vorlesen: `${stimmName}, ${s.ttsRate.toLocaleString('de-DE')}× Tempo`,
     daten: 'Lernstand sichern oder löschen',
@@ -96,22 +95,12 @@ export function SettingsPage() {
         {s0 === 'seiten' && (
           <section className="card stack">
             <p className="small muted">
-              Das sind die Seiten, die du Claude zum Lernen geschickt hast. Weil die App öffentlich im Netz liegt, sind sie verschlüsselt. Mit deinem Code werden sie lesbar und bleiben dann auch offline auf diesem Gerät.
+              Das sind die Seiten, die du Claude zum Lernen geschickt hast. Sie werden von selbst geladen und bleiben dann auch offline auf diesem Gerät.
             </p>
             {counts.total > 0 && <div className="bold">{counts.loaded} von {counts.total} Seiten auf dem Gerät{seiten.busy ? ' – lädt …' : ''}</div>}
             {!counts.total && <div className="bold">Noch keine Originalseiten vorhanden</div>}
             {seiten.error && <div className="callout achtung small"><div>{PAGE_ERROR[seiten.error]}</div></div>}
-            {s.pageKey && seiten.error !== 'code-falsch' ? (
-              <div className="row wrap">
-                {counts.loaded < counts.total && <button className="btn primary" disabled={seiten.busy} onClick={() => downloadPages()}><Download size={16} /> Jetzt laden</button>}
-                <button className="btn" onClick={() => updateSettings({ pageKey: '' })}>Anderen Code eingeben</button>
-              </div>
-            ) : (
-              <>
-                <span className="small">Der Code steht auf deinem PC im Mindora-Ordner in der Datei <b>seiten-schluessel.txt</b>.</span>
-                <PageKeyForm />
-              </>
-            )}
+            {counts.loaded < counts.total && <button className="btn primary" disabled={seiten.busy} onClick={() => downloadPages()}><Download size={16} /> Jetzt laden</button>}
           </section>
         )}
         {s0 === 'lernen' && (

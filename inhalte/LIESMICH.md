@@ -47,16 +47,15 @@ Max will die Seiten, aus denen der Stoff kommt, in der App selbst lesen können.
 1. Jede Seite als eigene Datei in `_seiten/` des Klausurthemas legen. Name: `Nummer Titel`, z. B.
    `03 Arbeitsblatt Reime.jpg`. Aus der Nummer entsteht die Reihenfolge, der Rest ist der Titel.
 2. `npm run seiten` ausführen. Das verkleinert Fotos, entfernt Aufnahmeort und andere Zusatzdaten,
-   verschlüsselt alles nach `public/seiten/` und schreibt `seiten.json`. Einen Code braucht man dafür
-   nicht. Seiten, die schon in `seiten.json` stehen, bleiben; neue bekommen die nächste freie Nummer.
+   legt alles nach `public/seiten/` und schreibt `seiten.json`. Seiten, die schon in `seiten.json` stehen, bleiben; neue bekommen die nächste freie Nummer.
 3. Im Kopf jedes Kapitels angeben, welche Seiten dazugehören: `seiten: 1-3, 5` (gezählt wird die
    Position in `_seiten/`, ab 1). Ohne Angabe zeigt das Kapitel alle Seiten des Klausurthemas.
 
-Repo und App sind öffentlich. Deshalb:
-- `_seiten/` und `seiten-schluessel.txt` stehen in `.gitignore` und werden **nie** hochgeladen.
-- Die **Titel** sind öffentlich lesbar: keine Namen, Noten oder andere persönliche Angaben hineinschreiben.
-- Den Code aus `seiten-schluessel.txt` gibt Max einmal in der App ein (Einstellungen → Originalseiten).
-  Den Code nie in einen Chat, einen Commit oder eine andere Datei schreiben.
+Repo und App sind öffentlich, und die Seiten sind **ohne Code für alle lesbar**. Deshalb:
+- Vor dem Hineinlegen jede Seite ansehen: Namen, Noten, Adressen, Unterschriften und Gesichter vorher
+  abschneiden oder schwärzen. Das gilt auch für die **Titel**.
+- PDFs werden unverändert übernommen, samt Zusatzdaten wie dem Verfasser. Im Zweifel als Bild hineinlegen.
+- `_seiten/` steht in `.gitignore` und wird **nie** hochgeladen (dort liegen die Originale samt Aufnahmeort).
 
 ## Ein Kapitel (`.md`)
 

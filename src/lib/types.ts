@@ -132,7 +132,7 @@ export interface Material extends Base {
   size?: number;
   hasBlob?: boolean; // Originaldatei liegt im Blob-Speicher
   sourceNote?: string; // z. B. "Schulbuch S. 42"
-  /** Verschlüsselte Originalseite, die Claude mitgeliefert hat (Pfad relativ zur App). */
+  /** Originalseite, die Claude mitgeliefert hat (Pfad relativ zur App). */
   remote?: string;
   order?: number;
 }
@@ -209,8 +209,6 @@ export interface Settings {
   ttsWakeLock: boolean;
   aiKey: string;
   aiModel: string;
-  /** Code zum Entschlüsseln der Originalseiten – bleibt auf dem Gerät. */
-  pageKey: string;
   syncUrl: string;
   syncToken: string;
   examPassPercent: number;
@@ -286,6 +284,6 @@ export interface ContentPack {
   questions: Omit<Question, 'createdAt' | 'updatedAt'>[];
   cards: Omit<Card, 'createdAt' | 'updatedAt' | 'srs'>[];
   exercises: Omit<Exercise, 'createdAt' | 'updatedAt'>[];
-  /** Originalseiten (Fotos, PDFs), verschlüsselt neben der App abgelegt */
+  /** Originalseiten (Fotos, PDFs), neben der App abgelegt */
   pages?: Omit<Material, 'createdAt' | 'updatedAt'>[];
 }

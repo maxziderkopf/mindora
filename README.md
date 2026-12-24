@@ -42,11 +42,10 @@ installiert, geänderte aktualisiert (Lernstand bleibt), gelöschte samt Lernsta
 
 ### Originalseiten
 
-`npm run seiten` verschlüsselt die Dateien aus den `_seiten/`-Ordnern nach `public/seiten/` (AES-256-GCM,
-der Schlüssel jeder Seite mit RSA-OAEP). Zum Verschlüsseln reicht der öffentliche Schlüssel in
-`public/seiten/schluessel.json`, es geht also auch in der Cloud.
-Die Originale und der Code (`seiten-schluessel.txt`) bleiben auf dem PC und stehen in `.gitignore`. In der App
-wird der Code einmal unter Einstellungen → Originalseiten eingegeben; danach liegen die Seiten offline auf dem Gerät.
+`npm run seiten` legt die Dateien aus den `_seiten/`-Ordnern verkleinert und ohne Aufnahmeort nach
+`public/seiten/`. Sie sind **ohne Code und für alle im Netz lesbar** (Max' Entscheidung). Die Originale in
+`_seiten/` bleiben auf dem Rechner und stehen in `.gitignore`. Die App lädt die Seiten von selbst und
+speichert sie offline auf dem Gerät.
 
 Die früheren Beispiel- und Import-Inhalte (Mathe, Informatik, Physik, Englisch, C++, OOP, Vokabeln, 3D-Druck)
 wurden am 2026-12-05 entfernt; sie liegen noch in der Git-Geschichte (Commit `12b239f`).

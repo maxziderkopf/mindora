@@ -162,7 +162,7 @@ export function baueThema(ordner) {
     const datei = path.join(dir, 'seiten.json');
     if (!fs.existsSync(datei)) return geerbt;
     const liste = JSON.parse(fs.readFileSync(datei, 'utf8')).map((s, i) => ({
-      id: `${packId}-s-${s.datei.replace(/\.bin$/, '')}`, subjectId: subject.id, nodeId, title: s.titel, kind: s.art, mime: s.mime, text: '', order: i + 1, remote: `seiten/${s.datei}`,
+      id: `${packId}-s-${s.datei.replace(/\.[^.]+$/, '')}`, subjectId: subject.id, nodeId, title: s.titel, kind: s.art, mime: s.mime, text: '', order: i + 1, remote: `seiten/${s.datei}`,
     }));
     (pack.pages ??= []).push(...liste);
     return liste;

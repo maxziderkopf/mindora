@@ -53,7 +53,7 @@ Max schickt Fotos, PDFs, Notizen oder ein Thema. Claude macht daraus ein Klausur
 7. **Veröffentlichen**, nur den Stoff und erst, wenn alles fertig ist:
 
        git add inhalte public/seiten
-       git status --short              (kein _seiten/ und kein seiten-schluessel.txt darf dabei sein)
+       git status --short              (kein _seiten/ darf dabei sein)
        git commit -m "Inhalte: <Klausurthema> – <was dazukam>"
 
    Danach warten, bis der neue Stand auf `main` liegt und „Mindora veröffentlichen“ grün ist
@@ -80,12 +80,11 @@ Max will die geschickten Seiten in der App selbst lesen können.
 - Steht dort schon eine `seiten.json`, mit der nächsten freien Nummer weiterzählen. Die vorhandenen
   Seiten bleiben erhalten, auch wenn ihre Originale auf diesem Rechner fehlen.
 - HEIC vorher in JPG umwandeln (`ffmpeg`, sonst `npm install --no-save heic-convert`) und das Ergebnis ansehen.
-- `npm run seiten` verschlüsselt sie. Dafür ist kein Code nötig. **Unverschlüsselte Seiten nie committen**:
-  Das Repo ist öffentlich.
+- `npm run seiten` legt sie nach `public/seiten/`. Dort sind sie **für alle im Netz lesbar**, ohne Code (Max'
+  Entscheidung). Vorher jede Seite ansehen: Namen, Noten, Adressen, Unterschriften und Gesichter abschneiden
+  oder schwärzen, im Zweifel Max fragen. `_seiten/` selbst nie committen.
 - Sind die Bilder nur im Chat sichtbar und nirgends als Datei zu finden: den Stoff trotzdem fertig machen
   und Max klar sagen, dass die Originalseiten fehlen und er sie am PC nachreichen kann.
-- Den Seiten-Code findet Max auf seinem PC in `seiten-schluessel.txt`. Er gibt ihn einmal in der App ein
-  (Einstellungen → Originalseiten). Den Code nie ausgeben oder verlangen.
 
 ## Ändern und löschen
 
