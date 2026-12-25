@@ -1,1 +1,1 @@
-{ "name": "Kopf und Lernen", "icon": "brain", "farbe": "#818cf8", "beschreibung": "Lernen, Gedächtnis, klares Denken und gutes Argumentieren", "sprache": "de-DE" }
+{ "name": "Kopf und Lernen", "icon": "brain", "farbe": "#818cf8", "beschreibung": "Lernen, Gedächtnis, klares Denken und gutes Argumentieren", "sprache": "de-DE", "schule": false }

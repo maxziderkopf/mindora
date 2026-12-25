@@ -1,10 +1,10 @@
 // Startseite: ein großer Knopf zum Weiterlernen, darunter höchstens drei Dinge für heute.
 import { AlertTriangle, Brain, ChevronRight, Play, Settings, Timer } from 'lucide-react';
-import { useStore } from '../lib/store';
+import { updateSettings, useStore } from '../lib/store';
 import { navigate } from '../lib/router';
 import { todayStats } from '../lib/activity';
-import { allStats, nextStep } from '../lib/progress';
-import { IconTile, MasteryBar, MenuButton } from '../components/ui';
+import { allStats, nextStep, schoolStats } from '../lib/progress';
+import { IconTile, MasteryBar, MenuButton, Switch } from '../components/ui';
 
 function greeting() {
   const h = new Date().getHours();
@@ -17,6 +17,13 @@ export function Dashboard() {
   const today = todayStats();
   const step = nextStep();
   const name = app.profile.settings.name;
+  // „Nur Schulfächer“ gibt es nur, wenn beides da ist: Stoff für die Schule und anderer
+  const schule = schoolStats();
+  const schulstoff = schule.questions + schule.cards;
+  const schalter = schulstoff > 0 && schulstoff < all.questions + all.cards;
+  const nurSchule = schalter && app.profile.settings.nurSchule;
+  const kurz = nurSchule ? schule : all;
+  const scope = nurSchule ? 'schule' : 'all';
   return (
     <div className="page narrow stack-lg">
       <div className="row">
@@ -49,26 +56,29 @@ export function Dashboard() {
 
       {all.questions + all.cards > 0 && (
         <div>
-          <div className="section-head"><h2>Kurz üben</h2></div>
+          <div className="section-head">
+            <h2>Kurz üben</h2>
+            {schalter && <Switch checked={nurSchule} onChange={(v) => updateSettings({ nurSchule: v })} label={<span className="small muted">Nur Schulfächer</span>} />}
+          </div>
           <div className="rows">
-            {all.questions > 0 && (
-              <button className="rowitem" onClick={() => navigate('/quiz/all?mode=mixed')}>
+            {kurz.questions > 0 && (
+              <button className="rowitem" onClick={() => navigate(`/quiz/${scope}?mode=mixed`)}>
                 <Timer size={20} color="var(--accent)" />
                 <div className="grow"><div className="t">10 Fragen gemischt</div><div className="d">Neues und Schwieriges zuerst</div></div>
                 <ChevronRight size={18} />
               </button>
             )}
-            {all.cards > 0 && (
-              <button className="rowitem" onClick={() => navigate('/cards/all')}>
+            {kurz.cards > 0 && (
+              <button className="rowitem" onClick={() => navigate(`/cards/${scope}`)}>
                 <Brain size={20} color="var(--accent)" />
-                <div className="grow"><div className="t">Karteikarten</div><div className="d">{all.dueCards ? `${all.dueCards} zum Wiederholen` : `${all.newCards} neue`}</div></div>
+                <div className="grow"><div className="t">Karteikarten</div><div className="d">{kurz.dueCards ? `${kurz.dueCards} zum Wiederholen` : `${kurz.newCards} neue`}</div></div>
                 <ChevronRight size={18} />
               </button>
             )}
-            {all.wrong > 0 && (
-              <button className="rowitem" onClick={() => navigate('/quiz/all?mode=mistakes')}>
+            {kurz.wrong > 0 && (
+              <button className="rowitem" onClick={() => navigate(`/quiz/${scope}?mode=mistakes`)}>
                 <AlertTriangle size={20} color="var(--error)" />
-                <div className="grow"><div className="t">Fehler noch einmal üben</div><div className="d">{all.wrong} {all.wrong === 1 ? 'Frage' : 'Fragen'} zuletzt falsch</div></div>
+                <div className="grow"><div className="t">Fehler noch einmal üben</div><div className="d">{kurz.wrong} {kurz.wrong === 1 ? 'Frage' : 'Fragen'} zuletzt falsch</div></div>
                 <ChevronRight size={18} />
               </button>
             )}

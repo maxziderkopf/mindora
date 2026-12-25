@@ -153,6 +153,7 @@ export function baueThema(ordner) {
     color: meta.farbe ?? FARBEN[Math.floor(seed() * FARBEN.length)],
     ...(meta.beschreibung ? { description: meta.beschreibung } : {}),
     lang: meta.sprache ?? 'de-DE',
+    ...(meta.schule === false ? { schule: false } : {}),
   };
   const pack = { id: packId, version: 0, subject, nodes: [], questions: [], cards: [], exercises: [] };
   const id = idVergabe();

@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   name: '',
   dailyGoal: 50,
   newCardsPerDay: 15,
+  nurSchule: true,
   sound: true,
   reduceMotion: false,
   ttsRate: 1,
@@ -222,9 +223,10 @@ export const activeNodeIds = (): ID[] => {
   return Object.keys(state.nodes).filter((id) => !weg.has(id));
 };
 
-/** Auflösung eines "Scopes" (Fach-ID, Knoten-ID oder "all") zu Knoten-IDs. */
+/** Auflösung eines "Scopes" (Fach-ID, Knoten-ID, "schule" oder "all") zu Knoten-IDs. */
 export function scopeNodeIds(scope: string): ID[] {
   if (scope === 'all' || !scope) return activeNodeIds();
+  if (scope === 'schule') return activeNodeIds().filter((id) => state.subjects[state.nodes[id].subjectId]?.schule !== false);
   const ids = scope.split(',');
   const weg = archivedIds();
   const out = new Set<ID>();
@@ -237,6 +239,7 @@ export function scopeNodeIds(scope: string): ID[] {
 
 export function scopeLabel(scope: string): string {
   if (scope === 'all' || !scope) return 'Alle Themen';
+  if (scope === 'schule') return 'Schulfächer';
   const ids = scope.split(',');
   if (ids.length > 1) return `${ids.length} Kapitel`;
   return state.subjects[ids[0]]?.name ?? state.nodes[ids[0]]?.title ?? 'Auswahl';
@@ -357,7 +360,7 @@ export function installPack(pack: ContentPack) {
   const t = Date.now();
   const order = Object.keys(state.subjects).length;
   const existing = state.subjects[pack.subject.id];
-  upsert('subjects', { ...pack.subject, packId: pack.id, order: existing?.order ?? order, createdAt: t });
+  upsert('subjects', { schule: true, ...pack.subject, packId: pack.id, order: existing?.order ?? order, createdAt: t });
   upsert('nodes', pack.nodes.map((n) => ({ ...n, pageIds: n.pageIds, packId: pack.id })));
   upsert('materials', (pack.pages ?? []).map((p) => ({ ...p, packId: pack.id })));
   upsert('questions', pack.questions.map((q) => ({ ...q, packId: pack.id })));

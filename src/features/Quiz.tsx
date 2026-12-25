@@ -5,7 +5,7 @@ import { scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from
 import { navigate, useRoute } from '../lib/router';
 import { gradeQuestion, correctAnswerText } from '../lib/answerCheck';
 import { record, startStudyTimer } from '../lib/activity';
-import { nodeStats, allStats, subjectStats } from '../lib/progress';
+import { nodeStats, allStats, schoolStats, subjectStats } from '../lib/progress';
 import { sound, vibrate } from '../lib/sound';
 import { tts } from '../lib/tts';
 import { toSpeech } from '../lib/text';
@@ -318,7 +318,7 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
 function ScopeMastery({ scope }: { scope: string }) {
   const ids = scope === 'all' ? null : scope.split(',');
   const one = ids && ids.length === 1 ? ids[0] : null;
-  const st = !ids ? allStats() : one && state.nodes[one] ? nodeStats(one) : one && state.subjects[one] ? subjectStats(one) : null;
+  const st = !ids ? allStats() : one === 'schule' ? schoolStats() : one && state.nodes[one] ? nodeStats(one) : one && state.subjects[one] ? subjectStats(one) : null;
   const s = st ?? allStats();
   if (!s.questions) return null;
   return (

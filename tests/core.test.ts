@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compile, equivalent, equationHolds, findRoots, integrate } from '../src/lib/mathExpr';
 import { checkExercise, checkNumber, checkSteps, checkText, checkVokabel, gradeQuestion } from '../src/lib/answerCheck';
-import { newSrs, schedule } from '../src/lib/srs';
+import { abwechselnd, newSrs, schedule } from '../src/lib/srs';
 import { blocksToMarkup, parseMarkup } from '../src/lib/markup';
 import { mathToSpeech, splitSentences, toSpeech } from '../src/lib/text';
 import { blockSegments } from '../src/lib/segments';
@@ -140,6 +140,12 @@ describe('Spaced Repetition', () => {
     expect(lapse.interval).toBe(0);
     expect(lapse.lapses).toBe(1);
     expect(lapse.due - now).toBe(60_000);
+  });
+  it('neue Karten kommen abwechselnd aus den Fächern', () => {
+    const fach = (x: string) => x[0];
+    expect(abwechselnd(['d1', 'd2', 'd3', 's1', 's2', 'w1'], fach)).toEqual(['d1', 's1', 'w1', 'd2', 's2', 'd3']);
+    expect(abwechselnd(['d1', 'd2'], fach)).toEqual(['d1', 'd2']);
+    expect(abwechselnd([], fach)).toEqual([]);
   });
 });
 

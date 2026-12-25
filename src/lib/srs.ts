@@ -15,6 +15,19 @@ export function isNew(s: SrsState) {
   return s.reps === 0 && s.lapses === 0 && !s.last;
 }
 
+/** Nimmt reihum aus jeder Gruppe einen Eintrag (A1 B1 A2 B2 …), innerhalb der Gruppen bleibt die Reihenfolge. */
+export function abwechselnd<T>(liste: T[], gruppe: (x: T) => string): T[] {
+  const gruppen = new Map<string, T[]>();
+  for (const x of liste) {
+    const g = gruppe(x);
+    if (!gruppen.has(g)) gruppen.set(g, []);
+    gruppen.get(g)!.push(x);
+  }
+  const out: T[] = [];
+  for (let i = 0; out.length < liste.length; i++) for (const g of gruppen.values()) if (i < g.length) out.push(g[i]);
+  return out;
+}
+
 /** Fälligkeit auf 4 Uhr morgens des Zieltags legen, damit Karten "über Nacht" fällig werden. */
 function dueInDays(days: number, now: number) {
   const d = new Date(now + days * DAY);

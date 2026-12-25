@@ -1,1 +1,1 @@
-{ "name": "Technik und Projekte", "icon": "cpu", "farbe": "#93a8ff", "beschreibung": "Robotik, Elektronik, 3D-Druck, KI und Videos", "sprache": "de-DE" }
+{ "name": "Technik und Projekte", "icon": "cpu", "farbe": "#93a8ff", "beschreibung": "Robotik, Elektronik, 3D-Druck, KI und Videos", "sprache": "de-DE", "schule": false }

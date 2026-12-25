@@ -124,6 +124,16 @@ describe('Umwandler inhalte/ → Themen', () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
+  it('merkt sich, welches Fach nicht zur Schule gehört', () => {
+    expect(p.subject).not.toHaveProperty('schule');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mindora-'));
+    const dir = path.join(tmp, 'Hobby');
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, 'thema.json'), '{ "schule": false }');
+    expect(baueThema(dir).subject.schule).toBe(false);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
   it('meldet kaputte Blöcke mit Datei und Grund', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mindora-'));
     const dir = path.join(tmp, 'Kaputt');

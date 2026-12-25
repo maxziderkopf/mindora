@@ -18,6 +18,8 @@ export interface Subject extends Base {
   order: number;
   description?: string;
   lang?: string; // Sprache der Inhalte, z. B. "en-GB" für Englisch (für Vorlesen)
+  /** false = gehört nicht zur Schule (z. B. Weltwissen); ohne Angabe ist es ein Schulfach. */
+  schule?: boolean;
   packId?: string;
 }
 
@@ -197,6 +199,7 @@ export interface Settings {
   name: string;
   dailyGoal: number; // XP
   newCardsPerDay: number;
+  nurSchule: boolean; // „Kurz üben“ auf der Startseite mischt nur Schulfächer
   sound: boolean;
   reduceMotion: boolean;
   ttsRate: number;

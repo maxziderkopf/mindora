@@ -92,6 +92,7 @@ function cached(key: string, ids: () => ID[]) {
 export const nodeStats = (nodeId: ID) => cached('n:' + nodeId, () => descendantIds(nodeId));
 export const ownNodeStats = (nodeId: ID) => cached('o:' + nodeId, () => [nodeId]);
 export const subjectStats = (subjectId: ID) => cached('s:' + subjectId, () => scopeNodeIds(subjectId));
+export const schoolStats = () => cached('schule', () => scopeNodeIds('schule'));
 export const allStats = () => cached('all', activeNodeIds);
 
 export interface Weakness {

@@ -1,4 +1,4 @@
-// Version 2: Originalseiten, Zuordnung zu Kapiteln und das Archiv.
+// Version 2: Originalseiten, Zuordnung zu Kapiteln, das Archiv und der Schalter „Nur Schulfächer“.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { baueThema } from '../scripts/inhalte.mjs';
 import { baueSeiten } from '../scripts/seiten.mjs';
 import { pagesFor } from '../src/lib/pages';
-import { allStats, nextStep } from '../src/lib/progress';
-import { installPack, scopeNodeIds, state, upsert } from '../src/lib/store';
+import { allStats, nextStep, schoolStats } from '../src/lib/progress';
+import { installPack, scopeLabel, scopeNodeIds, state, upsert } from '../src/lib/store';
 import type { ContentPack } from '../src/lib/types';
 
 describe('Originalseiten', () => {
@@ -99,5 +99,40 @@ describe('Archiv', () => {
     expect(nextStep()?.route).not.toBe('/learn/alt-k');
     upsert('nodes', { ...state.nodes.alt, archived: false });
     expect(allStats().questions).toBe(vorher);
+  });
+});
+
+describe('Nur Schulfächer', () => {
+  const paket = (id: string, schule?: false) =>
+    ({
+      id: `t-${id}`, version: 1, subject: { id, name: id, icon: 'book', color: '#4d8dff', ...(schule === false ? { schule } : {}) },
+      nodes: [{ id: `${id}-k`, subjectId: id, parentId: null, title: 'Kapitel', order: 1, blocks: [] }],
+      questions: [{ id: `${id}-q`, nodeId: `${id}-k`, type: 'truefalse', prompt: 'Frage?', correct: [1], explanation: '', difficulty: 1 }],
+      cards: [{ id: `${id}-c`, nodeId: `${id}-k`, front: 'a', back: 'b' }], exercises: [],
+    }) as ContentPack;
+
+  it('lässt Fächer weg, die nicht zur Schule gehören; „all“ bleibt alles', () => {
+    const vorher = { schule: schoolStats().questions, all: allStats().questions };
+    installPack(paket('chemie'));
+    installPack(paket('weltall', false));
+    expect(scopeNodeIds('schule')).toContain('chemie-k');
+    expect(scopeNodeIds('schule')).not.toContain('weltall-k');
+    expect(scopeNodeIds('all')).toContain('weltall-k');
+    expect(scopeLabel('schule')).toBe('Schulfächer');
+    expect(schoolStats()).toMatchObject({ questions: vorher.schule + 1 });
+    expect(allStats().questions).toBe(vorher.all + 2);
+    // selbst angelegte Fächer haben keine Angabe und zählen als Schulfach
+    upsert('subjects', { id: 'eigenes', name: 'Eigenes', icon: 'book', color: '#4d8dff', order: 9 });
+    upsert('nodes', { id: 'eigenes-k', subjectId: 'eigenes', parentId: null, title: 'x', order: 1, blocks: [] });
+    expect(scopeNodeIds('schule')).toContain('eigenes-k');
+  });
+
+  it('übernimmt eine geänderte Zuordnung beim Aktualisieren, das Archiv zählt auch hier nicht mit', () => {
+    installPack(paket('weltall'));
+    expect(scopeNodeIds('schule')).toContain('weltall-k');
+    installPack(paket('weltall', false));
+    expect(scopeNodeIds('schule')).not.toContain('weltall-k');
+    upsert('nodes', { ...state.nodes['chemie-k'], archived: true });
+    expect(scopeNodeIds('schule')).not.toContain('chemie-k');
   });
 });

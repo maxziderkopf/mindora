@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Brain, RotateCcw, Volume2, X, Pencil } from 'lucide-react';
 import { scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
 import { navigate } from '../lib/router';
-import { RATING_LABELS, isDue, isNew, previewLabel, schedule, type Rating } from '../lib/srs';
+import { RATING_LABELS, abwechselnd, isDue, isNew, previewLabel, schedule, type Rating } from '../lib/srs';
 import { dayKey, record, startStudyTimer } from '../lib/activity';
 import { sound } from '../lib/sound';
 import { tts } from '../lib/tts';
@@ -22,7 +22,8 @@ function buildSession(scope: string, extraNew = 0): Card[] {
   const today = dayKey();
   const newToday = Object.values(state.events).filter((e) => e.type === 'card' && e.meta?.wasNew && dayKey(e.ts) === today).length;
   const limit = Math.max(0, state.profile.settings.newCardsPerDay - newToday) + extraNew;
-  const fresh = cards.filter((c) => isNew(c.srs)).slice(0, limit);
+  // reihum aus allen Fächern, sonst käme das zweite Fach erst dran, wenn das erste durch ist
+  const fresh = abwechselnd(cards.filter((c) => isNew(c.srs)), (c) => state.nodes[c.nodeId].subjectId).slice(0, limit);
   // schwierige Karten (viele Fehler) bevorzugt
   return [...due.sort((a, b) => b.srs.lapses - a.srs.lapses), ...fresh];
 }

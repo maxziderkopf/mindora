@@ -40,6 +40,9 @@ Alles ist optional. `icon`: sigma, code, atom, languages, calculator, cpu, datab
 book, brain, palette, music, landmark, leaf, heart, briefcase, dumbbell, binary, lightbulb, layers,
 graduation, printer. `farbe`: die App ist blau gehalten, also am besten einen Blau- oder Türkiston. `sprache` gilt fürs Vorlesen (z. B. `en-GB` für ein Englisch-Thema). Deutsche und spanische Lektionen nimmt GitHub danach von selbst mit natürlichen Stimmen auf, andere Sprachen liest die Gerätestimme.
 
+`"schule": false` bekommen Fächer, die nicht zur Schule gehören (z. B. Weltwissen). Der Schalter
+„Nur Schulfächer“ auf der Startseite lässt sie beim Üben weg. Schulfächer brauchen die Angabe nicht.
+
 ## Originalseiten
 
 Max will die Seiten, aus denen der Stoff kommt, in der App selbst lesen können.
