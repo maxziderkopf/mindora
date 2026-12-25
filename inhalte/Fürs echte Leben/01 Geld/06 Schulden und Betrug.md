@@ -10,7 +10,7 @@ Ein Kredit ist Geld aus der Zukunft. Für ein Haus oder eine Ausbildung kann er 
 - **Dispo**: Das Konto geht ins Minus. Banken verlangten dafür 2026 im Schnitt rund **11 Prozent** Zinsen, die teuerste über 15.
 - **Jetzt kaufen, später zahlen**: Fünfmal 30 Euro fühlen sich nach nichts an. Zusammen sind es 150 Euro, alle zur selben Zeit fällig. Wer eine Zahlung verpasst, zahlt Gebühren.
 
-Verbraucherschützer warnen, dass gerade **junge Leute** dadurch in Schulden geraten. Seit dem 20. November 2026 müssen Anbieter in der EU deshalb vorher prüfen, ob man es sich leisten kann, auch bei kleinen Beträgen ohne Zinsen.
+Verbraucherschützer warnen, dass gerade **junge Leute** dadurch in Schulden geraten. Seit November 2026 müssen Anbieter in der EU deshalb vorher prüfen, ob man es sich leisten kann, auch bei kleinen Beträgen ohne Zinsen.
 
 # Was ist die SCHUFA?
 Die SCHUFA ist eine Firma, die sammelt, ob Menschen ihre Rechnungen bezahlen. Daraus wird eine Zahl berechnet, der **Score**. Seit März 2026 gibt es einen neuen zwischen 100 und 999: je höher, desto besser. Vermieter, Banken und Handyfirmen schauen darauf. Was über dich gespeichert ist, darfst du **kostenlos** abfragen („Datenkopie“).

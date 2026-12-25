@@ -12,7 +12,7 @@ Probiere es selbst aus:
 [grafik:circuit mode=parallel]
 
 # Zwei Regeln, die immer gelten
-Der Physiker Gustav **Kirchhoff** hat sie im 19. Jahrhundert aufgeschrieben:
+Der Physiker Gustav **Kirchhoff** hat sie schon 1845 aufgeschrieben:
 
 - **Knotenregel**: Was in einen Knoten hineinfließt, fließt auch wieder hinaus. Strom verschwindet nie.
 - **Maschenregel**: Geh einmal im Kreis herum. Die Spannungen an allen Bauteilen ergeben zusammen genau die Spannung der Quelle.

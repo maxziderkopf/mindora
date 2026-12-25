@@ -35,7 +35,7 @@ Stell dir vor, du schwebst über dem Schulhof, dann über der Stadt, dann über 
 Seneca schrieb ein ganzes Buch über die Kürze des Lebens. Sein Gedanke: Wir haben nicht zu wenig Zeit, wir **vergeuden** zu viel davon.
 
 # Vorsicht, falsche Zitate
-Im Netz stehen viele „Stoiker-Zitate“, die nie ein Stoiker geschrieben hat. „Amor fati“ (liebe dein Schicksal) stammt zum Beispiel von **Friedrich Nietzsche** aus dem 19. Jahrhundert. Und der beliebte Satz, das Glück hänge von der Qualität deiner Gedanken ab, ist höchstens eine sehr freie Übersetzung von Mark Aurel.
+Im Netz stehen viele „Stoiker-Zitate“, die nie ein Stoiker geschrieben hat. „Amor fati“ (liebe dein Schicksal) stammt zum Beispiel von **Friedrich Nietzsche**, der rund 1.700 Jahre nach Mark Aurel lebte. Und der beliebte Satz, das Glück hänge von der Qualität deiner Gedanken ab, ist höchstens eine sehr freie Übersetzung von Mark Aurel.
 
 > Merke: Ein echtes Zitat hat eine Fundstelle, etwa „Selbstbetrachtungen 2,1“. Steht nur ein Name unter einem Bild, sei skeptisch.
 

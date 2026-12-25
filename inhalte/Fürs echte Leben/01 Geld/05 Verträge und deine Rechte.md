@@ -15,7 +15,7 @@ Eine Ausnahme ist der **Taschengeldparagraf** (Paragraf 110 im Bürgerlichen Ges
 > Merke: Der Taschengeldparagraf gilt nur für das, was du auf einmal bezahlt hast. Bei Verpflichtungen für später schützt er dich.
 
 # Online gekauft: 14 Tage Bedenkzeit
-Bei Käufen im Internet hast du **14 Tage Widerrufsrecht**, ganz ohne Grund. Seit dem 19. Juni 2026 müssen Shops dafür einen eigenen **Widerrufsknopf** haben. Einige Dinge sind ausgenommen:
+Bei Käufen im Internet hast du **14 Tage Widerrufsrecht**, ganz ohne Grund. Seit Juni 2026 müssen Shops dafür einen eigenen **Widerrufsknopf** haben. Einige Dinge sind ausgenommen:
 
 - extra für dich angefertigt, etwa ein T-Shirt mit deinem Namen
 - versiegelte Hygieneartikel, Filme oder Software, wenn du das Siegel geöffnet hast

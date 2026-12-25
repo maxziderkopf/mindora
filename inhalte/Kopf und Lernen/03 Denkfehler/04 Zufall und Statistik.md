@@ -5,7 +5,7 @@ beschreibung: Spielerfehlschluss, Überlebensirrtum, Basisrate und Regression zu
 Eine Münze zeigt fünfmal hintereinander Kopf. Ist jetzt Zahl „dran“? Nein. Die Münze hat **kein Gedächtnis**. Die Chance ist wieder 50 zu 50.
 
 ! Beispiel: Die Nacht von Monte Carlo
-Am 18. August 1913 fiel die Kugel im Kasino von Monte Carlo **26-mal hintereinander** auf Schwarz.
+Im August 1913 fiel die Kugel im Kasino von Monte Carlo **26-mal hintereinander** auf Schwarz.
 Je länger die Serie dauerte, desto mehr setzten die Spieler auf Rot. „Es muss doch jetzt kommen!“
 Sie verloren viel Geld. Rot war nie „fällig“.
 
