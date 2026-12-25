@@ -157,7 +157,8 @@ faire Vokabel-Bewertung). Die deutsche Seite ist immer die **ganze Zeile** aus d
 **Nur die schwarz (fett) gedruckten Wörter aufnehmen**, mehr muss Max nicht lernen. Blaue Beispielsätze und
 graue Zusätze (Wortfamilie, Englisch) bleiben ganz draußen: nicht in `fragen`, nicht auf den Karten und nicht in
 der Lektion, die er unterwegs hört. Die Lektion besteht aus Wortlisten nach Themen, dazu höchstens kurze Tipps zu
-diesen Wörtern (Artikel, Verwechslungen). Beispielsätze und Grammatik nur, wenn Max sie ausdrücklich will.
+diesen Wörtern (Artikel, Verwechslungen). Kürzel wie (-ie-) oder (f.) werden nicht vorgelesen, ein Tipp muss auch
+ohne sie verständlich sein. Beispielsätze und Grammatik nur, wenn Max sie ausdrücklich will.
 
 ### Übungsaufgaben (mit Tipps und Rechenweg)
 

@@ -23,7 +23,7 @@ seiten: 1-2
 - **la ensalada** – der Salat
 - **las patatas fritas** – die Pommes frites; die Chips
 
-> Achtung: **el agua** ist weiblich, obwohl „el“ davorsteht. Darum steht im Buch (f.) dabei.
+> Achtung: **el agua** ist weiblich, obwohl „el“ davorsteht.
 
 # Weitere wichtige Wörter
 - **buscar (c-qu) algo / a alguien** – etw./jdn suchen
@@ -36,7 +36,7 @@ seiten: 1-2
 - **necesario, -a** – notwendig
 - **divertido, -a** – lustig
 
-> Info: Steht im Buch **(irr.)** dabei, ist das Verb unregelmäßig. Bei **(-ie-)**, **(-g-)**, **(z-c)** und **(c-qu)** ändern sich in manchen Formen die Buchstaben.
+> Info: Die Kürzel in Klammern bei den Verben gehören nicht zum Wort. Sie zeigen nur, dass sich das Verb in manchen Formen ändert.
 
 = Zusammenfassung
 - pensar **en** = denken **an**
