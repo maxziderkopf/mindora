@@ -154,9 +154,11 @@ Sprache hinter `vokabeln`: `en`, `es`, `fr`, `it`, `la`. Je Wort entstehen Karte
 Richtungen, eine Auswahlfrage (Fremdwort → Deutsch) und eine Schreibfrage (Deutsch → Fremdwort,
 faire Vokabel-Bewertung). Die deutsche Seite ist immer die **ganze Zeile** aus dem Buch.
 
-**Nur die schwarz (fett) gedruckten Wörter abfragen**, auch in zusätzlichen `fragen` und `karten`. Blaue
-Beispielsätze und graue Zusätze (Wortfamilie, Englisch) dürfen nur als Hinweis auf der Rückseite und in der
-Lektion stehen. Keine Lückensätze, Satzbau- oder Grammatikfragen daraus, außer Max wünscht sie.
+**Nur die schwarz (fett) gedruckten Wörter aufnehmen**, mehr muss Max nicht lernen. Blaue Beispielsätze und
+graue Zusätze (Wortfamilie, Englisch) bleiben ganz draußen: nicht in `fragen`, nicht auf den Karten und nicht in
+der Lektion, die er unterwegs hört. Die Lektion besteht aus Wortlisten nach Themen, dazu höchstens kurze Tipps zu
+diesen Wörtern (Artikel, Verwechslungen). Kürzel wie (-ie-) oder (f.) werden nicht vorgelesen, ein Tipp muss auch
+ohne sie verständlich sein. Beispielsätze und Grammatik nur, wenn Max sie ausdrücklich will.
 
 ### Übungsaufgaben (mit Tipps und Rechenweg)
 
