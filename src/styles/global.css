@@ -715,10 +715,14 @@ code, pre, .codeline, .codeblock, .textarea.mono { font-variant-ligatures: none;
 .toc-list button { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 42px; padding: 8px 14px; border: 0; border-top: 1px solid var(--border); background: none; text-align: left; line-height: 1.35; cursor: pointer; }
 .toc-list button > span:first-child { min-width: 1.4em; color: var(--accent); font-weight: 700; }
 .toc-list button.jetzt { background: var(--accent-soft); font-weight: 650; }
-.reader { display: flex; flex-direction: column; height: 100dvh; }
-.reader-body { flex: 1; overflow: auto; overscroll-behavior: contain; background: #040914; }
-.reader-body img, .reader-body canvas { display: block; max-width: none; margin: 0 auto; }
-@media (min-width: 960px) { .reader-body img, .reader-body canvas { max-width: 900px; } }
+.reader { display: flex; flex-direction: column; height: 100dvh; min-height: 0; }
+.main:has(> .reader) { height: 100dvh; } /* sonst schiebt der Offline-Hinweis die untere Leiste aus dem Bild */
+.reader-body { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: #040914; }
+/* Zoomen und Schieben macht src/lib/zoom.ts, der Browser hält sich heraus (touch-action). */
+.reader-flaeche { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; cursor: grab; }
+.reader-flaeche:active { cursor: grabbing; }
+/* Ohne pointer-events öffnet langes Drücken nicht das Bildmenü des Handys. */
+.reader-flaeche img, .reader-flaeche canvas { display: block; max-width: none; pointer-events: none; }
 .reader-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 14px calc(10px + var(--safe-b)); background: var(--bg-2); border-top: 1px solid var(--border); }
 .reader-bar .btn { min-width: 74px; }
 .seiten-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
