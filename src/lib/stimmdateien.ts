@@ -1,7 +1,8 @@
 // Holt die Tondateien der natürlichen Stimmen und behält sie auf dem Gerät (Cache API), damit Anhören offline geht.
 import { useSyncExternalStore } from 'react';
 import PLAN_JSON from '../content/stimmen.json';
-import { PROBE, STIMMEN, textPruefsumme } from './stimmen';
+import { PROBE, STIMMEN, textPruefsumme, vorleseTexte } from './stimmen';
+import { activeNodeIds, state } from './store';
 
 /** Prüfsumme der Lektion → Stimme → Satzanfänge in ms, letzter Wert = Gesamtlänge. */
 const PLAN = PLAN_JSON as Record<string, Record<string, number[]>>;
@@ -43,46 +44,79 @@ export async function holeTon(u: string): Promise<Blob | null> {
   }
 }
 
-// ---------- Eine Stimme ganz für unterwegs laden ----------
+// ---------- Fach für Fach für unterwegs laden ----------
+
+export interface Paket {
+  id: string;
+  name: string;
+  dateien: { url: string; ms: number }[];
+}
+
+/** Was es mit dieser Stimme zum Mitnehmen gibt, je Fach: Schulfächer zuerst, Themen im Archiv bleiben draußen. */
+export function pakete(stimme: string): Paket[] {
+  const aktiv = new Set(activeNodeIds());
+  const lektionen = Object.values(state.nodes).filter((n) => n.blocks.length && aktiv.has(n.id));
+  return Object.values(state.subjects)
+    .sort((a, b) => Number(a.schule === false) - Number(b.schule === false) || a.order - b.order)
+    .map((f) => ({
+      id: `${stimme}/${f.id}`,
+      name: f.name,
+      dateien: lektionen
+        .filter((n) => n.subjectId === f.id)
+        .map((n) => tonFuer(stimme, textPruefsumme(vorleseTexte(n, f.lang ?? 'de-DE').map((t) => t.text))))
+        .filter((t) => t !== null)
+        .map((t) => ({ url: absolut(t.url), ms: t.zeiten.at(-1)! })),
+    }))
+    .filter((p) => p.dateien.length);
+}
+
+export const megabyte = (dateien: Paket['dateien']) => Math.max(1, Math.round((dateien.reduce((n, d) => n + d.ms, 0) * BYTE_JE_MS) / 1e6));
 
 export interface LadeStand {
-  stimme: string | null;
-  fertig: number;
-  gesamt: number;
-  laeuft: boolean;
+  /** Adressen der Tondateien, die schon auf dem Gerät sind. */
+  da: Set<string>;
+  /** Pakete, die geladen werden sollen – das erste lädt gerade. */
+  schlange: Paket[];
   fehler: boolean;
 }
-let stand: LadeStand = { stimme: null, fertig: 0, gesamt: 0, laeuft: false, fehler: false };
+let stand: LadeStand = { da: new Set(), schlange: [], fehler: false };
 const hoerer = new Set<() => void>();
 const setze = (p: Partial<LadeStand>) => {
   stand = { ...stand, ...p };
   hoerer.forEach((h) => h());
 };
-export const useLadeStand = () => useSyncExternalStore((h) => (hoerer.add(h), () => hoerer.delete(h)), () => stand);
+export const ladeStand = () => stand;
+export const useLadeStand = () => useSyncExternalStore((h) => (hoerer.add(h), () => hoerer.delete(h)), ladeStand);
 
-export const groesseMB = (stimme: string) => Math.max(1, Math.round((Object.values(PLAN).reduce((n, p) => n + (p[stimme]?.at(-1) ?? 0), 0) * BYTE_JE_MS) / 1e6));
-
-/** Zählt, was schon auf dem Gerät ist, und wirft Dateien zu altem Stoff weg. */
-export async function pruefeStand(stimme: string) {
-  if (stand.laeuft) return;
+/** Sieht nach, was schon auf dem Gerät ist, und wirft Dateien zu altem Stoff weg. */
+export async function pruefeStand() {
+  if (stand.schlange.length) return;
   const c = await fach();
   const da = new Set((await c?.keys())?.map((r) => r.url) ?? []);
   const gueltig = new Set(STIMMEN.flatMap((s) => urls(s.id)).map(absolut));
-  for (const u of da) if (!gueltig.has(u)) await c?.delete(u);
-  const soll = urls(stimme).map(absolut);
-  if (!stand.laeuft) setze({ stimme, gesamt: soll.length, fertig: soll.filter((u) => da.has(u)).length, fehler: false });
+  for (const u of [...da]) {
+    if (gueltig.has(u)) continue;
+    await c?.delete(u);
+    da.delete(u);
+  }
+  if (!stand.schlange.length) setze({ da, fehler: false });
 }
 
-export async function ladeStimme(stimme: string) {
-  if (stand.laeuft) return;
-  const soll = urls(stimme);
-  setze({ stimme, gesamt: soll.length, fertig: 0, laeuft: true, fehler: false });
-  for (const u of soll) {
-    if (!(await holeTon(u))) {
-      setze({ laeuft: false, fehler: true });
-      return;
+/** Lädt ein Fach; tippt man mehrere an, kommen sie nacheinander dran. */
+export async function ladePaket(p: Paket) {
+  if (stand.schlange.some((x) => x.id === p.id)) return;
+  setze({ schlange: [...stand.schlange, p], fehler: false });
+  if (stand.schlange.length > 1) return;
+  while (stand.schlange.length) {
+    for (const { url: u } of stand.schlange[0].dateien) {
+      if (stand.da.has(u)) continue;
+      // Erst wenn die Datei wirklich im Speicher liegt, zählt sie: Bei vollem Gerät käme sie sonst nur aus dem Netz
+      if (!(await holeTon(u)) || !(await (await fach())?.match(u))) {
+        setze({ schlange: [], fehler: true });
+        return;
+      }
+      setze({ da: new Set(stand.da).add(u) });
     }
-    setze({ fertig: stand.fertig + 1 });
+    setze({ schlange: stand.schlange.slice(1) });
   }
-  setze({ laeuft: false });
 }

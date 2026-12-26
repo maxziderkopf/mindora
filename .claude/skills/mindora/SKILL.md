@@ -62,7 +62,8 @@ Max schickt Fotos, PDFs, Notizen oder ein Thema. Claude macht daraus ein Klausur
 8. **Einsprechen läuft von selbst.** Danach nimmt GitHub („Stimmen aufnehmen“) neue und geänderte Lektionen mit
    Hyunsu auf und veröffentlicht noch einmal, meist nach wenigen Minuten. Nichts selbst aufnehmen. Höchstens
    10 Minuten darauf warten, dann muss Max nur einmal aktualisieren. Dauert es länger, trotzdem Bescheid sagen:
-   Bis dahin liest die Gerätestimme. Das gilt für Deutsch und Spanisch (die spanischen Wörter spricht ein
+   Bis dahin liest die Gerätestimme. Bei viel Stoff kommen die Aufnahmen nach und nach, alle 25 Minuten ein
+   Schwung; rund 100 Lektionen dauern Stunden. Das gilt für Deutsch und Spanisch (die spanischen Wörter spricht ein
    Spanier), andere Sprachen liest immer die Gerätestimme. Die übrigen Stimmen nur, wenn Max sie will, am PC:
    `npm run stimmen`, dann `public/stimmen` und `src/content/stimmen.json` committen.
 9. **Max kurz sagen:** was drin ist (Kapitel, Anzahl Fragen/Karten/Aufgaben/Originalseiten), und dass er

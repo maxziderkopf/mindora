@@ -1,5 +1,6 @@
 """Spricht Lektionen mit edge-tts ein. Wird von stimmen.mjs aufgerufen: Aufträge als JSON über stdin,
 je fertiger Datei eine JSON-Zeile über stdout mit den Satzanfängen in Millisekunden (letzter Wert = Gesamtlänge).
+Mit der Umgebungsvariable MINUTEN ist nach dieser Zeit Schluss, was bis dahin nicht fertig ist, bleibt offen.
 """
 import asyncio
 import base64
@@ -22,19 +23,23 @@ PAUSEN_MS = {"fluss": 0, "komma": 150, "trenner": 500, "satz": 750}  # zusätzli
 KOPF = bytes.fromhex("fff364c4")
 STILLE = KOPF + bytes(RAHMEN - len(KOPF))  # stummer Rahmen
 SPERREN = {}
-# Einzelne Stimmen sind beim Dienst zeitweise überlastet. Je Stimme läuft eine Anfrage, dann hält sie die anderen nicht auf.
-GLEICHZEITIG = asyncio.Semaphore(4)
-JE_STIMME = collections.defaultdict(lambda: asyncio.Semaphore(1))
+# Der Dienst liefert zeitweise langsamer, als man spricht (gemessen: 0,8-fach), sechs Anfragen zusammen schaffen das 4,6-Fache.
+# Je Stimme laufen höchstens sechs, damit eine überlastete Stimme die anderen nicht aufhält.
+GLEICHZEITIG = asyncio.Semaphore(8)
+JE_STIMME = collections.defaultdict(lambda: asyncio.Semaphore(6))
+LEKTIONEN = collections.defaultdict(lambda: asyncio.Semaphore(4))  # eine nach der anderen, damit früh etwas ganz fertig ist
+GEDULD = 45  # Sekunden ohne neue Daten, dann gilt eine Anfrage als hängen geblieben
+ERNEUT = 6  # Sekunden bis zum zweiten Versuch, danach jedes Mal doppelt so lang, höchstens eine Minute
 LAGER = os.path.join(tempfile.gettempdir(), "mindora-stimmen")  # fertige Teilstücke
 
 
 def gruppen(texte, hoechstens=GRUPPE):
     g, laenge = [], 0
-    for i, t in enumerate(texte):
+    for t in texte:
         if g and laenge + len(t) > hoechstens:
             yield g
             g, laenge = [], 0
-        g.append(i)
+        g.append(t)
         laenge += len(t)
     if g:
         yield g
@@ -55,11 +60,13 @@ async def sprechen(texte, dienst):
         bereiche.append((len(ganz), len(ganz) + len(t)))
         ganz += t + "\n"
     ton, worte = bytearray(), []
-    async for m in edge_tts.Communicate(ganz, dienst, boundary="WordBoundary").stream():
-        if m["type"] == "audio":
-            ton += m["data"]
-        else:
-            worte.append((m["offset"] / 10000, m["duration"] / 10000, html.unescape(m["text"])))
+    async with asyncio.timeout(GEDULD) as frist:
+        async for m in edge_tts.Communicate(ganz, dienst, boundary="WordBoundary").stream():
+            frist.reschedule(asyncio.get_running_loop().time() + GEDULD)  # langsam ist in Ordnung, Stillstand nicht
+            if m["type"] == "audio":
+                ton += m["data"]
+            else:
+                worte.append((m["offset"] / 10000, m["duration"] / 10000, html.unescape(m["text"])))
     if len(ton) % RAHMEN or any(ton[k] != 0xFF for k in range(0, len(ton), RAHMEN)):
         raise ValueError("unerwartetes MP3-Format")
     anfang, schluss, pos, verfehlt = [None] * len(texte), [None] * len(texte), 0, 0
@@ -103,7 +110,7 @@ async def holen_oder_sprechen(ort, texte, dienst):
     for versuch in range(9):
         try:
             async with JE_STIMME[dienst], GLEICHZEITIG:
-                ton, anfang, ende, zweifel = await asyncio.wait_for(sprechen(texte, dienst), 240)
+                ton, anfang, ende, zweifel = await sprechen(texte, dienst)
             if zweifel and zweifel != vorher:  # noch einmal; kommt wieder dasselbe heraus, liegt es am Text
                 vorher = zweifel
                 raise ValueError(zweifel)
@@ -111,7 +118,7 @@ async def holen_oder_sprechen(ort, texte, dienst):
         except Exception:
             if versuch == 8:
                 raise
-            await asyncio.sleep(min(60, 6 * 2**versuch))  # überlastet: später noch einmal
+            await asyncio.sleep(min(60, ERNEUT * 2**versuch))  # überlastet: später noch einmal
     if zweifel and len(texte) > 1:  # in kleineren Gruppen gelingt die Zuordnung
         m = len(texte) // 2
         ton, anfang, ende = await holen(texte[:m], dienst)
@@ -159,13 +166,11 @@ async def mischen(saetze, stimme, ausgleich=0):
         t["sprich"] = t["text"] if t["text"][-1] in ".!?:;" or t["pause"] == "trenner" else t["text"] + ","
         je_stimme.setdefault(t["dienst"] or stimme, {})[t["sprich"]] = None
     stuecke = {}
-    for dienst, texte in je_stimme.items():
-        texte = list(texte)
-        for g in gruppen(texte, GRUPPE_STUECKE):
-            ton, anfang, ende = await holen([texte[i] for i in g], dienst)
-            for i, von, bis in zip(g, anfang, ende):
-                stueck = b"" if von is None else ausschnitt(ton, von - VORLAUF_MS, bis + NACHLAUF_MS)
-                stuecke[dienst, texte[i]] = stueck if dienst == stimme else lauter(stueck, ausgleich)
+    auftrag = [(dienst, g) for dienst, texte in je_stimme.items() for g in gruppen(list(texte), GRUPPE_STUECKE)]
+    for (dienst, g), (ton, anfang, ende) in zip(auftrag, await asyncio.gather(*(holen(g, dienst) for dienst, g in auftrag))):
+        for text, von, bis in zip(g, anfang, ende):
+            stueck = b"" if von is None else ausschnitt(ton, von - VORLAUF_MS, bis + NACHLAUF_MS)
+            stuecke[dienst, text] = stueck if dienst == stimme else lauter(stueck, ausgleich)
     ton, zeiten, stellen = bytearray(), [], []
     for s in saetze:
         zeiten.append(len(ton) // RAHMEN * RAHMEN_MS if s else None)
@@ -178,18 +183,16 @@ async def mischen(saetze, stimme, ausgleich=0):
 
 
 async def einsprechen(nr, a):
-    texte = a["texte"]
-    ton, zeiten = b"", [None] * len(texte)
+    ton, zeiten = b"", []
     try:
-        if a.get("teile"):
-            ton, zeiten, _ = await mischen(a["teile"], a["dienst"], a.get("ausgleich", 0))
-        for g in [] if a.get("teile") else gruppen(texte):
-            teil, anfang, _ = await holen([texte[i] for i in g], a["dienst"])
-            basis = len(ton) // RAHMEN * RAHMEN_MS
-            for i, t in zip(g, anfang):
-                if t is not None:
-                    zeiten[i] = max(basis, round(basis + t - 80))
-            ton += teil
+        async with LEKTIONEN[a["dienst"]]:
+            if a.get("teile"):
+                ton, zeiten, _ = await mischen(a["teile"], a["dienst"], a.get("ausgleich", 0))
+            else:
+                for teil, anfang, _ in await asyncio.gather(*(holen(g, a["dienst"]) for g in gruppen(a["texte"]))):
+                    basis = len(ton) // RAHMEN * RAHMEN_MS
+                    zeiten += [None if t is None else max(basis, round(basis + t - 80)) for t in anfang]
+                    ton += teil
         gesamt = len(ton) // RAHMEN * RAHMEN_MS
         zeiten.append(gesamt)
         for i in range(len(zeiten) - 2, -1, -1):  # ohne hörbares Wort: Länge null
@@ -206,7 +209,11 @@ async def einsprechen(nr, a):
 async def main():
     auftraege = json.load(sys.stdin)
     os.makedirs(LAGER, exist_ok=True)
-    await asyncio.gather(*(einsprechen(i, a) for i, a in enumerate(auftraege)))
+    laeufe = [asyncio.create_task(einsprechen(i, a)) for i, a in enumerate(auftraege)]
+    _, offen = await asyncio.wait(laeufe, timeout=float(os.environ.get("MINUTEN") or 0) * 60 or None)
+    for lauf in offen:  # die Zeit ist um: Fertiges ist gesichert, der Rest kommt beim nächsten Mal dran
+        lauf.cancel()
+    await asyncio.gather(*offen, return_exceptions=True)
 
 
 if __name__ == "__main__":

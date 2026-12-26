@@ -6,6 +6,7 @@
 //
 // Aufruf: npm run stimmen                    alle Stimmen (braucht Internet und einmalig: python -m pip install edge-tts)
 //         npm run stimmen -- --nur hyunsu    nur diese Stimme, vorhandene andere bleiben
+//         npm run stimmen -- --minuten 25    nach dieser Zeit aufhören; Fertiges bleibt, der Rest kommt beim nächsten Aufruf
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -14,7 +15,9 @@ import { createServer } from 'vite';
 const WURZEL = path.resolve(import.meta.dirname, '..');
 const ZIEL = path.join(WURZEL, 'public/stimmen');
 const PLAN = path.join(WURZEL, 'src/content/stimmen.json');
-const NUR = process.argv.includes('--nur') ? process.argv[process.argv.indexOf('--nur') + 1] : null;
+const angabe = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
+const NUR = angabe('--nur');
+const MINUTEN = angabe('--minuten');
 
 const vite = await createServer({ root: WURZEL, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true } });
 let auftraege = [];
@@ -27,8 +30,9 @@ try {
   stimmen = STIMMEN;
   if (NUR && !STIMMEN.some((s) => s.id === NUR)) throw new Error(`Die Stimme „${NUR}“ gibt es nicht.`);
   lektionen.set(textPruefsumme([PROBE]), { titel: 'Hörprobe', texte: [PROBE] });
-  for (const p of KATALOG) {
-    const pack = await p.load();
+  const packs = await Promise.all(KATALOG.map((p) => p.load()));
+  packs.sort((a, b) => (a.subject.schule === false) - (b.subject.schule === false)); // Schulstoff zuerst
+  for (const pack of packs) {
     const sprache = (pack.subject.lang ?? 'de-DE').slice(0, 2);
     const fremd = FREMDSPRACHEN[sprache];
     if (sprache !== 'de' && !fremd) {
@@ -58,13 +62,13 @@ for (const [summe, l] of lektionen) {
 }
 
 const sichern = () => fs.writeFileSync(PLAN, JSON.stringify(neu) + '\n');
-let fehler = 0;
+let fertig = 0;
 // Stimme für Stimme in der Reihenfolge aus stimmen.ts, damit die wichtigste zuerst vollständig ist
 auftraege.sort((x, y) => stimmen.findIndex((s) => s.id === x.stimme) - stimmen.findIndex((s) => s.id === y.stimme));
 if (auftraege.length) {
   console.log(`${auftraege.length} Tondateien werden erzeugt …`);
   for (const s of stimmen) fs.mkdirSync(path.join(ZIEL, s.id), { recursive: true });
-  const py = spawn('python', [path.join(import.meta.dirname, 'stimmen.py')], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, PYTHONUTF8: '1' } });
+  const py = spawn('python', [path.join(import.meta.dirname, 'stimmen.py')], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, PYTHONUTF8: '1', MINUTEN: MINUTEN ?? '' } });
   py.stdin.end(JSON.stringify(auftraege.map(({ dienst, datei, texte, teile, ausgleich }) => ({ dienst, datei, texte, teile, ausgleich }))));
   let rest = '';
   py.stdout.setEncoding('utf8').on('data', (d) => {
@@ -76,16 +80,17 @@ if (auftraege.length) {
       if (zeiten) {
         neu[a.summe][a.stimme] = zeiten;
         sichern();
-      } else fehler++;
+        fertig++;
+      }
       console.log(zeiten ? `✓ ${a.stimme}: ${a.titel} (${Math.round(zeiten.at(-1) / 1000)} s)` : `✗ ${a.stimme}: ${a.titel} – ${f}`);
     }
   });
-  const code = await new Promise((r) => { py.on('close', r); py.on('error', (e) => { console.error(`Python fehlt: ${e.message}`); r(1); }); });
-  if (code) fehler ||= 1;
+  await new Promise((r) => { py.on('close', r); py.on('error', (e) => { console.error(`Python fehlt: ${e.message}`); r(); }); });
 }
 
 sichern();
-if (!fehler) {
+const offen = auftraege.length - fertig;
+if (!offen) {
   // Dateien zu geändertem oder gelöschtem Stoff und zu entfernten Stimmen aufräumen
   for (const ordner of fs.existsSync(ZIEL) ? fs.readdirSync(ZIEL) : []) {
     for (const f of fs.readdirSync(path.join(ZIEL, ordner))) {
@@ -93,5 +98,5 @@ if (!fehler) {
     }
   }
 }
-console.log(fehler ? 'Nicht alles hat geklappt. Einfach noch einmal starten, Fertiges bleibt erhalten.' : `Fertig: ${lektionen.size - 1} Lektionen, ${NUR ? `aufgenommen mit ${NUR}` : `${stimmen.length} Stimmen`}.`);
-process.exitCode = fehler ? 1 : 0;
+console.log(offen ? `${offen} Tondateien fehlen noch. Einfach noch einmal starten, Fertiges bleibt erhalten.` : `Fertig: ${lektionen.size - 1} Lektionen, ${NUR ? `aufgenommen mit ${NUR}` : `${stimmen.length} Stimmen`}.`);
+process.exitCode = offen ? 1 : 0;

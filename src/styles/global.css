@@ -737,4 +737,8 @@ code, pre, .codeline, .codeblock, .textarea.mono { font-variant-ligatures: none;
 .stimmen button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .stimmen b, .stimmen small { display: block; }
 .stimmen small { color: var(--muted); }
+.unterwegs { min-height: 50px; }
+.unterwegs:disabled { opacity: 1; }
+.unterwegs > svg:last-child { color: var(--accent); }
+.unterwegs > svg.da { color: var(--success); }
 .geraetestimmen summary { cursor: pointer; padding: 10px 0; color: var(--muted); }

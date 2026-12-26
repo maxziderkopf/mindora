@@ -1,11 +1,12 @@
 # Nimmt neue und geänderte Lektionen mit Hyunsu auf (die spanischen Wörter mit Álvaro) und veröffentlicht sie.
 # Läuft nach jeder Änderung am Lernstoff; vorhandene Aufnahmen bleiben. Bis dahin liest die Gerätestimme.
+# Bei viel Stoff geht es in Etappen: Alle 25 Minuten wird das Fertige gesichert und veröffentlicht.
 name: Stimmen aufnehmen
 
 on:
   push:
     branches: [main]
-    paths: ['inhalte/**', 'src/lib/stimmen.ts']
+    paths: ['inhalte/**', 'src/lib/stimmen.ts', 'scripts/stimmen.*', '.github/workflows/stimmen.yml']
   workflow_run:  # Stoff aus der Cloud: Was ein anderer Ablauf auf main legt, löst „push“ nicht aus
     workflows: [Lernstoff übernehmen]
     types: [completed]
@@ -21,7 +22,7 @@ concurrency:
 jobs:
   aufnehmen:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 345  # GitHub bricht nach 6 Stunden ab, unten ist nach gut 5 Stunden Schluss
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,14 +41,23 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          # Der Sprachdienst ist zeitweise überlastet. Jede Runde holt den neuesten Stoff, macht dort weiter,
-          # wo es hakte, und veröffentlicht, was schon fertig ist.
-          for runde in 1 2 3 4 5 6 7 8; do
+          # Der Sprachdienst ist zeitweise langsam oder überlastet. Jede Runde holt den neuesten Stoff, macht dort
+          # weiter, wo die letzte aufgehört hat, und veröffentlicht, was fertig ist.
+          gesamt=0 leer=0
+          for ((runde = 1; SECONDS < 5 * 3600; runde++)); do
             git fetch -q origin "$ZWEIG"
             git reset -q --hard FETCH_HEAD
             offen=0
-            npm run -s stimmen -- --nur hyunsu | tee "$RUNNER_TEMP/aus" || offen=1
-            echo "::notice::Runde $runde: $(grep -c '^✓' "$RUNNER_TEMP/aus" || true) Aufnahmen. $(tail -n 1 "$RUNNER_TEMP/aus")"
+            npm run -s stimmen -- --nur hyunsu --minuten 25 | tee "$RUNNER_TEMP/aus" || offen=1
+            neu=$(grep -c '^✓' "$RUNNER_TEMP/aus" || true)
+            echo "::notice::Runde $runde: $neu Aufnahmen. $(tail -n 1 "$RUNNER_TEMP/aus")"
+            if [ "$neu" = 0 ] && [ $offen = 1 ]; then  # der Dienst antwortet gerade nicht
+              leer=$((leer + 1))
+              if [ $leer = 8 ]; then break; fi
+              sleep 120
+              continue
+            fi
+            leer=0
             git add -A public/stimmen src/content/stimmen.json
             if ! git diff --cached --quiet; then
               git commit -q -m 'Stimmen: neue Aufnahmen mit Hyunsu'
@@ -56,9 +66,13 @@ jobs:
                 continue
               fi
               if [ "$ZWEIG" = main ]; then gh workflow run deploy.yml --ref main; fi
+              gesamt=$((gesamt + neu))
             fi
             if [ $offen = 0 ]; then exit 0; fi
-            sleep 120
           done
-          echo '::error::Nicht alle Lektionen sind aufgenommen. Später „Stimmen aufnehmen“ noch einmal starten.'
+          if [ $gesamt -gt 0 ]; then  # es ging voran, nur die Zeit hat nicht gereicht: von selbst weitermachen
+            gh workflow run stimmen.yml --ref "$ZWEIG"
+            exit 0
+          fi
+          echo '::error::Der Sprachdienst antwortet nicht. Später „Stimmen aufnehmen“ noch einmal starten.'
           exit 1

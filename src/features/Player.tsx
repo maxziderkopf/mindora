@@ -1,11 +1,11 @@
 // Globaler Vorlese-Player: Mini-Leiste unten, aufklappbar mit Geschwindigkeit, Stimmen und Absatz-Sprüngen.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Pause, Play, Rewind, FastForward, SkipBack, SkipForward, X, Gauge, Mic2, Check, Download } from 'lucide-react';
 import { RATES, tts, useTts } from '../lib/tts';
 import { navigate } from '../lib/router';
 import { state, useStore } from '../lib/store';
 import { STIMMEN } from '../lib/stimmen';
-import { groesseMB, ladeStimme, pruefeStand, tonFuer, useLadeStand } from '../lib/stimmdateien';
+import { ladePaket, megabyte, pakete, pruefeStand, tonFuer, useLadeStand } from '../lib/stimmdateien';
 import { Sheet } from '../components/ui';
 
 export function Player({ focus }: { focus: boolean }) {
@@ -163,7 +163,7 @@ export function VoiceSheet({ open, onClose }: { open: boolean; onClose: () => vo
           );
         })}
       </div>
-      {wahl && <Unterwegs key={wahl.id} stimme={wahl.id} name={wahl.name} />}
+      {wahl && <Unterwegs stimme={wahl.id} />}
       <div className="tiny muted" style={{ margin: '12px 0' }}>Spanische Wörter liest immer Álvaro. Ganz neue Lektionen, andere Fremdsprachen und Quizfragen liest die Gerätestimme.</div>
       <details className="geraetestimmen">
         <summary className="small">Gerätestimme ändern</summary>
@@ -176,19 +176,31 @@ export function VoiceSheet({ open, onClose }: { open: boolean; onClose: () => vo
   );
 }
 
-/** Alle Lektionen mit der gewählten Stimme aufs Gerät laden, damit Anhören im Bus ohne Internet geht. */
-function Unterwegs({ stimme, name }: { stimme: string; name: string }) {
-  const l = useLadeStand();
-  useEffect(() => void pruefeStand(stimme), [stimme]);
-  const meins = l.stimme === stimme;
-  if (meins && l.gesamt > 0 && l.fertig === l.gesamt)
-    return <div className="row small" style={{ marginTop: 12, color: 'var(--success)' }}><Check size={18} /> {name} ist geladen und läuft ohne Internet.</div>;
+/** Die Lektionen eines Fachs mit der gewählten Stimme aufs Gerät laden, damit Anhören im Bus ohne Internet geht. */
+function Unterwegs({ stimme }: { stimme: string }) {
+  const { da, schlange, fehler } = useLadeStand();
+  const faecher = useMemo(() => pakete(stimme), [stimme]);
+  useEffect(() => void pruefeStand(), []);
+  if (!faecher.length) return null;
   return (
-    <div style={{ marginTop: 12 }}>
-      <button className="btn primary block" disabled={l.laeuft} onClick={() => ladeStimme(stimme)}>
-        <Download size={18} /> {l.laeuft ? (meins ? `Lädt … ${l.fertig} von ${l.gesamt}` : 'Andere Stimme lädt noch …') : `Für unterwegs laden (${groesseMB(stimme)} MB)`}
-      </button>
-      {meins && l.fehler && <div className="small" role="alert" style={{ marginTop: 8, color: 'var(--error)' }}>Das hat nicht geklappt. Prüfe dein Internet und tippe noch einmal.</div>}
-    </div>
+    <>
+      <div className="label" style={{ margin: '20px 0 8px' }}>Für unterwegs laden</div>
+      <div className="rows">
+        {faecher.map((f) => {
+          const fehlt = f.dateien.filter((d) => !da.has(d.url));
+          const platz = schlange.findIndex((x) => x.id === f.id);
+          const fertig = f.dateien.length - fehlt.length;
+          const info = !fehlt.length ? 'geladen' : platz === 0 ? `lädt … ${fertig} von ${f.dateien.length}` : platz > 0 ? 'kommt gleich' : `${fertig ? 'noch ' : ''}${megabyte(fehlt)} MB`;
+          return (
+            <button key={f.id} className="rowitem unterwegs" disabled={!fehlt.length || platz >= 0} onClick={() => ladePaket(f)}>
+              <b className="grow">{f.name}</b>
+              <span className="small muted">{info}</span>
+              {fehlt.length ? <Download size={18} /> : <Check size={18} className="da" />}
+            </button>
+          );
+        })}
+      </div>
+      {fehler && <div className="small" role="alert" style={{ marginTop: 8, color: 'var(--error)' }}>Das hat nicht geklappt. Prüfe Internet und freien Speicher und tippe noch einmal.</div>}
+    </>
   );
 }
