@@ -19,7 +19,7 @@ Anfang der 1960er-Jahre sollte bei **Stanley Milgram** eine Person einer anderen
 
 Weniger bekannt ist der Rest:
 
-- Über alle Varianten gerechnet hörten rund **60 Prozent** vorher auf.
+- Über alle Varianten gerechnet hörten rund **56 Prozent** vorher auf.
 - Weigerten sich zwei andere zuerst, machte nur noch etwa **jeder Zehnte** bis zum Ende mit.
 - Ob alles so sauber ablief, wie Milgram schrieb, ist umstritten.
 
@@ -61,7 +61,7 @@ Auch beim Mobbing im Chat gibt es Zuschauer, und die haben Macht:
 
 + Ausführlich: Quellen
 Franzen und Mader (2023), PLOS ONE: Wiederholung des Asch-Versuchs mit 210 Personen.
-American Psychological Association (2009): Milgram und die Teil-Wiederholung durch Burger. Perry: Kritik anhand der Tonaufnahmen.
+American Psychological Association (2009): Milgram und die Teil-Wiederholung durch Burger. Perry: Kritik anhand der Tonaufnahmen. Haslam, Loughnan und Perry (2014), PLOS ONE: Auswertung aller Varianten.
 Le Texier (2019), American Psychologist: Archivarbeit zum Stanford-Experiment.
 Philpot und andere (2020), American Psychologist: 219 Videos aus drei Ländern.
 Polizeiliche Kriminalprävention, „Aktion-tu-was“: sechs Regeln. klicksafe: Hilfe bei Cybermobbing.
@@ -82,7 +82,7 @@ Polizeiliche Kriminalprävention, „Aktion-tu-was“: sechs Regeln. klicksafe: 
 
 ```karten
 Asch-Versuch :: Linien vergleichen in einer Gruppe\nin jedem dritten Fall sagt man das Falsche mit
-Milgram-Versuch :: 65 Prozent gehorchten in der bekanntesten Version\nüber alle Varianten hörten rund 60 Prozent vorher auf
+Milgram-Versuch :: 65 Prozent gehorchten in der bekanntesten Version\nüber alle Varianten hörten rund 56 Prozent vorher auf
 Stanford-Experiment :: Wärter bekamen vorher Anweisungen\ndarum kein guter Beweis
 219 Videos :: in neun von zehn Konflikten griff jemand ein
 Zivilcourage :: helfen, ohne dich zu gefährden\n110 oder 112 rufen\nandere direkt ansprechen

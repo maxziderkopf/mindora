@@ -12,7 +12,7 @@ Bei Bitcoin geht es nicht nur um Technik und Geld, sondern um eine große Frage:
 - **Akzeptanz**: Inzwischen bieten auch große Banken und Fonds Bitcoin an.
 
 # Was dagegen spricht
-- **Schwankung**: Fünfmal fiel der Kurs um zwei Drittel oder mehr.
+- **Schwankung**: Mindestens fünfmal fiel der Kurs um zwei Drittel oder mehr.
 - **Kein eigener Ertrag**: keine Zinsen, keine Miete, keine Gewinne.
 - **Kaum im Alltag**: Fast niemand bezahlt damit.
 - **Stromverbrauch**: rund 0,5 Prozent des Weltstroms.

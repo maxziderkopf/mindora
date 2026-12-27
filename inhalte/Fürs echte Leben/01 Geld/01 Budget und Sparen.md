@@ -45,7 +45,7 @@ Schreib Wünsche mit Datum auf eine Liste. Erstaunlich viele sind nach einer Woc
 # Abos immer pro Jahr rechnen
 „Nur 4,99 Euro“ klingt winzig. Mal zwölf sind es fast **60 Euro**. Geh zweimal im Jahr alle Abos durch und kündige, was du nicht nutzt.
 
-> Info: Das Deutsche Jugendinstitut empfiehlt für 14-Jährige 30 bis 40 Euro Taschengeld im Monat (Stand 2026). Das ist eine Empfehlung und keine Pflicht.
+> Info: Das Deutsche Jugendinstitut empfiehlt für 14- und 15-Jährige 25 bis 45 Euro Taschengeld im Monat (Stand September 2025). Das ist eine Empfehlung und keine Pflicht.
 
 = Zusammenfassung
 - Vier Wochen alles aufschreiben und die unnötigen Ausgaben finden
@@ -58,7 +58,7 @@ Schreib Wünsche mit Datum auf eine Liste. Erstaunlich viele sind nach einer Woc
 + Ausführlich: Quellen
 Verbraucherzentrale NRW, zitiert im ZDF (2026): 50-30-20-Regel als Orientierung.
 Sparkasse, Verbraucherzentrale und weitere Ratgeber: zwei bis sechs Monatsgehälter als Reserve.
-Deutsches Jugendinstitut: Taschengeldtabelle (Stand September 2024, gültig auch 2026).
+Deutsches Jugendinstitut: Taschengeldtabelle (Stand September 2025).
 
 ```fragen
 [

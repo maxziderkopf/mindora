@@ -41,7 +41,7 @@ Die **BaFin** ist die Finanzaufsicht in Deutschland. Sie kontrolliert Banken und
 
 # Welche Banken es gibt
 - **Sparkassen** (Ende 2025: 344) gehören meist zu Städten und Landkreisen.
-- **Genossenschaftsbanken** (647), etwa Volks- und Raiffeisenbanken, gehören ihren Mitgliedern.
+- **Genossenschaftsbanken** (634), etwa Volks- und Raiffeisenbanken, gehören ihren Mitgliedern.
 - **Private Banken** gehören Aktionären oder anderen Eigentümern.
 - **Direktbanken** gibt es fast nur online und als App, dafür oft billiger.
 

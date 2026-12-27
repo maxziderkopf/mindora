@@ -64,7 +64,7 @@ Dahinter stecken bekannte Denkfallen:
 
 = Zusammenfassung
 - Bitcoin bringt keine Zinsen und keine Gewinne, nur der nächste Käufer zählt
-- Fünfmal fiel der Kurs um zwei Drittel oder mehr
+- Mindestens fünfmal fiel der Kurs um zwei Drittel oder mehr
 - Nach minus 50 Prozent braucht man plus 100 Prozent
 - Hebel können dein Geld in Stunden auslöschen
 - Rund drei Viertel der App-Nutzer haben laut einer Studie verloren

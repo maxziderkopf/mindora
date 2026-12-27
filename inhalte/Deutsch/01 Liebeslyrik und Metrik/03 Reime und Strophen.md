@@ -34,7 +34,7 @@ Und an den Bergen hing die Nacht; → b
 - **Stanze**: 8 Verse, 5-hebige Jamben, Kadenzen wechselnd, Reim abababcc
 
 # Das Sonett
-Das **Sonett** („Klanggedicht“, aus Italien) hat **14 Verse** = 2 Quartette (je 4 Verse) + 2 Terzette (je 3 Verse).
+Das **Sonett** („Klinggedicht“, aus Italien) hat **14 Verse** = 2 Quartette (je 4 Verse) + 2 Terzette (je 3 Verse).
 
 - Meist 5-hebige Jamben, im Barock 6-hebig (Alexandriner)
 - Reim: abba abba cdc dcd; die Terzette oft anders (z. B. ccd eed)
@@ -110,7 +110,7 @@ Waise :: Vers ohne Reimpartner in einer gereimten Strophe
 Volksliedstrophe :: 4 Verse, 3–4 Hebungen, Kreuzreim abab, Kadenzen wechselnd männlich/weiblich\nklingt einfach, liedhaft
 Terzine :: 3 Verse, 5-hebige Jamben, weibliche Kadenzen\nReim greift über: aba bcb cdc
 Stanze :: 8 Verse, 5-hebige Jamben, Kadenzen wechselnd, Reim abababcc
-Sonett :: „Klanggedicht“ aus Italien: 14 Verse = 2 Quartette + 2 Terzette\nabba abba cdc dcd (Terzette oft anders, z. B. ccd eed)
+Sonett :: „Klinggedicht“ aus Italien: 14 Verse = 2 Quartette + 2 Terzette\nabba abba cdc dcd (Terzette oft anders, z. B. ccd eed)
 Quartett :: Strophe aus 4 Versen (im Sonett: These oder Problem)
 Terzett :: Strophe aus 3 Versen (im Sonett: Gegenthese oder Fazit)
 ```

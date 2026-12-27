@@ -22,13 +22,13 @@ Für Kinder und Jugendliche gibt es **Jugendkonten**. Sie sind meist kostenlos u
 # Tagesgeld: für Notgroschen und Ziele
 Ein Tagesgeldkonto bringt Zinsen, und du kommst **jeden Tag** an dein Geld. Bezahlen kannst du damit nicht. Du überweist es erst auf dein Girokonto.
 
-Die Unterschiede sind riesig. Anfang Dezember 2026 gab es im Schnitt **2,24 Prozent**, bei Sparkassen im Schnitt nur **0,57 Prozent**. Die besten Angebote lagen über 4 Prozent.
+Die Unterschiede sind riesig. Anfang Dezember 2026 gab es im Schnitt **2,24 Prozent**, bei Sparkassen oft nur rund **0,5 Prozent**. Die besten Angebote lagen über 4 Prozent.
 
 > Achtung: Die Spitzenzinsen sind oft **Lockzinsen**. Sie gelten nur für neue Kunden und nur ein paar Monate. Danach fällt der Zins oft auf 1 Prozent oder weniger. Tagesgeldzinsen darf die Bank jederzeit ändern.
 
 ! Beispiel: Ein Jahr lang 2.000 Euro
 Girokonto mit 0 Prozent: 0 Euro.
-Tagesgeld mit 0,57 Prozent: rund 11 Euro.
+Tagesgeld mit 0,5 Prozent: rund 10 Euro.
 Tagesgeld mit 2,24 Prozent: rund 45 Euro.
 
 # Festgeld: Finger weg bis zum Schluss
@@ -58,7 +58,7 @@ Viele kommen mit zwei Konten gut zurecht: ein Girokonto für den Alltag und ein 
 - Ein P-Konto schützt 1.590 Euro im Monat vor Pfändung
 
 + Ausführlich: Quellen
-Stiftung Warentest: Tagesgeld und Festgeld im Vergleich, Dezember 2026.
+tagesgeldvergleich.net: Durchschnittszinsen für Tagesgeld und Festgeld, Dezember 2026.
 BaFin: Zahlungskonten, Basiskonto. Zahlungskontengesetz.
 Bundesministerium der Justiz: Pfändungsfreigrenzen ab Juli 2026.
 Stand der Zahlen: Dezember 2026.
