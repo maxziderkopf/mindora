@@ -83,6 +83,7 @@ mark { background: linear-gradient(180deg, transparent 55%, rgba(255, 204, 77, 0
 .row.between { justify-content: space-between; }
 .col { display: flex; flex-direction: column; gap: 10px; }
 .grow { flex: 1; min-width: 0; }
+.row.wrap > .btn.grow { flex-basis: auto; } /* sonst wird der Knopf gequetscht, statt dass die Reihe umbricht */
 .stack > * + * { margin-top: 14px; }
 .stack-lg > * + * { margin-top: 22px; }
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
