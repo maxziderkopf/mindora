@@ -1,7 +1,7 @@
 // Quizmodus im Stil einer Fahrschul-App: sofortiges Feedback, Erklärungen, Fehlerwiederholung, sichtbarer Lernstand.
 import { useEffect, useMemo, useState } from 'react';
 import { Check, CheckCircle2, RotateCcw, Settings2, Volume2, X, XCircle, Zap } from 'lucide-react';
-import { lessonOrder, scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
+import { lessonOrder, nachPlatz, scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { gradeQuestion, correctAnswerText } from '../lib/answerCheck';
 import { record, startStudyTimer } from '../lib/activity';
@@ -40,7 +40,7 @@ export function selectQuestions(scope: string, cfg: Config): Question[] {
     // Reihenfolge wie in der App: Fächer, Themen, Kapitel
     const faecher = Object.values(state.subjects).sort((a, b) => a.order - b.order);
     const platz = new Map(faecher.flatMap((s) => lessonOrder(s.id)).map((n, i) => [n.id, i]));
-    return pool.sort((a, b) => (platz.get(a.nodeId) ?? 0) - (platz.get(b.nodeId) ?? 0) || a.createdAt - b.createdAt).slice(0, cfg.count || undefined);
+    return pool.sort((a, b) => (platz.get(a.nodeId) ?? 0) - (platz.get(b.nodeId) ?? 0) || nachPlatz(a, b)).slice(0, cfg.count || undefined);
   }
   // gewichtete Zufallsauswahl: Fehler und Neues zuerst, Sicheres seltener
   const weight = (q: Question) => {

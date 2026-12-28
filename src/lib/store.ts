@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import * as db from './db';
 import {
   COLLECTIONS,
+  type Base,
   type Card,
   type CollectionName,
   type Collections,
@@ -108,10 +109,15 @@ export function memo<T>(fn: () => T): () => T {
 export const uid = () =>
   (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`).replace(/-/g, '').slice(0, 16);
 
+/** Reihenfolge wie im Lernstoff, Eigenes danach. */
+export const nachPlatz = (a: Base, b: Base) => (a.order ?? 1e6) - (b.order ?? 1e6) || a.createdAt - b.createdAt;
+
 export async function loadState() {
   const results = await Promise.all(COLLECTIONS.map((c) => db.getAll(c)));
   COLLECTIONS.forEach((c, i) => {
     const map: Record<string, any> = {};
+    // Der Gerätespeicher gibt alles nach Kennung sortiert zurück
+    if (c === 'questions' || c === 'cards' || c === 'exercises') results[i].sort(nachPlatz);
     for (const item of results[i]) map[item.id] = item;
     (state as any)[c] = map;
   });

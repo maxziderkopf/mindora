@@ -9,6 +9,8 @@ export interface Base {
   updatedAt: number;
   /** Aus welchem Inhaltspaket der Eintrag stammt (fehlt bei eigenen Einträgen). */
   packId?: string;
+  /** Platz im Lernstoff (fehlt bei eigenen Fragen, Karten und Aufgaben, die kommen danach). */
+  order?: number;
 }
 
 export interface Subject extends Base {

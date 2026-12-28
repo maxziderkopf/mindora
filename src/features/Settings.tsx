@@ -250,6 +250,7 @@ export function SettingsPage() {
         </section>
         )}
         {!bereich && <p className="tiny muted center">Mindora 2.0 · alle Daten bleiben auf deinem Gerät{state.profile.lastSync ? ` · zuletzt synchronisiert ${relTime(state.profile.lastSync)}` : ''}</p>}
+        {!bereich && <p className="tiny muted center">Flaggen am PC: <a href="https://github.com/twitter/twemoji" target="_blank" rel="noreferrer">Twemoji</a> von Twitter, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer">CC BY 4.0</a></p>}
       </div>
       <VoiceSheet open={voices} onClose={() => setVoices(false)} />
     </>

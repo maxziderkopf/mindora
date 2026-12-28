@@ -3,8 +3,11 @@ import { registerSW } from 'virtual:pwa-register';
 import '@fontsource-variable/inter';
 import './styles/global.css';
 import { App } from './App';
+import { ladeFlaggen } from './lib/flaggen';
 import { loadState, toast } from './lib/store';
 import { startAutoSync } from './lib/sync';
+
+ladeFlaggen();
 
 // Installations-Aufforderung merken (für den Button in den Einstellungen)
 window.addEventListener('beforeinstallprompt', (e) => {

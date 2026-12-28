@@ -1,7 +1,7 @@
 // Übungsmodus: Aufgaben lösen, Rechenweg eingeben und Zeile für Zeile prüfen lassen, Hilfen schrittweise.
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronRight, CircleHelp, Eye, HelpCircle, Lightbulb, XCircle } from 'lucide-react';
-import { scopeLabel, scopeNodeIds, state, useStore, updateProfile } from '../lib/store';
+import { nachPlatz, scopeLabel, scopeNodeIds, state, useStore, updateProfile } from '../lib/store';
 import { navigate } from '../lib/router';
 import { checkExercise, checkSteps, type StepStatus } from '../lib/answerCheck';
 import { record, startStudyTimer } from '../lib/activity';
@@ -16,7 +16,7 @@ export function PracticePage({ scope }: { scope: string }) {
   useStore();
   const list = useMemo(() => {
     const ids = new Set(scopeNodeIds(scope));
-    return Object.values(state.exercises).filter((e) => ids.has(e.nodeId)).sort((a, b) => a.difficulty - b.difficulty || a.createdAt - b.createdAt);
+    return Object.values(state.exercises).filter((e) => ids.has(e.nodeId)).sort((a, b) => a.difficulty - b.difficulty || nachPlatz(a, b));
   }, [scope]);
   const [i, setI] = useState(0);
   const [solvedCount, setSolved] = useState(0);

@@ -27,6 +27,9 @@ und veröffentlicht sie auf GitHub Pages.
 Danach läuft die App ohne Internet. Neue Versionen werden beim nächsten Öffnen mit Internet angeboten
 („Neue Version verfügbar – jetzt aktualisieren“). Die Lerndaten bleiben dabei auf dem Gerät.
 
+Chrome und Edge haben unter Windows keine Flaggen und zeigen nur Buchstaben. Dort lädt `src/lib/flaggen.ts` eine kleine
+Flaggen-Schrift nach (`src/assets/flaggen/`, 78 KB, aus `country-flag-emoji-polyfill` 0.1.10; Bilder: Twemoji, CC BY 4.0).
+
 Icons neu erzeugen (aus `design/icon/mindora-icon.svg`): `node scripts/make-icons.mjs`
 
 ## Eigener Stoff: der Ordner `inhalte/`

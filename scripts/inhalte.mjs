@@ -256,6 +256,8 @@ export function baueThema(ordner) {
     }
   };
   walk(ordner, null, []);
+  // Platz im Lernstoff merken, der Gerätespeicher sortiert sonst alphabetisch nach Kennung
+  for (const liste of [pack.questions, pack.cards, pack.exercises]) liste.forEach((x, i) => (x.order = i));
   const hash = crypto.createHash('sha1').update(JSON.stringify(pack)).digest('hex');
   pack.version = parseInt(hash.slice(0, 8), 16) || 1;
   return pack;

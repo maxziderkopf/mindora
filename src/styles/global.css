@@ -28,7 +28,8 @@
   --radius-lg: 24px;
   --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
-  --font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* „Flaggen“ gibt es nur, wo der Browser keine eigenen Flaggen hat (lib/flaggen.ts) */
+  --font: 'Flaggen', 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, monospace;
   --nav-h: 64px;
   --player-h: 0px;
@@ -418,6 +419,8 @@ button.chip:hover { background: rgba(255,255,255,0.1); }
 .summary h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .formula { padding: 16px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--border); text-align: center; overflow-x: auto; }
 .formula .katex { font-size: 1.25em; }
+/* Die großen Flaggen in den Fragen sind Formeln ($\Huge\text{🇮🇸}$), deshalb gehört die Flaggen-Schrift auch hierher */
+html .katex { font-family: 'Flaggen', KaTeX_Main, math, 'Times New Roman', serif; }
 .formula .caption, .visual .caption, figure figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 8px; text-align: center; }
 .deeper { border: 1px dashed var(--border-strong); border-radius: 16px; }
 .deeper summary { cursor: pointer; padding: 12px 14px; font-weight: 650; color: var(--accent-2); list-style: none; display: flex; align-items: center; gap: 8px; }
