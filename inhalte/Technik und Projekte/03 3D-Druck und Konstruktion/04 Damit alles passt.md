@@ -5,7 +5,7 @@ beschreibung: Spiel, Passungen und warum gedruckte Löcher zu klein werden
 Du konstruierst einen Bolzen mit 10 Millimetern und ein Loch mit 10 Millimetern. Nach dem Druck geht nichts zusammen. Das ist kein Fehler des Druckers, sondern normal:
 
 - Ein guter Hobby-Drucker trifft das Maß auf etwa **0,2 Millimeter** genau.
-- **Löcher** werden fast immer etwas zu klein, weil das Plastik beim Abkühlen schrumpft und nach innen zieht.
+- **Löcher** werden meist etwas zu klein, weil das Plastik beim Abkühlen schrumpft und nach innen zieht. Manche neuen Drucker gleichen das von selbst aus, dann kann ein Loch auch etwas zu weit werden.
 - Die **erste Schicht** wird breit gequetscht.
 
 > Merke: Zwei Teile, die ineinander sollen, brauchen Luft dazwischen. Diese Luft heißt **Spiel**.
@@ -53,7 +53,7 @@ ABS und ASA schrumpfen deutlich mehr als PLA.
 
 = Zusammenfassung
 - Gleiche Maße passen nie ineinander, es braucht Spiel
-- Löcher werden zu klein, die erste Schicht zu breit
+- Löcher werden meist zu klein, die erste Schicht zu breit
 - Stecken: 0,2 bis 0,3 mm, frei bewegen: 0,4 bis 0,5 mm
 - Erst ein kleines Testteil drucken
 - Fase gegen den Elefantenfuß

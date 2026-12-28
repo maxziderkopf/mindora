@@ -41,7 +41,7 @@ Bei Monaco und Indonesien hilft im Quiz nur Raten, darum fragt dich diese App ni
 
 # Flaggen ändern sich
 
-Flaggen sind nicht für die Ewigkeit. **Syrien** bekam 2025 nach dem Sturz des Diktators Assad eine neue. **Honduras** wechselte 2026 zurück zu einem dunkleren Blau, und **Nordkorea** machte im selben Jahr die weißen Streifen breiter.
+Flaggen sind nicht für die Ewigkeit. **Syrien** bekam 2025 nach dem Sturz des Diktators Assad eine neue. In **Honduras** weht seit 2026 wieder ein dunkleres Blau, auch wenn im Gesetz weiter Türkis steht. **Nordkorea** machte im selben Jahr die weißen Streifen breiter und die Flagge etwas kürzer.
 
 > Info: Manche Handys zeigen von solchen Flaggen noch die alte Version. Darum fragt dich das Quiz bei Syrien, Honduras, Nordkorea, Kirgisistan und Afghanistan nicht nach dem Bild.
 
@@ -58,7 +58,7 @@ Flaggen sind nicht für die Ewigkeit. **Syrien** bekam 2025 nach dem Sturz des D
 Auswärtiges Amt: Verzeichnis der Staatennamen und Hauptstädte.
 Vereinte Nationen: Liste der Mitgliedsstaaten (Stand 2026).
 CIA World Factbook, Britannica und Bundeszentrale für politische Bildung: Angaben zu Städten, Geschichte und Flaggen.
-The Flag Institute und Te Ara: Bedeutung und Geschichte einzelner Flaggen. NK News: neue Flagge Nordkoreas 2026.
+The Flag Institute und Te Ara: Bedeutung und Geschichte einzelner Flaggen. NK News: neue Flagge Nordkoreas 2026. El Heraldo: Blau der Flagge von Honduras 2026.
 Karten: Natural Earth (gemeinfrei), vereinfacht. Flaggenbilder: flag-icons (MIT-Lizenz), alle im gleichen Format gezeigt.
 
 ```fragen
@@ -74,7 +74,7 @@ Karten: Natural Earth (gemeinfrei), vereinfacht. Flaggenbilder: flag-icons (MIT-
   { "frage": "Australien oder Neuseeland? Achte auf die Sterne.\n$\\Huge\\text{🇳🇿}$", "richtig": "Neuseeland", "falsch": ["Australien"], "erklaerung": "Rote Sterne bedeuten **Neuseeland**, weiße Sterne Australien.", "schwierigkeit": 1 },
   { "frage": "Guinea oder Mali? Womit beginnt die Flagge?\n$\\Huge\\text{🇬🇳}$", "richtig": "Guinea", "falsch": ["Mali"], "erklaerung": "**Guinea** beginnt links mit Rot, Mali mit Grün.", "schwierigkeit": 3 },
   { "frage": "Was ist an der Flagge von Paraguay besonders?", "richtig": "Vorder- und Rückseite zeigen verschiedene Wappen", "falsch": ["Sie ist als einzige Flagge der Welt rund", "Sie darf nur einmal im Jahr gehisst werden", "Sie besteht aus zwei übereinander genähten Dreiecken"], "erklaerung": "Auf der Rückseite siehst du ein anderes **Wappen** als vorne.", "schwierigkeit": 2 },
-  { "frage": "Welche beiden Länder haben ihre Flagge 2026 verändert?", "richtig": ["Honduras", "Nordkorea"], "falsch": ["Kanada", "Japan", "Brasilien"], "erklaerung": "Honduras nahm ein dunkleres **Blau**, Nordkorea machte die weißen Streifen breiter.", "schwierigkeit": 3 }
+  { "frage": "Welche beiden Länder haben ihre Flagge 2026 verändert?", "richtig": ["Honduras", "Nordkorea"], "falsch": ["Kanada", "Japan", "Brasilien"], "erklaerung": "In Honduras weht wieder ein dunkleres **Blau**, Nordkorea machte die weißen Streifen breiter.", "schwierigkeit": 3 }
 ]
 ```
 

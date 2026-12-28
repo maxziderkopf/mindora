@@ -29,6 +29,8 @@ In der Mitte Afrikas wächst der zweitgrößte Regenwald der Erde. Weiter östli
 - **Dschibuti**: Dschibuti. Land und Hauptstadt heißen gleich.
 - **Somalia**: Mogadischu. Kein anderes Land auf dem afrikanischen Festland hat eine so lange Küste.
 
+> Info: Die Linie im Norden von Somalia zeigt **Somaliland**. Es regiert sich seit 1991 selbst, aber fast kein Staat erkennt es an.
+
 # Ostafrika
 
 - **Kenia**: Nairobi. Gleich am Stadtrand leben Löwen in einem Nationalpark.
@@ -67,7 +69,7 @@ Auch hier begegnen dir oft **Grün, Gelb und Rot**. **Äthiopien** war das groß
 Auswärtiges Amt: Verzeichnis der Staatennamen und Hauptstädte.
 Vereinte Nationen: Liste der Mitgliedsstaaten (Stand 2026).
 CIA World Factbook, Britannica und Bundeszentrale für politische Bildung: Angaben zu Städten, Geschichte und Flaggen.
-Bundeszentrale für politische Bildung: Völkermord in Ruanda.
+Bundeszentrale für politische Bildung: Völkermord in Ruanda. Al Jazeera (Dezember 2025): Anerkennung von Somaliland.
 Karten: Natural Earth (gemeinfrei), vereinfacht. Flaggenbilder: flag-icons (MIT-Lizenz), alle im gleichen Format gezeigt.
 
 ```fragen

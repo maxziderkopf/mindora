@@ -7,7 +7,7 @@ beschreibung: Reimschemata, Klangmittel, Volksliedstrophe, Terzine, Stanze, Sone
 # Reimschemata
 Gleiche Buchstaben = Verse, die sich reimen.
 
-- **Paarreim** aabb (Hügel – Igel)
+- **Paarreim** aabb (Haus – Maus)
 - **Kreuzreim** abab
 - **Umarmender Reim** abba
 - **Schweifreim** aabccb
@@ -76,7 +76,7 @@ Das **Sonett** („Klinggedicht“, aus Italien) hat **14 Verse** = 2 Quartette 
 ```fragen
 [
   { "frage": "Welches Reimschema ist ein Kreuzreim?", "richtig": "abab", "falsch": ["aabb", "abba", "aabccb"], "erklaerung": "Kreuzreim = abab, die Reime liegen über Kreuz." },
-  { "frage": "Wie heißt das Reimschema aabb?", "antwort": ["Paarreim"], "erklaerung": "Paarreim: Je zwei Verse nebeneinander reimen sich (Hügel – Igel)." },
+  { "frage": "Wie heißt das Reimschema aabb?", "antwort": ["Paarreim"], "erklaerung": "Paarreim: Je zwei Verse nebeneinander reimen sich (Haus – Maus)." },
   { "frage": "abba ist ein …", "richtig": "umarmender Reim", "falsch": ["Kreuzreim", "Paarreim", "Schweifreim"], "erklaerung": "Die äußeren a-Verse „umarmen“ die inneren b-Verse." },
   { "frage": "Wie heißt das Reimschema aabccb?", "richtig": "Schweifreim", "falsch": ["verschränkter Reim", "umarmender Reim", "Kreuzreim"], "erklaerung": "Schweifreim = aabccb. Der verschränkte Reim ist abc abc." },
   { "frage": "Bestimme das Reimschema: Pferde / gedacht / Erde / Nacht", "richtig": "abab – Kreuzreim", "falsch": ["aabb – Paarreim", "abba – umarmender Reim", "abc abc – verschränkter Reim"], "erklaerung": "Pferde – Erde (a), gedacht – Nacht (b): abab." },
@@ -97,7 +97,7 @@ Das **Sonett** („Klinggedicht“, aus Italien) hat **14 Verse** = 2 Quartette 
 
 ```karten
 Reim :: Gleichklang am Anfang oder Ende von Wörtern; meist ist der Endreim gemeint
-Paarreim :: aabb (Hügel – Igel)
+Paarreim :: aabb (Haus – Maus)
 Kreuzreim :: abab
 Umarmender Reim :: abba
 Schweifreim :: aabccb

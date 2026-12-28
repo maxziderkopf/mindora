@@ -41,7 +41,7 @@ Auf der einen Seite des Pazifiks liegt **Südamerika** mit nur zwölf Ländern. 
 - **Vanuatu**: Port Vila. Auf den Inseln gibt es mehrere aktive Vulkane.
 - **Mikronesien**: Palikir. Liegt auf der Insel Pohnpei, mitten im Pazifik.
 - **Marshallinseln**: Majuro. Auf dem Bikini-Atoll testeten die USA ab 1946 Atombomben.
-- **Palau**: Ngerulmud. Die kleinste Hauptstadt der Welt: Hier wohnen nur rund 400 Menschen.
+- **Palau**: Ngerulmud. Die kleinste Hauptstadt der Welt: Im ganzen Bundesstaat rundherum leben nur rund 300 Menschen.
 - **Kiribati**: Süd-Tarawa. Die Inseln liegen so verstreut, dass sie alle vier Erdhälften berühren.
 - **Naoero**: Keine offizielle Hauptstadt, die Regierung sitzt im Bezirk Yaren. Bis 2026 hieß das Land Nauru, es ist der kleinste Inselstaat der Welt.
 - **Samoa**: Apia. Bis 1914 war die Inselgruppe deutsche Kolonie.
@@ -76,6 +76,7 @@ Zwei Familien helfen dir hier beim Erkennen:
 Auswärtiges Amt: Verzeichnis der Staatennamen und Hauptstädte.
 Vereinte Nationen: Liste der Mitgliedsstaaten (Stand 2026).
 CIA World Factbook, Britannica und Bundeszentrale für politische Bildung: Angaben zu Städten, Geschichte und Flaggen.
+Volkszählung 2020 in Palau: Bundesstaat Melekeok.
 Karten: Natural Earth (gemeinfrei), vereinfacht. Flaggenbilder: flag-icons (MIT-Lizenz), alle im gleichen Format gezeigt.
 
 ```fragen
@@ -126,7 +127,7 @@ Karten: Natural Earth (gemeinfrei), vereinfacht. Flaggenbilder: flag-icons (MIT-
   { "frage": "Welches Land hat diese Flagge?\n$\\Huge\\text{🇫🇲}$", "richtig": "Mikronesien", "falsch": ["Palau", "Tuvalu", "Marshallinseln"], "erklaerung": "**Mikronesien**: Hellblau mit vier weißen Sternen. Hauptstadt: Palikir.", "schwierigkeit": 3 },
   { "frage": "Wie heißt die Hauptstadt der Marshallinseln?", "richtig": "Majuro", "falsch": ["Palikir", "Süd-Tarawa", "Ngerulmud"], "erklaerung": "**Majuro**. Auf dem Bikini-Atoll testeten die USA ab 1946 Atombomben.", "schwierigkeit": 3 },
   { "frage": "Welches Land hat diese Flagge?\n$\\Huge\\text{🇲🇭}$", "richtig": "Marshallinseln", "falsch": ["Salomonen", "Naoero", "Mikronesien"], "erklaerung": "**Marshallinseln**: Blau, zwei Strahlen in Orange und Weiß, darüber ein weißer Stern. Hauptstadt: Majuro.", "schwierigkeit": 3 },
-  { "frage": "Wie heißt die Hauptstadt von Palau?", "richtig": "Ngerulmud", "falsch": ["Palikir", "Majuro", "Funafuti"], "erklaerung": "**Ngerulmud**. Die kleinste Hauptstadt der Welt: Hier wohnen nur rund 400 Menschen.", "schwierigkeit": 3 },
+  { "frage": "Wie heißt die Hauptstadt von Palau?", "richtig": "Ngerulmud", "falsch": ["Palikir", "Majuro", "Funafuti"], "erklaerung": "**Ngerulmud**. Die kleinste Hauptstadt der Welt: Im ganzen Bundesstaat rundherum leben nur rund 300 Menschen.", "schwierigkeit": 3 },
   { "frage": "Welches Land hat diese Flagge?\n$\\Huge\\text{🇵🇼}$", "richtig": "Palau", "falsch": ["Mikronesien", "Naoero", "Kiribati"], "erklaerung": "**Palau**: Ein gelber Vollmond auf Hellblau. Hauptstadt: Ngerulmud.", "schwierigkeit": 3 },
   { "frage": "Wie heißt die Hauptstadt von Kiribati?", "richtig": "Süd-Tarawa", "falsch": ["Funafuti", "Majuro", "Apia"], "erklaerung": "**Süd-Tarawa**. Die Inseln liegen so verstreut, dass sie alle vier Erdhälften berühren.", "schwierigkeit": 3 },
   { "frage": "Welches Land hat diese Flagge?\n$\\Huge\\text{🇰🇮}$", "richtig": "Kiribati", "falsch": ["Vanuatu", "Papua-Neuguinea", "Tonga"], "erklaerung": "**Kiribati**: Ein goldener Vogel über der aufgehenden Sonne und dem Meer. Hauptstadt: Süd-Tarawa.", "schwierigkeit": 3 },
@@ -161,7 +162,7 @@ Hauptstadt der Salomonen?\n$\Huge\text{🇸🇧}$ :: Honiara\nLiegt auf der Inse
 Hauptstadt von Vanuatu?\n$\Huge\text{🇻🇺}$ :: Port Vila\nAuf den Inseln gibt es mehrere aktive Vulkane.
 Hauptstadt von Mikronesien?\n$\Huge\text{🇫🇲}$ :: Palikir\nLiegt auf der Insel Pohnpei, mitten im Pazifik.
 Hauptstadt der Marshallinseln?\n$\Huge\text{🇲🇭}$ :: Majuro\nAuf dem Bikini-Atoll testeten die USA ab 1946 Atombomben.
-Hauptstadt von Palau?\n$\Huge\text{🇵🇼}$ :: Ngerulmud\nDie kleinste Hauptstadt der Welt: Hier wohnen nur rund 400 Menschen.
+Hauptstadt von Palau?\n$\Huge\text{🇵🇼}$ :: Ngerulmud\nDie kleinste Hauptstadt der Welt: Im ganzen Bundesstaat rundherum leben nur rund 300 Menschen.
 Hauptstadt von Kiribati?\n$\Huge\text{🇰🇮}$ :: Süd-Tarawa\nDie Inseln liegen so verstreut, dass sie alle vier Erdhälften berühren.
 Welches Land hat diese Flagge?\n$\Huge\text{🇳🇷}$ :: Naoero\nBlau mit gelbem Strich, dem Äquator, darunter ein weißer Stern.
 Hauptstadt von Samoa?\n$\Huge\text{🇼🇸}$ :: Apia\nBis 1914 war die Inselgruppe deutsche Kolonie.

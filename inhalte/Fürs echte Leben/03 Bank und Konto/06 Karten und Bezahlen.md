@@ -52,7 +52,7 @@ Bargeld hat echte Vorteile: Es funktioniert bei Stromausfall, hinterlässt keine
 # Im Ausland
 In Ländern mit Euro kostet die Kartenzahlung nichts extra. In anderen Ländern fragt das Gerät oft: „In Euro oder in Landeswährung?“
 
-> Merke: Immer die **Landeswährung** wählen. Sonst rechnet der Automatenbetreiber selbst um, bis zu 10 Prozent schlechter als deine Bank.
+> Merke: Immer die **Landeswährung** wählen. Sonst rechnet der Automatenbetreiber selbst um, oft rund 10 Prozent schlechter als deine Bank.
 
 Eine zweite Karte an einem anderen Ort ist im Urlaub Gold wert.
 
@@ -97,7 +97,7 @@ Kreditkarte :: Einkäufe werden gesammelt und einmal im Monat abgebucht
 Prepaidkarte :: vorher aufladen, nur so viel ausgeben
 Teilzahlung bei Kreditkarten :: nur ein kleiner Teil wird abgebucht\nder Rest kostet hohe Zinsen
 Kontaktlos ohne PIN :: bis 50 Euro\nnach 5 Zahlungen oder 150 Euro wieder mit PIN
-Euro oder Landeswährung? :: immer Landeswährung\nsonst bis 10 Prozent teurer
+Euro oder Landeswährung? :: immer Landeswährung\nsonst oft rund 10 Prozent teurer
 Wero :: Bezahldienst europäischer Banken\nHandy zu Handy und erste Onlineshops
 Geld abheben im Supermarkt :: bis 200 Euro beim Einkauf
 Digitaler Euro :: Geld direkt von der EZB\ngeplant, frühestens 2029

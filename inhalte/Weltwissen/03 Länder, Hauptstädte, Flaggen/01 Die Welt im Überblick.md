@@ -18,7 +18,7 @@ Dann wird es knifflig. Den **Kosovo** erkennen gut hundert Staaten an, darunter 
 - **Größtes Land**: Russland mit rund 17 Millionen Quadratkilometern. Deutschland würde fast 48-mal hineinpassen.
 - **Kleinstes Land**: die Vatikanstadt mit nicht einmal einem halben Quadratkilometer. Das sind gut 60 Fußballfelder.
 - **Meiste Menschen**: Indien mit rund 1,47 Milliarden, dann China mit rund 1,41 Milliarden und weit dahinter die USA mit etwa 350 Millionen (Stand 2026).
-- **Kleinste Hauptstadt**: Ngerulmud in Palau mit nur rund 400 Menschen.
+- **Kleinste Hauptstadt**: Ngerulmud in Palau. Im ganzen Bundesstaat rundherum leben nur rund 300 Menschen.
 - **Höchster Regierungssitz**: La Paz in Bolivien auf über 3.600 Metern.
 
 # Die gemeinsten Hauptstadt-Fallen
@@ -64,7 +64,7 @@ Je verrückter das Bild, desto besser bleibt es hängen.
 Auswärtiges Amt: Verzeichnis der Staatennamen und Hauptstädte.
 Vereinte Nationen: Liste der Mitgliedsstaaten (Stand 2026).
 CIA World Factbook, Britannica und Bundeszentrale für politische Bildung: Angaben zu Städten, Geschichte und Flaggen.
-Al Jazeera, Associated Press und Britannica: Anerkennung von Kosovo, Taiwan und Palästina. Vereinte Nationen: Bevölkerungszahlen.
+Al Jazeera, Associated Press und Britannica: Anerkennung von Kosovo, Taiwan und Palästina. Vereinte Nationen: Bevölkerungszahlen. Volkszählung 2020 in Palau: Bundesstaat Melekeok.
 Karten: Natural Earth (gemeinfrei), vereinfacht. Flaggenbilder: flag-icons (MIT-Lizenz), alle im gleichen Format gezeigt.
 
 ```fragen

@@ -28,9 +28,9 @@ Deine Schule bekommt also Geld aus zwei Töpfen: Die Lehrkräfte bezahlt das Lan
 
 ~~~zeichnung Was der Bund 2027 ausgeben will, in Milliarden Euro
 <svg viewBox="0 0 360 158" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
-<rect x="152" y="12" width="162" height="26" fill="#4a7ebb"/><rect x="152" y="48" width="88" height="26" fill="#f0a04b"/><rect x="152" y="84" width="34" height="26" fill="#1a1a1a"/><rect x="152" y="120" width="161" height="26" fill="#c2c8d0"/>
+<rect x="152" y="12" width="162" height="26" fill="#4a7ebb"/><rect x="152" y="48" width="88" height="26" fill="#f0a04b"/><rect x="152" y="84" width="33" height="26" fill="#1a1a1a"/><rect x="152" y="120" width="161" height="26" fill="#c2c8d0"/>
 <g font-size="13" fill="#1a1a1a"><text x="8" y="30">Arbeit und Soziales</text><text x="8" y="66">Verteidigung</text><text x="8" y="102">Zinsen für Schulden</text><text x="8" y="138">alles andere</text></g>
-<g font-size="14" fill="#1a1a1a" font-weight="bold"><text x="320" y="30">203</text><text x="246" y="66">110</text><text x="192" y="102">42</text><text x="320" y="138">201</text></g>
+<g font-size="14" fill="#1a1a1a" font-weight="bold"><text x="320" y="30">203</text><text x="246" y="66">110</text><text x="192" y="102">41</text><text x="320" y="138">202</text></g>
 </svg>
 ~~~
 

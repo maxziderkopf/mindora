@@ -6,7 +6,7 @@ beschreibung: Falsche Plattformen, falsche Liebe, falsche Helfer und was du im E
 - Das Geld ist in Minuten am anderen Ende der Welt.
 - Viele haben von Reichtum durch Bitcoin **gehört**, kennen sich aber nicht aus.
 
-Betrug und Cyberkriminalität richten in Deutschland laut Finanzaufsicht **BaFin** rund **fünf Milliarden Euro** Schaden im Jahr an. Allein im Oktober 2025 wurden über 1.400 falsche Handelsseiten abgeschaltet. Ständig kommen neue dazu.
+Betrug richtet in Deutschland nach Schätzung der Finanzaufsicht **BaFin** rund **zehn Milliarden Euro** Schaden im Jahr an. Allein im Oktober 2025 wurden über 1.400 falsche Handelsseiten abgeschaltet. Ständig kommen neue dazu.
 
 # Masche 1: Die falsche Handelsplattform
 Das ist eine der häufigsten und teuersten Fallen.

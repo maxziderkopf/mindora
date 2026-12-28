@@ -10,7 +10,7 @@ Eine **Aktie** ist ein kleiner Anteil an einem Unternehmen. Du verdienst auf zwe
 Beides ist **nicht sicher**. Geht die Firma pleite, kann dein Geld komplett weg sein.
 
 # Alles auf eine Karte?
-Wer nur eine Aktie hat, wettet auf eine Firma. Besser ist es, viele zu besitzen. Das macht ein **ETF**: ein Korb voller Aktien, der einfach eine Liste (einen **Index**) nachbildet. Ein Fonds auf den „FTSE All-World“ steckt zum Beispiel in rund **4.200** Firmen aus der ganzen Welt.
+Wer nur eine Aktie hat, wettet auf eine Firma. Besser ist es, viele zu besitzen. Das macht ein **ETF**: ein Korb voller Aktien, der einfach eine Liste (einen **Index**) nachbildet. Ein Fonds auf den „FTSE All-World“ steckt zum Beispiel in über **4.200** Firmen aus der ganzen Welt.
 
 ! Beispiel: Eine Pleite im Korb
 Du hast 100 Euro in einer Firma, sie geht pleite: 100 Euro weg.

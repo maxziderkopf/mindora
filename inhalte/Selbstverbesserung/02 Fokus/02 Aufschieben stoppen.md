@@ -36,7 +36,7 @@ Wochenende: Puffer.
 In einem Versuch durften Studierende sich selbst Abgabetermine für drei Arbeiten setzen. Viele taten es freiwillig, und es half. Feste, **gleichmäßig verteilte** Termine von außen halfen noch mehr. Neuere Versuche fanden den Unterschied weniger deutlich. Sicher ist: Ein Termin, den **jemand anderes kennt**, ist schwerer zu verschieben. Sag also einem Freund, was du ihm wann schickst.
 
 # Verzeih dir
-Eine Studie begleitete 134 Erstsemester. Wer sich das Aufschieben vor der ersten Prüfung **verzieh**, schob vor der zweiten weniger auf und schrieb bessere Noten. Wer sich quält, verbindet die Aufgabe mit noch mehr schlechten Gefühlen und weicht ihr erst recht aus.
+Eine Studie begleitete 119 Erstsemester. Wer sich das Aufschieben vor der ersten Prüfung **verzieh**, schob vor der zweiten weniger auf und schrieb bessere Noten. Wer sich quält, verbindet die Aufgabe mit noch mehr schlechten Gefühlen und weicht ihr erst recht aus.
 
 = Zusammenfassung
 - Aufschieben = freiwillig verzögern, obwohl man die Nachteile kennt
@@ -59,7 +59,7 @@ Ghibellini und Meier (2025), Humanities and Social Sciences Communications: Dran
   { "frage": "Warum fühlt sich Aufschieben im ersten Moment gut an?", "richtig": "Das unangenehme Gefühl ist sofort weg.", "falsch": ["Die Aufgabe wird von allein kleiner.", "Man hat danach mehr Zeit als vorher.", "Das Gehirn arbeitet im Schlaf daran weiter."], "erklaerung": "Es ist schnelle Stimmungsreparatur. Die Rechnung kommt später." },
   { "frage": "Welcher erste Schritt ist am besten?", "richtig": "Datei anlegen und drei Fragen aufschreiben", "falsch": ["bis heute Abend das ganze Referat schaffen", "sich fest vornehmen, bald anzufangen", "erst das ganze Zimmer aufräumen"], "erklaerung": "Konkret, winzig und sofort machbar." },
   { "frage": "Bring das Vorgehen für ein Referat in eine sinnvolle Reihenfolge.", "reihenfolge": ["Fragen aufschreiben", "Quellen suchen", "Stichpunkte sammeln", "Folien machen", "laut üben"], "erklaerung": "Erst denken, dann suchen, dann gestalten und zum Schluss üben." },
-  { "frage": "Was fand die Studie mit 134 Erstsemestern?", "richtig": "Wer sich verzieh, schob danach weniger auf.", "falsch": ["Wer sich bestrafte, schrieb danach bessere Noten.", "Wer sich verzieh, wurde immer nachlässiger.", "Noten und Aufschieben hatten nichts miteinander zu tun."], "erklaerung": "Selbstvorwürfe machen die Aufgabe nur noch unangenehmer." },
+  { "frage": "Was fand die Studie mit 119 Erstsemestern?", "richtig": "Wer sich verzieh, schob danach weniger auf.", "falsch": ["Wer sich bestrafte, schrieb danach bessere Noten.", "Wer sich verzieh, wurde immer nachlässiger.", "Noten und Aufschieben hatten nichts miteinander zu tun."], "erklaerung": "Selbstvorwürfe machen die Aufgabe nur noch unangenehmer." },
   { "frage": "Welche Tricks helfen gegen Aufschieben?", "richtig": ["fünf Minuten anfangen", "Aufgabe zerlegen", "jemandem den Termin sagen"], "falsch": ["auf mehr Lust warten"], "erklaerung": "Die Lust kommt meist erst beim Machen." },
   { "frage": "Der erste Entwurf sollte sofort perfekt sein, sonst lohnt er sich nicht.", "wahr": false, "erklaerung": "Schlecht anfangen ist erlaubt. Verbessern ist leichter als Anfangen." },
   { "frage": "Wie groß sollte ein Teilschritt höchstens sein, damit man ihn leicht anfängt?", "richtig": "etwa 30 Minuten", "falsch": ["etwa 5 Stunden", "etwa einen ganzen Tag", "genau eine Woche"], "erklaerung": "Kleine Schritte sind überschaubar. Die 30 Minuten sind eine Faustregel." },

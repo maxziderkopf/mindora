@@ -29,7 +29,7 @@ Hier werden zwei Wörter ständig verwechselt:
 - **Gewährleistung**: dein **gesetzliches** Recht gegenüber dem **Händler**, zwei Jahre lang.
 - **Garantie**: ein **freiwilliges** Extra, meist vom Hersteller, mit eigenen Regeln.
 
-Geht etwas kaputt, muss der Händler zuerst **reparieren oder ersetzen**. In den ersten **zwölf Monaten** hast du einen großen Vorteil: Der Händler müsste beweisen, dass der Fehler am Anfang noch nicht da war. Danach liegt der Beweis eher bei dir.
+Geht etwas kaputt, muss der Händler zuerst **reparieren oder ersetzen**. Wählst du die Reparatur, verlängert sich die Gewährleistung einmal um **ein Jahr**. Das gilt für alles, was du seit dem 31. Juli 2026 gekauft hast. In den ersten **zwölf Monaten** hast du einen großen Vorteil: Der Händler müsste beweisen, dass der Fehler am Anfang noch nicht da war. Danach liegt der Beweis eher bei dir.
 
 ! Beispiel: Kopfhörer nach acht Monaten kaputt
 Verkäufer: „Da müssen Sie sich an den Hersteller wenden.“
@@ -56,7 +56,7 @@ Seit Juli 2022 brauchen Anbieter einen **Kündigungsknopf**, wenn man den Vertra
 + Ausführlich: Quellen
 Bürgerliches Gesetzbuch, Paragraf 110; Verbraucherzentrale und Europäisches Verbraucherzentrum: Verträge von Minderjährigen.
 Verbraucherzentrale (2026): Widerrufsknopf seit Juni 2026. Paragraf 312g BGB: Ausnahmen.
-Verbraucherzentrale (Stand September 2026): Gewährleistung und Garantie.
+Verbraucherzentrale (Stand September 2026): Gewährleistung und Garantie, Recht auf Reparatur seit 31. Juli 2026.
 Paragraf 312k BGB, Industrie- und Handelskammern: Kündigungsknopf.
 Das ist Allgemeinwissen und keine Rechtsberatung.
 

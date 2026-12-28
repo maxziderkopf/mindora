@@ -58,7 +58,7 @@ Forscher spielten Leuten 2018 denselben Vortrag vor, einmal mit gutem und einmal
 - Schlechter Ton lässt dich weniger klug wirken
 
 + Ausführlich: Quellen
-Barratt und andere (2016), Perception: Kuleschow-Versuch mit kleinem Effekt. Andere Wiederholungen (1992 und 2017) fanden keinen klaren.
+Barratt und andere (2016), Perception: Kuleschow-Versuch mit kleinem Effekt. Eine Wiederholung von 1992 fand keinen Effekt, eine von 2017 nur bei Angst-Szenen.
 Walter Murch, „In the Blink of an Eye“: Regeln für den Schnitt mit Gewichtung.
 Newman und Schwarz (2018), Science Communication: „Good Sound, Good Research“.
 Die Tontipps sind übliche Praxis beim Aufnehmen.

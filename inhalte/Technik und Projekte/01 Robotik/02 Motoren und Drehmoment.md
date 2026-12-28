@@ -15,7 +15,7 @@ Vier Teile: ein kleiner Gleichstrommotor, ein **Getriebe**, ein Drehwiderstand (
 ~~~zeichnung Alle 20 Millisekunden kommt ein Puls
 <svg viewBox="0 0 360 172" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
 <g fill="none" stroke="#4a7ebb" stroke-width="3"><path d="M96 44 H 106 V 16 H 126 V 44 H 240"/><path d="M96 96 H 106 V 68 H 136 V 96 H 240"/><path d="M96 148 H 106 V 120 H 146 V 148 H 240"/></g>
-<g font-size="13" fill="#1a1a1a"><text x="6" y="35">1 ms</text><text x="6" y="87">1,5 ms</text><text x="6" y="139">2 ms</text><text x="252" y="35">ganz links</text><text x="252" y="87" font-weight="700">Mitte</text><text x="252" y="139">ganz rechts</text><text x="180" y="168" text-anchor="middle">ms = Millisekunden</text></g>
+<g font-size="13" fill="#1a1a1a"><text x="6" y="35">1 ms</text><text x="6" y="87">1,5 ms</text><text x="6" y="139">2 ms</text><text x="252" y="35">eine Seite</text><text x="252" y="87" font-weight="700">Mitte</text><text x="252" y="139">andere Seite</text><text x="180" y="168" text-anchor="middle">ms = Millisekunden</text></g>
 </svg>
 ~~~
 
