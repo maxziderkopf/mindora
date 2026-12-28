@@ -5,12 +5,20 @@ import { getBlob, putBlob } from './db';
 import { descendantIds, nodePath, state, upsert } from './store';
 import type { ID, Material } from './types';
 
-export type PageError = 'offline' | 'fehlt';
+export type PageError = 'offline' | 'fehlt' | 'voll';
+
+function merkeGespeichert(id: ID) {
+  const m = state.materials[id];
+  if (m && !m.hasBlob) upsert('materials', { ...m, hasBlob: true });
+}
 
 /** Liefert die Originaldatei – aus dem Gerätespeicher oder frisch geladen. */
 export async function loadPage(m: Material): Promise<Blob | PageError> {
-  const da = await getBlob(m.id);
-  if (da) return da;
+  const da = await getBlob(m.id).catch(() => undefined);
+  if (da) {
+    merkeGespeichert(m.id);
+    return da;
+  }
   if (!m.remote) return 'fehlt';
   let data: ArrayBuffer;
   try {
@@ -20,14 +28,14 @@ export async function loadPage(m: Material): Promise<Blob | PageError> {
   } catch {
     return 'offline';
   }
+  const blob = new Blob([data], { type: m.mime });
   try {
-    const blob = new Blob([data], { type: m.mime });
     await putBlob(m.id, blob);
-    if (state.materials[m.id]) upsert('materials', { ...state.materials[m.id], hasBlob: true });
-    return blob;
+    merkeGespeichert(m.id);
   } catch {
-    return 'fehlt';
+    // Speicher voll: Die Seite lässt sich trotzdem ansehen, sie bleibt nur nicht auf dem Gerät.
   }
+  return blob;
 }
 
 const alleSeiten = () => Object.values(state.materials).filter((m) => m.remote);
@@ -49,7 +57,12 @@ export async function downloadPages() {
   let error: PageError | undefined;
   for (const m of alleSeiten().filter((x) => !x.hasBlob)) {
     const r = await loadPage(m);
-    if (typeof r !== 'string') continue;
+    if (typeof r !== 'string') {
+      const jetzt = state.materials[m.id];
+      if (!jetzt || jetzt.hasBlob) continue; // gespeichert oder inzwischen gelöscht
+      error = 'voll';
+      break;
+    }
     error = r;
     if (r !== 'fehlt') break; // offline: die übrigen klappen auch nicht
   }
@@ -59,6 +72,7 @@ export async function downloadPages() {
 export const PAGE_ERROR: Record<PageError, string> = {
   offline: 'Diese Seite ist noch nicht auf dem Gerät. Öffne sie einmal mit Internet.',
   fehlt: 'Diese Seite wurde nicht gefunden.',
+  voll: 'Der Speicher auf dem Gerät ist voll. Die restlichen Seiten siehst du nur mit Internet.',
 };
 
 // ---------- Welche Seiten gehören wozu? ----------

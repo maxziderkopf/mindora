@@ -1,4 +1,5 @@
 // Spaced Repetition nach dem SM-2-Prinzip mit vier Bewertungen.
+import { fmt } from './mathExpr';
 import type { SrsState } from './types';
 
 export type Rating = 0 | 1 | 2 | 3; // Nochmal, Schwer, Gut, Leicht
@@ -64,7 +65,7 @@ export function previewLabel(s: SrsState, rating: Rating): string {
   if (n === 1) return '1 Tag';
   if (n < 30) return `${n} Tage`;
   if (n < 365) return `${Math.round(n / 30)} Mon.`;
-  return `${(n / 365).toFixed(1)} J.`;
+  return `${fmt(n / 365, 1)} J.`;
 }
 
 export function isDue(s: SrsState, now = Date.now()) {

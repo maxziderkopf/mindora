@@ -116,7 +116,7 @@ export function Incline({ angle = 25, mass = 5, mu = 0.3 }: { angle?: number; ma
       <div className="viz-controls">
         <Slider label="Neigungswinkel α" value={deg} min={0} max={60} step={1} unit="°" onChange={setDeg} />
         <Slider label="Masse m" value={m} min={1} max={20} step={1} unit="kg" onChange={setM} />
-        <Slider label="Haftreibungszahl μ" value={k} min={0} max={1} step={0.05} onChange={setK} digits={2} />
+        <Slider label="Reibungszahl μ" value={k} min={0} max={1} step={0.05} onChange={setK} digits={2} />
       </div>
       <div className="viz-readout">
         <span className="chip">F_G = m·g = {fmt(FG)} N</span>
@@ -141,12 +141,12 @@ export function Circuit({ mode: initial = 'reihe' }: { mode?: 'reihe' | 'paralle
   const I = U / Rg;
   const I1 = series ? I : U / R1, I2 = series ? I : U / R2;
   const U1 = I1 * R1, U2 = I2 * R2;
-  // Pfade für die Elektronen-Animation
+  // Weg der gelben Punkte: in Stromrichtung, also vom Pluspol (langer Strich) zum Minuspol
   const outer = 'M80,60 L520,60 L520,260 L80,260 Z';
   const W = 600, H = 320;
   const dots = (len: number, current: number, path: string, key: string) => {
-    const n = Math.round(len / 40);
-    const dur = Math.min(30, Math.max(0.8, len / (80 * (0.3 + current * 25))));
+    const n = Math.max(1, Math.round(len / 40));
+    const dur = len / Math.min(600, 24 + 2000 * current);
     return Array.from({ length: n }, (_, i) => (
       <circle key={key + i} r={4} fill={COLORS.yellow}>
         <animateMotion dur={`${dur}s`} repeatCount="indefinite" path={path} begin={`${-(i / n) * dur}s`} keyPoints="0;1" keyTimes="0;1" calcMode="linear" />
@@ -177,10 +177,10 @@ export function Circuit({ mode: initial = 'reihe' }: { mode?: 'reihe' | 'paralle
         ) : (
           <>
             <path d="M80,60 L460,60 L460,260 L80,260 Z M300,60 L300,260" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth={3} />
-            {dots(560, I, 'M80,160 L80,60 L200,60', 'a')}
-            {dots(560, I1, 'M200,60 L300,60 L300,260 L200,260', 'b')}
-            {dots(700, I2, 'M200,60 L460,60 L460,260 L200,260', 'c')}
-            {dots(560, I, 'M200,260 L80,260 L80,160', 'd')}
+            {dots(220, I, 'M80,160 L80,60 L200,60', 'a')}
+            {dots(400, I1, 'M200,60 L300,60 L300,260 L200,260', 'b')}
+            {dots(720, I2, 'M200,60 L460,60 L460,260 L200,260', 'c')}
+            {dots(220, I, 'M200,260 L80,260 L80,160', 'd')}
             {resistor(300, 160, `R₁ = ${R1} Ω`, true, I1)}
             {resistor(460, 160, `R₂ = ${R2} Ω`, true, I2)}
           </>
@@ -205,7 +205,7 @@ export function Circuit({ mode: initial = 'reihe' }: { mode?: 'reihe' | 'paralle
       </div>
       <p className="small muted" style={{ marginTop: 8 }}>
         {series ? 'Reihe: Überall fließt derselbe Strom. Die Spannungen addieren sich: U = U₁ + U₂. Gesamtwiderstand: R = R₁ + R₂.' : 'Parallel: An jedem Zweig liegt dieselbe Spannung. Die Ströme addieren sich: I = I₁ + I₂. Der Gesamtwiderstand ist kleiner als der kleinste Einzelwiderstand.'}
-        {' '}Gelbe Punkte: Ladungsträger – je schneller, desto größer der Strom.
+        {' '}Die gelben Punkte zeigen die Stromrichtung (von Plus nach Minus) – je schneller, desto größer der Strom.
       </p>
     </VizFrame>
   );

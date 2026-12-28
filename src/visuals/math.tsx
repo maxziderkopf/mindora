@@ -173,7 +173,7 @@ export function Riemann({ fn = '0.5x^2 + 1', a = 0, b = 3, xmin = -0.5, xmax = 4
       <div className="viz-readout">
         {(['links', 'mitte', 'rechts'] as const).map((m) => (
           <button key={m} className={`chip ${mode === m ? 'on' : ''}`} onClick={() => setMode(m)}>
-            {m === 'links' ? 'Untersumme (links)' : m === 'mitte' ? 'Mittelpunkt' : 'Obersumme (rechts)'}
+            {m === 'links' ? 'linker Rand' : m === 'mitte' ? 'Mittelpunkt' : 'rechter Rand'}
           </button>
         ))}
         <button className="chip" onClick={() => { setN(1); setAnim(true); }}>
@@ -383,7 +383,7 @@ export function DiceSim({ dice = 1 }: { dice?: number }) {
               <rect x={pad + i * bw + 6} y={H - pad - h} width={bw - 12} height={h} rx={5} fill="url(#diceGrad)" />
               <line x1={pad + i * bw + 2} x2={pad + (i + 1) * bw - 2} y1={H - pad - th} y2={H - pad - th} stroke={COLORS.yellow} strokeWidth={2.5} />
               <text x={pad + i * bw + bw / 2} y={H - pad + 16} className="axis-label" textAnchor="middle">{k}</text>
-              {total > 0 && <text x={pad + i * bw + bw / 2} y={H - pad - h - 5} className="axis-label" textAnchor="middle">{(rel * 100).toFixed(1)}%</text>}
+              {total > 0 && <text x={pad + i * bw + bw / 2} y={H - pad - h - 5} className="axis-label" textAnchor="middle">{fmt(rel * 100, 1)} %</text>}
             </g>
           );
         })}

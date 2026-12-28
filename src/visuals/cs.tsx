@@ -203,7 +203,7 @@ export function BinarySearch() {
       <div className="viz-buttons">
         <button className="btn sm" disabled={k === 0} onClick={() => setK(k - 1)}><ChevronLeft size={16} /> zurück</button>
         <button className="btn sm primary" disabled={k >= steps.length - 1} onClick={() => setK(k + 1)}>nächster Schritt <ChevronRight size={16} /></button>
-        <span className="chip">Binär: {steps.length} Vergleiche</span>
+        <span className="chip">Binär: {steps.filter((s) => s.mid >= 0).length} Vergleiche</span>
         <span className="chip">Linear: {linear} Vergleiche</span>
       </div>
     </VizFrame>

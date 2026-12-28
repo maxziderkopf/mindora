@@ -153,7 +153,8 @@ export async function importData(file: File): Promise<number> {
   if (data.profile) {
     updateProfile({
       ...data.profile,
-      settings: { ...data.profile.settings, aiKey: state.profile.settings.aiKey, syncToken: state.profile.settings.syncToken },
+      // Einstellungen, die eine ältere Sicherung noch nicht kennt, bleiben wie sie sind
+      settings: { ...state.profile.settings, ...data.profile.settings, aiKey: state.profile.settings.aiKey, syncToken: state.profile.settings.syncToken },
       achievements: { ...data.profile.achievements, ...state.profile.achievements },
     });
   }

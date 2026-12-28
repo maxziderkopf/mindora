@@ -17,8 +17,23 @@ function open(): Promise<IDBDatabase> {
         if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' });
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    // Schließt der Browser die Verbindung oder scheitert das Öffnen, versucht es der nächste Zugriff neu.
+    const neuVersuchen = () => {
+      dbPromise = null;
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onclose = neuVersuchen;
+      db.onversionchange = () => {
+        db.close();
+        neuVersuchen();
+      };
+      resolve(db);
+    };
+    req.onerror = () => {
+      neuVersuchen();
+      reject(req.error);
+    };
   });
   return dbPromise;
 }

@@ -7,6 +7,8 @@ import { exportData, importData, syncNow, useSyncStatus } from '../lib/sync';
 import { RATES, tts } from '../lib/tts';
 import { STIMMEN } from '../lib/stimmen';
 import { requestPersistence, storageEstimate } from '../lib/db';
+import { fmt } from '../lib/mathExpr';
+import { dayKey } from '../lib/activity';
 import { Segmented, Switch, TopBar, confirmDialog, relTime, useOnline } from '../components/ui';
 import { VoiceSheet } from './Player';
 import { PAGE_ERROR, downloadPages, pageCounts, usePageStatus } from '../lib/pages';
@@ -67,7 +69,7 @@ export function SettingsPage() {
     const url = URL.createObjectURL(exportData());
     const a = document.createElement('a');
     a.href = url;
-    a.download = `mindora-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `mindora-sicherung-${dayKey()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
@@ -164,7 +166,7 @@ export function SettingsPage() {
             {keyTest && <span className="small muted">{keyTest}</span>}
           </div>
           <p className="tiny muted">
-            Jede Frage kostet etwas Guthaben. Der Schlüssel bleibt nur auf diesem Gerät und wird weder abgeglichen noch mitgesichert. Deine Frage und der Text des Kapitels gehen an Anthropic; bei Claude Opus 5.6 werden sie dort 30 Tage gespeichert.
+            Jede Frage kostet etwas Guthaben. Der Schlüssel bleibt nur auf diesem Gerät und wird weder abgeglichen noch mitgesichert. Deine Frage und der Text des Kapitels gehen an Anthropic und werden dort in der Regel 30 Tage gespeichert.
           </p>
         </section>
         )}
@@ -196,7 +198,7 @@ export function SettingsPage() {
         <section className="card stack">
           <div className="small">
             <div className="row between"><span>Verbindung</span><b style={{ color: online ? 'var(--success)' : 'var(--warning)' }}>{online ? 'online' : 'offline'}</b></div>
-            <div className="row between"><span>Gespeichert</span><b>{storage ? `${(storage.usage / 1024 / 1024).toFixed(1)} MB von ${(storage.quota / 1024 / 1024 / 1024).toFixed(1)} GB` : '–'}</b></div>
+            <div className="row between"><span>Gespeichert</span><b>{storage ? `${fmt(storage.usage / 1024 ** 2, 1)} MB von ${fmt(storage.quota / 1024 ** 3, 1)} GB` : '–'}</b></div>
             <div className="row between"><span>Dauerhafter Speicher</span><b>{persisted === null ? 'unbekannt' : persisted ? 'aktiv' : 'nicht garantiert'}</b></div>
             <div className="row between"><span>Inhalte</span><b>{Object.keys(app.nodes).length} Kapitel · {Object.keys(app.questions).length} Fragen · {Object.keys(app.cards).length} Karten · {Object.keys(app.materials).length} Materialien</b></div>
           </div>

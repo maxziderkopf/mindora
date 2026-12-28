@@ -7,11 +7,12 @@ import { CodeView, Inline, RichText, highlight } from './RichText';
 import { tts } from '../lib/tts';
 import { toSpeech } from '../lib/text';
 
-const KEYS = 'ABCDEF';
+const KEYS = 'ABCDEFGHIJKL';
 const MATH_KEYS = ['x', '^', '(', ')', '/', '*', 'sqrt(', 'π', 'e', 'ln(', 'sin(', 'cos('];
 
-export function readQuestion(q: Question) {
-  const opts = q.type === 'single' || q.type === 'multi' ? (q.options ?? []).map((o, i) => `${KEYS[i]}: ${toSpeech(o)}`).join('. ') : '';
+/** order: Reihenfolge, in der die Antworten auf dem Bildschirm stehen, damit die Buchstaben zusammenpassen. */
+export function readQuestion(q: Question, order: number[]) {
+  const opts = q.type === 'single' || q.type === 'multi' ? order.map((real, pos) => `${KEYS[pos]}: ${toSpeech(q.options?.[real] ?? '')}`).join('. ') : '';
   tts.speakOnce(`${toSpeech(q.prompt)}. ${opts}`);
 }
 
@@ -59,7 +60,7 @@ export function QuestionView({
         <span className="chip tiny">{TYPE_LABEL[q.type]}</span>
         <span className="chip tiny">{['', '● leicht', '●● mittel', '●●● schwer'][q.difficulty]}</span>
         {q.generated && <span className="chip tiny warning">erzeugt</span>}
-        <button className="iconbtn sm" style={{ marginLeft: 'auto' }} aria-label="Frage vorlesen" onClick={() => readQuestion(q)}>
+        <button className="iconbtn sm" style={{ marginLeft: 'auto' }} aria-label="Frage vorlesen" onClick={() => readQuestion(q, idx)}>
           <Volume2 size={16} />
         </button>
       </div>
@@ -156,22 +157,27 @@ const TYPE_LABEL: Record<Question['type'], string> = {
   multi: 'Mehrere Antworten möglich',
   truefalse: 'Richtig oder falsch?',
   input: 'Antwort eingeben',
-  line: 'Fehlerhafte Zeile antippen',
-  order: 'Zeilen in die richtige Reihenfolge bringen',
+  line: 'Zeile antippen',
+  order: 'In die richtige Reihenfolge bringen',
 };
+
+/** Ohne Angabe ist es Code (eigene Fragen von früher), in den Themen ist normaler Text die Regel. */
+function Zeile({ text, lang }: { text: string; lang: string }) {
+  return <span className="grow">{lang === 'text' ? <Inline text={text} /> : highlight(text, lang)}</span>;
+}
 
 /** Code anzeigen, eine Zeile antippen (z. B. die fehlerhafte). */
 function LinePicker({ q, answer, onChange, revealed }: { q: Question; answer: any; onChange: (a: any) => void; revealed: boolean }) {
   const right = (q.correct ?? [])[0];
   const lang = q.lang ?? 'cpp';
   return (
-    <div className="codepick">
+    <div className={`codepick ${lang === 'text' ? 'text' : ''}`}>
       {(q.lines ?? []).map((l, i) => {
         const cls = revealed ? (i === right ? 'correct' : i === answer ? 'wrong' : '') : i === answer ? 'selected' : '';
         return (
           <button key={i} className={`codeline ${cls}`} disabled={revealed} onClick={() => onChange(i)}>
             <span className="ln-no">{i + 1}</span>
-            <span className="grow">{highlight(l, lang)}</span>
+            <Zeile text={l} lang={lang} />
           </button>
         );
       })}
@@ -183,6 +189,7 @@ function LinePicker({ q, answer, onChange, revealed }: { q: Question; answer: an
 function LineOrder({ q, answer, onChange, revealed, verdict }: { q: Question; answer: any; onChange: (a: any) => void; revealed: boolean; verdict: boolean | null }) {
   const lines = q.lines ?? [];
   const lang = q.lang ?? 'cpp';
+  const istText = lang === 'text';
   const pool = useMemo(() => {
     const idx = lines.map((_, i) => i);
     for (let i = idx.length - 1; i > 0; i--) {
@@ -198,24 +205,24 @@ function LineOrder({ q, answer, onChange, revealed, verdict }: { q: Question; an
   return (
     <div className="stack">
       <div>
-        <div className="label" style={{ marginBottom: 6 }}>Dein Programm {chosen.length}/{lines.length}</div>
-        <div className={`codepick order ${revealed ? (verdict ? 'ok' : 'bad') : ''}`}>
-          {chosen.length === 0 && <div className="muted small" style={{ padding: 12 }}>Tippe unten die Zeilen in der richtigen Reihenfolge an.</div>}
+        <div className="label" style={{ marginBottom: 6 }}>{istText ? 'Deine Reihenfolge' : 'Dein Programm'} {chosen.length}/{lines.length}</div>
+        <div className={`codepick order ${istText ? 'text' : ''} ${revealed ? (verdict ? 'ok' : 'bad') : ''}`}>
+          {chosen.length === 0 && <div className="muted small" style={{ padding: 12 }}>Tippe unten alles in der richtigen Reihenfolge an.</div>}
           {chosen.map((li, k) => (
-            <button key={li} className="codeline" disabled={revealed} onClick={() => onChange(chosen.filter((x) => x !== li))} title="Zeile wieder entfernen">
+            <button key={li} className="codeline" disabled={revealed} onClick={() => onChange(chosen.filter((x) => x !== li))} title="Wieder entfernen">
               <span className="ln-no">{k + 1}</span>
-              <span className="grow">{highlight(lines[li], lang)}</span>
+              <Zeile text={lines[li]} lang={lang} />
             </button>
           ))}
         </div>
       </div>
       {!revealed && rest.length > 0 && (
         <div>
-          <div className="label" style={{ marginBottom: 6 }}>Verfügbare Zeilen</div>
-          <div className="codepick">
+          <div className="label" style={{ marginBottom: 6 }}>Noch übrig</div>
+          <div className={`codepick ${istText ? 'text' : ''}`}>
             {rest.map((li) => (
               <button key={li} className="codeline pool" onClick={() => onChange([...chosen, li])}>
-                <span className="grow">{highlight(lines[li].trim(), lang)}</span>
+                <Zeile text={lines[li].trim()} lang={lang} />
               </button>
             ))}
           </div>

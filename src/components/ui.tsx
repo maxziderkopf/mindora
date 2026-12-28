@@ -272,7 +272,9 @@ export function relTime(ts: number) {
   if (d < 60_000) return 'gerade eben';
   if (d < 3600_000) return `vor ${Math.round(d / 60_000)} Min.`;
   if (d < 86400_000) return `vor ${Math.round(d / 3600_000)} Std.`;
-  const days = Math.round(d / 86400_000);
+  // nach Kalendertagen: Was 30 Stunden her ist, war gestern oder vorgestern – je nach Uhrzeit
+  const tag = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const days = Math.round((tag(Date.now()) - tag(ts)) / 86400_000);
   return days === 1 ? 'gestern' : `vor ${days} Tagen`;
 }
 

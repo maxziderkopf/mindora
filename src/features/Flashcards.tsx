@@ -30,7 +30,6 @@ function buildSession(scope: string, extraNew = 0): Card[] {
 
 export function FlashcardsPage({ scope }: { scope: string }) {
   useStore();
-  const [extra, setExtra] = useState(0);
   const [session, setSession] = useState<Card[]>(() => buildSession(scope));
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -110,8 +109,8 @@ export function FlashcardsPage({ scope }: { scope: string }) {
           text={total ? 'Für heute ist nichts mehr fällig. Dein Gedächtnis dankt dir – morgen geht es weiter.' : 'In diesem Bereich gibt es noch keine Karten.'}
           action={
             remainingNew > 0 ? (
-              <button className="btn primary" onClick={() => { setExtra(extra + 10); setSession(buildSession(scope, extra + 10)); setI(0); }}>
-                10 weitere neue Karten lernen
+              <button className="btn primary" onClick={() => { setSession(buildSession(scope, 10)); setI(0); }}>
+                Weitere neue Karten lernen
               </button>
             ) : undefined
           }
@@ -135,7 +134,7 @@ export function FlashcardsPage({ scope }: { scope: string }) {
         </div>
         <p className="small muted center">Die Karten kommen wieder, kurz bevor du sie vergessen würdest. Schwierige Karten siehst du öfter.</p>
         <div className="col">
-          <button className="btn primary big block" onClick={() => { setSession(buildSession(scope, extra + 10)); setExtra(extra + 10); setI(0); setStats({ reviewed: 0, again: 0 }); }}>
+          <button className="btn primary big block" onClick={() => { setSession(buildSession(scope, 10)); setI(0); setStats({ reviewed: 0, again: 0 }); }}>
             <RotateCcw size={18} /> Weitere Karten
           </button>
           <button className="btn ghost block" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}>Fertig</button>

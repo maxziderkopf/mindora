@@ -1,5 +1,5 @@
 // Auswertung von Antworten: Text (mit Tippfehler-Toleranz), Zahlen und mathematische Terme.
-import { equivalent, evaluate, equationHolds, stripLhs, tryCompile } from './mathExpr';
+import { equivalent, equationHolds, stripLhs, tryCompile } from './mathExpr';
 import type { Exercise, Question } from './types';
 
 export interface CheckResult {
@@ -35,6 +35,11 @@ export function levenshtein(a: string, b: string): number {
   return prev[n];
 }
 
+/** Eine andere Ziffer ist nie ein Tippfehler: 116 117 ist nicht 116 116. */
+function gleicheZiffern(a: string, b: string): boolean {
+  return a.replace(/\D/g, '') === b.replace(/\D/g, '');
+}
+
 export function checkText(given: string, accepted: string[]): CheckResult {
   const g = normalizeText(given);
   if (!g) return { ok: false };
@@ -44,7 +49,7 @@ export function checkText(given: string, accepted: string[]): CheckResult {
   for (const a of accepted) {
     const n = normalizeText(a);
     const allowed = n.length >= 10 ? 2 : n.length >= 5 ? 1 : 0;
-    if (allowed && levenshtein(n, g) <= allowed) return { ok: true, note: `Kleiner Tippfehler – richtig geschrieben: „${a}“` };
+    if (allowed && gleicheZiffern(n, g) && levenshtein(n, g) <= allowed) return { ok: true, note: `Kleiner Tippfehler – richtig geschrieben: „${a}“` };
   }
   return { ok: false };
 }
@@ -148,44 +153,146 @@ export function checkVokabel(given: string, accepted: string[]): CheckResult {
     }
     for (const n of formen) {
       const allowed = n.length >= 10 ? 2 : n.length >= 5 ? 1 : 0;
-      if (allowed && levenshtein(n, g) <= allowed) return { ok: true, note: `Kleiner Tippfehler – richtig geschrieben: „${a}“` };
+      if (allowed && gleicheZiffern(n, g) && levenshtein(n, g) <= allowed) return { ok: true, note: `Kleiner Tippfehler – richtig geschrieben: „${a}“` };
     }
   }
   return { ok: false };
 }
 
-export function parseNumber(s: string): number | null {
-  const cleaned = s
-    .replace(/\s/g, '')
-    .replace(/[a-zA-ZäöüÄÖÜ%°Ω€$]+$/g, '') // Einheiten am Ende ignorieren
-    .replace(/^[a-zA-Z]+=/, '');
-  if (!cleaned) return null;
-  // 1.234,5 → 1234.5 ; 3,5 → 3.5
-  let t = cleaned;
-  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
-  else t = t.replace(',', '.');
-  const direct = Number(t);
-  if (Number.isFinite(direct)) return direct;
-  const c = tryCompile(t);
-  if (c && c.vars.length === 0) {
+// ---------- Zahlen und Rechnungen lesen ----------
+
+interface Lesart {
+  wert: number;
+  /** Nachkommastellen, wenn hier nur eine Zahl steht (für gerundete Ergebnisse), sonst null. */
+  stellen: number | null;
+  /** So steht die Zahl da, mit Punkt als Komma: 43.36 */
+  text?: string;
+  /** „5 %“ als 0,05 gelesen */
+  alsAnteil?: boolean;
+  einheiten: string[];
+  /** Enthält Plus oder Minus: Verschiedene Einheiten lassen sich dann nicht einfach verrechnen. */
+  summe: boolean;
+}
+
+const RECHENWORT = /^(?:pi|π|sqrt|wurzel|ln|lg|log|exp|abs|betrag|(?:arc|a)?(?:sin|cos|tan))\d*$/i;
+/** Kurze Wörter, die nach einer Zahl eine Einheit sind. Alles andere Kurze („2x“, „3ab“) ist wohl eine Variable. */
+const KURZE_EINHEIT = /^(?:[kcdmµn]?m|[kmµ]?g|m?s|min|h|std|stk|d|t|[mc]?l|L|[kM]?Wh?|m?Ah?|[mk]?V|k?Nm?|[kM]?J|[kMG]?Hz|[kKMGT]?B|K|C|F|T|ct|EUR|USD|BTC|Ohm|[kM]?Ω|bar|h?Pa|mal)$/iu;
+const WORT_ODER_EINHEIT = /(?:[€$°]|\p{L}[\p{L}\d²³]*)(?:[·/](?:[€$°]|\p{L}[\p{L}\d²³]*))*(?:\^-?\d)?\.?/gu;
+const GROSSE_ZAHLEN = (
+  [['Tsd|Tausend', 1e3], ['Mio|Million(?:en)?', 1e6], ['Mrd|Milliarden?', 1e9], ['Bio|Billion(?:en)?', 1e12]] as const
+).map(([wort, faktor]) => [new RegExp(`(\\d[\\d.,]*)\\s*(?:${wort})(?!\\p{L})\\.?`, 'giu'), faktor] as const);
+
+/** Was direkt hinter den Zahlen steht: „3 Stunden · 50 km/h“ → stund, km/h. Das Prozentzeichen zählt mit. */
+function einheitenIn(t: string): string[] {
+  const alle = [...t.matchAll(/\d\s*(%|(?:[€$°]|\p{L})[\p{L}/·]*)/gu)].map((m) => m[1]);
+  return [...new Set(alle.filter((e) => !RECHENWORT.test(e)).map((e) => (/^(?:€|eur|euros?)$/i.test(e) ? '€' : e.length > 3 ? normalizeText(e).replace(/(?:en|er|[ens])$/, '') : e)))];
+}
+
+/** Entfernt Wörter und Einheiten: „1.100 € · 0,2“ → „1.100 · 0,2“. null = nicht sicher lesbar („2x“, „4 Rest 3“). */
+function ohneWoerter(t: string): string | null {
+  let klar = true;
+  const o = t.replace(WORT_ODER_EINHEIT, (ganz, ab: number) => {
+    const teile = ganz.replace(/(?:\^-?\d)?\.?$/, '').split(/(?=[·/])/);
+    const rechnen = teile.filter((x) => RECHENWORT.test(x.replace(/^[·/]/, ''))).length;
+    if (rechnen === teile.length) return ganz;
+    if (rechnen) klar = false;
+    teile.forEach((x, i) => {
+      if (x.startsWith('/')) return; // „kWh/a“, „€/kg“
+      const wort = x.replace(/^·/, '').replace(/[²³\d]+$/, '');
+      const amZahl = i > 0 || /\d/.test(t[ab - 1] ?? '');
+      if (/^\p{L}/u.test(wort) && (wort.length === 1 || (wort.length <= 3 && amZahl)) && !KURZE_EINHEIT.test(wort)) klar = false;
+    });
+    return ' ¤ ';
+  });
+  // zwei Zahlen ohne Rechenzeichen dazwischen
+  if (!klar || /[\d)%]\s*¤[\s¤]*[\d(]/.test(o) || /[\d)]\s+\d/.test(o)) return null;
+  return o.replace(/¤/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Alle sinnvollen Lesarten eines Stücks Rechnung, die übliche zuerst: „3.125“ ist 3125 oder 3,125.
+ * Versteht Einheiten („12 m/s“), Prozent, „1 000“, „1,5 Mio.“ und Beschriftungen („Zinsen: …“).
+ * Leer = nicht sicher lesbar. genau: gerundete Zwischenergebnisse mit ihrem ungerundeten Wert.
+ */
+function lesarten(stueck: string, genau?: Map<string, number>): Lesart[] {
+  const t = stueck
+    .replace(/[−–]/g, '-')
+    .replace(/(\d),[-—]+(?!\d)/g, '$1') // 20,- €
+    .replace(/(\d)[\s'’](?=\d{3}(?!\d))/g, '$1')
+    .replace(/(^|[^\d.,])(\d+)\s+(\d+)\/(\d+)(?![\d.,])/g, '$1($2+$3/$4)') // 2 1/2
+    .replace(/(\d)\s*(?:x|mal)\s*(?=\d)/gi, '$1*')
+    .replace(/\s*Prozent(?!\p{L})/giu, '%')
+    .replace(/%\s*(?:von|vom|aus)(?!\p{L})/giu, '%*')
+    .replace(/(\d)-(?=\p{L})/gu, '$1 '); // 2,5-mal
+  const beschriftung = t.match(/^\s*(?:\p{L}[^:]*[^\s:]|\p{L}):\s+(?=\S)/u)?.[0];
+  const fassungen = beschriftung ? [t.slice(beschriftung.length), ...(/\d/.test(beschriftung) ? [t] : [])] : [t];
+  if (/^\s*-\s+\d/.test(t)) fassungen.push(t.replace('-', '')); // Strich als Aufzählung
+  for (const f of [...fassungen]) {
+    const gross = GROSSE_ZAHLEN.reduce((s, [re, faktor]) => s.replace(re, `($1*${faktor})`), f);
+    if (gross !== f) fassungen.push(gross);
+  }
+
+  const out: Lesart[] = [];
+  let einheiten: string[] = [];
+  let summe = false;
+  const dazu = (l: Omit<Lesart, 'einheiten' | 'summe'>) => {
+    if (Number.isFinite(l.wert) && !out.some((x) => x.wert === l.wert && x.stellen === l.stellen)) out.push({ ...l, einheiten, summe });
+  };
+  const rechne = (ausdruck: string): number => {
+    const c = tryCompile(ausdruck);
+    if (!c || c.vars.length) return NaN;
     try {
-      const v = c.fn();
-      return Number.isFinite(v) ? v : null;
+      return c.fn();
     } catch {
-      return null;
+      return NaN;
+    }
+  };
+  for (const f of fassungen) {
+    const o = ohneWoerter(f);
+    if (!o || !/[\dπ]|pi/i.test(o)) continue;
+    einheiten = einheitenIn(f);
+    summe = /[^\s*/:·(^]\s*[+-]/.test(o);
+    const tausender = o.replace(/(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3})+(?![\d.])/g, (z) => z.replace(/\./g, ''));
+    for (const variante of new Set([tausender, o])) {
+      const v = variante.replace(/(\d),(\d)/g, '$1.$2');
+      if (/\d\.\d+\.\d|\d\.\d+,/.test(v)) continue; // weder Zahl noch Tausenderpunkte
+      const zahl = v.match(/^([+-]?\d+(?:\.(\d+))?)\s*(%?)$/);
+      if (zahl) {
+        const [, text, komma = '', prozent] = zahl;
+        dazu({ wert: Number(text), stellen: komma.length, text });
+        if (prozent) dazu({ wert: Number(text) / 100, stellen: komma.length + 2, alsAnteil: true });
+        continue;
+      }
+      if (v.includes('%') && /[\d)%]\s*[+-]/.test(v)) continue; // „100 + 5 %“ meint jeder anders
+      const ausdruck = v.replace(/(\d+(?:\.\d+)?)\s*%/g, '($1/100)');
+      const gross = ausdruck.match(/^\((\d+(?:\.(\d+))?)\*(1(?:000)+)\)$/);
+      dazu({ wert: rechne(ausdruck), stellen: gross ? (gross[2]?.length ?? 0) - (gross[3].length - 1) : null });
+      const genauer = genau?.size ? ausdruck.replace(/\d+(?:\.\d+)?/g, (z) => genau.get(z)?.toFixed(12) ?? z) : ausdruck;
+      if (genauer !== ausdruck) dazu({ wert: rechne(genauer), stellen: null });
     }
   }
-  return null;
+  return out;
+}
+
+/** Eingegebene Zahl, alle Lesarten. Steht eine ganze Rechnung da, zählt ihr Ergebnis: „900 − 190 = 710“. */
+export function parseNumbers(s: string): number[] {
+  if (/^\s*[+-]?\d+(?:[.,]\d+)?e[+-]?\d+\s*$/i.test(s)) return [Number(s.trim().replace(',', '.'))]; // Taschenrechner: 1,5E9
+  const ergebnis = s.split(/[=≈~]/).filter((x) => x.trim()).pop() ?? '';
+  return lesarten(ergebnis.replace(/,\s[\s\S]*$/, '').replace(/^\s*[€$]/, '')).filter((l) => !l.alsAnteil).map((l) => l.wert);
+}
+
+export function parseNumber(s: string): number | null {
+  return parseNumbers(s)[0] ?? null;
 }
 
 export function checkNumber(given: string, accepted: string[], tolerance = 0.01): CheckResult {
-  const g = parseNumber(given);
-  if (g === null) return { ok: false, note: 'Bitte eine Zahl eingeben.' };
+  const gelesen = parseNumbers(given);
+  if (!gelesen.length) return { ok: false, note: 'Bitte eine Zahl eingeben.' };
   for (const a of accepted) {
     const v = parseNumber(a);
     if (v === null) continue;
     const tol = Math.max(tolerance, Math.abs(v) * 1e-9);
-    if (Math.abs(g - v) <= tol) return { ok: true };
+    if (gelesen.some((g) => Math.abs(g - v) <= tol)) return { ok: true };
   }
   return { ok: false };
 }
@@ -230,7 +337,7 @@ export function gradeQuestion(q: Question, answer: any): CheckResult {
 
 export function correctAnswerText(q: Question): string {
   if (q.type === 'input') return (q.answers ?? []).join(' / ');
-  const tick = '`';
+  const tick = q.lang === 'text' ? '' : '`';
   if (q.type === 'line') {
     const n = (q.correct ?? [])[0] ?? 0;
     return `Zeile ${n + 1}: ${tick}${(q.lines ?? [])[n]?.trim() ?? ''}${tick}`;
@@ -274,16 +381,77 @@ export function checkExercise(ex: Exercise, given: string): CheckResult {
 
 export type StepStatus = 'ok' | 'wrong' | 'unknown';
 
+/** Passen zwei Seiten einer Rechnung zusammen? Richtig gerundete Ergebnisse zählen, knapp daneben bleibt offen. */
+function vergleiche(links: Lesart[], rechts: Lesart[], etwa: boolean, genau: Map<string, number>): StepStatus {
+  let offen = false;
+  for (const l of links) {
+    for (const r of rechts) {
+      // „2 h = 120 min“, „100 % = 250 €“ und „1 € + 5 ct“ lassen sich nicht einfach nachrechnen
+      const gemischt = new Set([...l.einheiten, ...r.einheiten].filter((e) => e !== '%')).size > 1;
+      const nurZahlen = l.stellen !== null && r.stellen !== null;
+      if (gemischt && (nurZahlen || l.summe || r.summe)) return 'unknown';
+      if (gemischt || (nurZahlen && l.einheiten.includes('%') !== r.einheiten.includes('%'))) offen = true;
+      const abstand = Math.abs(l.wert - r.wert);
+      const groesse = Math.max(Math.abs(l.wert), Math.abs(r.wert));
+      if (abstand <= 1e-9 * Math.max(1, groesse)) return 'ok';
+      for (const [zahl, anderes] of [[r, l], [l, r]]) {
+        if (zahl.stellen === null) continue;
+        const einheit = 10 ** -zahl.stellen;
+        if (abstand <= 0.5 * einheit * (1 + 1e-9) && (zahl.stellen > 0 || etwa)) {
+          if (zahl.text) genau.set(zahl.text, anderes.wert);
+          return 'ok';
+        }
+        // auf- oder abgerundet, z. B. auf ganze Kisten
+        const gehtAuf = Math.abs(anderes.wert / einheit - Math.round(anderes.wert / einheit)) < 1e-6;
+        if (!gehtAuf && abstand < einheit) offen = true;
+      }
+      if (etwa && abstand <= 0.05 * groesse) offen = true;
+    }
+  }
+  return offen ? 'unknown' : 'wrong';
+}
+
+/** Rechnet Zeilen wie „Zinsen: 1.000 € · 0,02 = 20 €“ nach. Beginnt eine Zeile mit „=“, setzt sie die davor fort. */
+function pruefeRechnungen(ex: Exercise, lines: string[]): StepStatus[] {
+  const genau = new Map<string, number>();
+  const letzteZeile = lines.reduce((k, l, i) => (l.trim() ? i : k), -1);
+  const loesung = parseNumber(ex.answer);
+  let davor: Lesart[] = [];
+  return lines.map((raw, idx) => {
+    const zeile = raw.replace(/^[\s•→⇒⇔*]+/, '').replace(/^(?:\d{1,2}[.)]|\p{L}\))\s+/u, ''); // „1. …“, „a) …“
+    if (!zeile.trim()) return 'unknown';
+    const ergebnisse: StepStatus[] = [];
+    let ende: Lesart[] = [];
+    zeile.split(/;|,\s/).forEach((satz, n) => {
+      const teile = satz.split(/([=≈])/);
+      let links = n === 0 && !teile[0].trim() ? davor : lesarten(teile[0], genau);
+      for (let i = 1; i < teile.length; i += 2) {
+        const rechts = lesarten(teile[i + 1], genau);
+        if (links.length && rechts.length) ergebnisse.push(vergleiche(links, rechts, teile[i] === '≈', genau));
+        links = rechts;
+      }
+      if (n === 0 || teile.length > 1) ende = links;
+    });
+    davor = ende;
+    if (ergebnisse.includes('wrong')) return 'wrong';
+    if (ergebnisse.length) return ergebnisse.every((e) => e === 'ok') ? 'ok' : 'unknown';
+    // letzte Zeile ohne Rechnung: „Zusammen: 130 Euro“
+    const passt = idx === letzteZeile && loesung !== null && ende.some((l) => Math.abs(l.wert - loesung) <= Math.max(ex.tolerance ?? 0.01, Math.abs(loesung) * 1e-9));
+    return passt ? 'ok' : 'unknown';
+  });
+}
+
 /**
  * Prüft einen Rechenweg Zeile für Zeile.
  * - expr: jede Zeile muss gleichwertig zur Lösung sein (Umformungen ohne Fehler)
  * - equation: jede Zeile muss von der Lösung erfüllt werden
- * - number: Zeilen mit reinem Zahlenterm werden ausgerechnet und mit der vorherigen Zeile verglichen
+ * - number: jede Rechnung wird nachgerechnet; was nicht sicher lesbar ist, bleibt „unknown“
  */
 export function checkSteps(ex: Exercise, lines: string[]): StepStatus[] {
+  if (ex.mode === 'number') return pruefeRechnungen(ex, lines);
   const v = ex.variable || 'x';
-  return lines.map((raw, idx) => {
-    const line = raw.trim();
+  return lines.map((raw) => {
+    const line = raw.replace(/^[\s•→⇒⇔]+/, '').trim();
     if (!line) return 'unknown';
     if (ex.mode === 'expr') {
       const rhs = stripLhs(line);
@@ -296,24 +464,12 @@ export function checkSteps(ex: Exercise, lines: string[]): StepStatus[] {
         .map((p) => parseNumber(stripLhs(p)))
         .filter((n): n is number => n !== null);
       if (!line.includes('=') || !sols.length) return 'unknown';
-      const res = sols.map((s) => equationHolds(line, { [v]: s }));
+      // „2x + 4 = 10  | -4“: Was hinter dem Strich steht, ist nur die Ansage der Umformung
+      const [vor, hinter = ''] = line.split(/=(.*)/);
+      const gleichung = (hinter.split('|').length - 1) % 2 ? `${vor}=${hinter.slice(0, hinter.lastIndexOf('|'))}` : line;
+      const res = sols.map((s) => equationHolds(gleichung, { [v]: s }));
       if (res.some((r) => r === null)) return 'unknown';
       return res.some((r) => r) ? 'ok' : 'wrong';
-    }
-    if (ex.mode === 'number') {
-      // Kette wie "= 2 * 5 = 10": alle Teile müssen gleich sein
-      const parts = line.split('=').map((p) => p.trim()).filter(Boolean);
-      const vals = parts.map((p) => {
-        try {
-          const c = tryCompile(p.replace(/[a-zA-Z]+$/, ''));
-          return c && c.vars.length === 0 ? evaluate(p) : null;
-        } catch {
-          return null;
-        }
-      });
-      const nums = vals.filter((x): x is number => x !== null && Number.isFinite(x));
-      if (nums.length < 2) return idx === lines.length - 1 && nums.length === 1 && checkNumber(String(nums[0]), [ex.answer], ex.tolerance ?? 0.01).ok ? 'ok' : 'unknown';
-      return nums.every((n) => Math.abs(n - nums[0]) <= 1e-6 * Math.max(1, Math.abs(n))) ? 'ok' : 'wrong';
     }
     return 'unknown';
   });

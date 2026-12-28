@@ -94,6 +94,8 @@ export const ownNodeStats = (nodeId: ID) => cached('o:' + nodeId, () => [nodeId]
 export const subjectStats = (subjectId: ID) => cached('s:' + subjectId, () => scopeNodeIds(subjectId));
 export const schoolStats = () => cached('schule', () => scopeNodeIds('schule'));
 export const allStats = () => cached('all', activeNodeIds);
+/** Lernstand eines beliebigen Bereichs, auch mehrerer Kapitel auf einmal. */
+export const scopeStats = (scope: string) => cached('b:' + scope, () => scopeNodeIds(scope));
 
 export interface Weakness {
   node: TopicNode;

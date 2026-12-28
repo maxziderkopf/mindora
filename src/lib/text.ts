@@ -9,7 +9,11 @@ export type InlineToken =
   | { t: 'code'; v: string }
   | { t: 'math'; v: string };
 
-const INLINE_RE = /(\$[^$]+\$|`[^`]+`|\*\*[^*]+\*\*|==[^=]+==|\*[^*\s][^*]*\*)/g;
+/** Formeln haben am Rand kein Leerzeichen, sonst würde aus „5 $ und 10 $“ eine Formel. */
+const FORMEL_ODER_CODE = /(?<!\d)\$[^$\s](?:[^$]*[^$\s])?\$(?!\d)|`[^`]+`/;
+/** Kursiv nur um ganze Wörter: „2*3*4“ bleibt eine Rechnung. */
+const HERVORHEBUNG = /\*\*[^*]+\*\*|==[^=]+==|(?<![\p{L}\p{N}*])\*[^*\s](?:[^*]*[^*\s])?\*(?![\p{L}\p{N}*])/u;
+const INLINE_RE = new RegExp(`(${FORMEL_ODER_CODE.source}|${HERVORHEBUNG.source})`, 'gu');
 
 export function tokenizeInline(s: string): InlineToken[] {
   const out: InlineToken[] = [];
@@ -34,7 +38,7 @@ const ABBREVIATIONS = ['z. B.', 'z.B.', 'd. h.', 'd.h.', 'u. a.', 'u.a.', 'bzw.'
 /** Teilt einen Absatz in Sätze, ohne Formeln, Code oder Abkürzungen zu zerschneiden. */
 export function splitSentences(text: string): string[] {
   const protectedSpans: string[] = [];
-  let s = text.replace(/(\$[^$]+\$|`[^`]+`)/g, (m) => {
+  let s = text.replace(new RegExp(FORMEL_ODER_CODE.source, 'g'), (m) => {
     protectedSpans.push(m);
     return `\u0000${protectedSpans.length - 1}\u0000`;
   });
@@ -66,6 +70,7 @@ const GREEK: Record<string, string> = {
 
 /** Wandelt LaTeX bzw. einfache Formeln in gesprochenes Deutsch um ("x hoch 2"). */
 export function mathToSpeech(tex: string, lang = 'de'): string {
+  tex = tex.replace(/\\(?:Huge|huge|LARGE|Large|large|normalsize|small|footnotesize|scriptsize|tiny|displaystyle|textstyle)(?![a-zA-Z])/g, ' ');
   if (lang.startsWith('en')) return tex.replace(/[\\{}$^_]/g, ' ').replace(/\s+/g, ' ');
   let s = ` ${tex} `;
   const rep = (re: RegExp, by: string | ((...a: string[]) => string)) => {
@@ -120,11 +125,15 @@ export function mathToSpeech(tex: string, lang = 'de'): string {
   return s.replace(/\s+/g, ' ').trim();
 }
 
+/** Flaggen nennt eine Vorlesestimme beim Namen („Flagge: Frankreich“) und verrät so die Antwort. */
+const FLAGGE = /[\u{1F1E6}-\u{1F1FF}]{2}|\u{1F3F4}[\u{E0060}-\u{E007F}]+/gu;
+
 /** Entfernt Inline-Markup und wandelt Formeln in Sprache um. */
 export function toSpeech(text: string, lang = 'de'): string {
   return tokenizeInline(text)
     .map((t) => (t.t === 'math' ? mathToSpeech(t.v, lang) : t.t === 'code' ? t.v.replace(/[_(){};]/g, ' ') : t.v))
     .join('')
+    .replace(FLAGGE, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -138,8 +147,4 @@ export function plain(text: string): string {
 
 export function truncate(s: string, n: number) {
   return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
-}
-
-export function hasMathOrCode(s: string) {
-  return /\$[^$]+\$|`[^`]+`/.test(s);
 }

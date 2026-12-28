@@ -27,7 +27,19 @@ const updateSW = registerSW({
   },
 });
 
-loadState().then(() => {
-  createRoot(document.getElementById('root')!).render(<App />);
-  startAutoSync();
-});
+loadState().then(
+  () => {
+    createRoot(document.getElementById('root')!).render(<App />);
+    startAutoSync();
+  },
+  (e) => {
+    // Ohne Gerätespeicher bliebe der Bildschirm sonst einfach leer
+    console.error('Start fehlgeschlagen', e);
+    const box = document.getElementById('root')!;
+    box.innerHTML =
+      '<div class="empty" style="padding-top:30vh"><h3>Mindora kann gerade nicht starten</h3>' +
+      '<p>Der Browser gibt den Speicher nicht frei. Das passiert in manchen privaten Fenstern oder wenn das Gerät voll ist.</p>' +
+      '<button class="btn primary" style="margin-top:16px">Noch einmal versuchen</button></div>';
+    box.querySelector('button')!.addEventListener('click', () => location.reload());
+  },
+);

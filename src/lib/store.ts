@@ -356,20 +356,34 @@ export function removeStalePackItems(pack: ContentPack) {
   for (const n of staleNodes) if (state.nodes[n.id]) deleteNodeCascade(n.id);
 }
 
+/** Was auf dem Gerät entsteht (Lernstand, Markierungen, Reihenfolge) und eine neue Fassung überlebt. */
+const EIGENE_FELDER: Partial<Record<CollectionName, string[]>> = {
+  subjects: ['order'],
+  nodes: ['favorite', 'difficult', 'archived'],
+  materials: ['hasBlob'],
+  cards: ['srs'],
+};
+
+/** Übernimmt Einträge ganz aus dem Paket. Anders als bei upsert verschwindet, was in der neuen Fassung fehlt. */
+function uebernimm(coll: CollectionName, packId: ID, items: { id: ID }[]) {
+  const bisher = state[coll] as Record<ID, any>;
+  const neu = items.map((it) => {
+    const alt = bisher[it.id];
+    const eigenes = Object.fromEntries((EIGENE_FELDER[coll] ?? []).filter((f) => alt?.[f] !== undefined).map((f) => [f, alt[f]]));
+    delete bisher[it.id];
+    return { ...it, ...eigenes, packId, createdAt: alt?.createdAt };
+  });
+  upsert(coll, neu);
+}
+
 export function installPack(pack: ContentPack) {
-  const t = Date.now();
-  const order = Object.keys(state.subjects).length;
-  const existing = state.subjects[pack.subject.id];
-  upsert('subjects', { schule: true, ...pack.subject, packId: pack.id, order: existing?.order ?? order, createdAt: t });
-  upsert('nodes', pack.nodes.map((n) => ({ ...n, pageIds: n.pageIds, packId: pack.id })));
-  upsert('materials', (pack.pages ?? []).map((p) => ({ ...p, packId: pack.id })));
-  upsert('questions', pack.questions.map((q) => ({ ...q, packId: pack.id })));
-  upsert('exercises', pack.exercises.map((e) => ({ ...e, packId: pack.id })));
-  // Karten: Lernstand bestehender Karten behalten
-  upsert(
-    'cards',
-    pack.cards.map((c) => ({ ...c, packId: pack.id, srs: state.cards[c.id]?.srs ?? newSrs() }) as Card),
-  );
+  const fach = { schule: true, order: Object.keys(state.subjects).length, ...pack.subject };
+  uebernimm('subjects', pack.id, [fach]);
+  uebernimm('nodes', pack.id, pack.nodes);
+  uebernimm('materials', pack.id, pack.pages ?? []);
+  uebernimm('questions', pack.id, pack.questions);
+  uebernimm('exercises', pack.id, pack.exercises);
+  uebernimm('cards', pack.id, pack.cards.map((c) => ({ ...c, srs: newSrs() })));
   removeStalePackItems(pack);
   updateProfile({ installedPacks: { ...state.profile.installedPacks, [pack.id]: pack.version } });
 }

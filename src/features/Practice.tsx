@@ -91,7 +91,7 @@ function ExerciseRunner({ ex, onSolved, onNext }: { ex: Exercise; onSolved: () =
       </div>
 
       <div className="field">
-        <label>Dein Rechenweg (eine Umformung pro Zeile)</label>
+        <label>{ex.mode === 'text' ? 'Deine Notizen (freiwillig)' : 'Dein Rechenweg (freiwillig, ein Schritt pro Zeile)'}</label>
         <div style={{ position: 'relative' }}>
           <textarea
             className="textarea mono"
@@ -123,10 +123,10 @@ function ExerciseRunner({ ex, onSolved, onNext }: { ex: Exercise; onSolved: () =
           <div className={`callout ${firstWrong >= 0 ? 'achtung' : 'tipp'} small`}>
             <div>
               {firstWrong >= 0
-                ? `In Zeile ${firstWrong + 1} steckt vermutlich ein Fehler: „${lines[firstWrong].trim()}“ passt nicht zur richtigen Lösung. Prüfe diese Umformung noch einmal.`
+                ? `In Zeile ${firstWrong + 1} steckt vermutlich ein Fehler: „${lines[firstWrong].trim()}“. Rechne diese Zeile noch einmal nach.`
                 : stepStatus.some((s) => s === 'ok')
-                  ? 'Alle prüfbaren Zeilen sind korrekt. Weiter so!'
-                  : 'Die Zeilen konnten nicht automatisch geprüft werden. Schreibe Terme oder Gleichungen, z. B. „2x = 6“.'}
+                  ? 'Alle prüfbaren Zeilen stimmen. Weiter so!'
+                  : `Die Zeilen konnten nicht automatisch geprüft werden. Schreibe sie so: „${ex.mode === 'number' ? '3 · 4 = 12' : ex.mode === 'expr' ? '= 6x + 2' : '2x = 6'}“.`}
               {' '}<span className="muted">(✓ richtig · ✗ falsch · ? nicht prüfbar)</span>
             </div>
           </div>
@@ -221,7 +221,7 @@ function SelfExercise({ ex, onSolved, onNext }: { ex: Exercise; onSolved: () => 
       <div className="field">
         <label>Deine Lösung</label>
         <textarea className="textarea mono" style={{ minHeight: 200 }} value={code} spellCheck={false} autoCapitalize="off" autoCorrect="off"
-          placeholder={'#include <iostream>\n\nint main()\n{\n    \n}'} onChange={(e) => setCode(e.target.value)} />
+          placeholder={(ex.lang ?? 'cpp') === 'cpp' ? '#include <iostream>\n\nint main()\n{\n    \n}' : 'Deine Lösung …'} onChange={(e) => setCode(e.target.value)} />
         <span className="hint">Schreib hier oder auf Papier bzw. in deiner Entwicklungsumgebung – verglichen wird mit der Musterlösung.</span>
       </div>
       {hints > 0 && ex.hints.slice(0, hints).map((h, k) => (

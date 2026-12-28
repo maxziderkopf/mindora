@@ -179,12 +179,12 @@ export function QuestionEditor({ open, onClose, nodeId, question }: { open: bool
     toast(question ? 'Frage gespeichert' : 'Frage hinzugefügt', 'success');
     onClose();
   };
-  // Code-Fragen (Zeile antippen / sortieren) stammen aus Inhaltspaketen: ansehen und löschen
+  // „Zeile antippen“ und „Reihenfolge“ stammen aus Inhaltspaketen: ansehen und löschen
   if (question && (question.type === 'line' || question.type === 'order')) {
     return (
-      <Sheet open={open} onClose={onClose} title="Code-Frage">
+      <Sheet open={open} onClose={onClose} title={question.type === 'line' ? 'Zeile antippen' : 'Reihenfolge'}>
         <div className="stack">
-          <p className="small muted">{question.type === 'line' ? 'Fehlerhafte Zeile antippen' : 'Zeilen sortieren'} – dieser Fragetyp kommt aus einem Inhaltspaket und lässt sich hier nur ansehen.</p>
+          <p className="small muted">Dieser Fragetyp kommt aus einem Inhaltspaket und lässt sich hier nur ansehen.</p>
           <div className="bold">{question.prompt}</div>
           <pre className="textarea mono" style={{ whiteSpace: 'pre-wrap', minHeight: 0 }}>{(question.lines ?? []).map((l, i) => `${i + 1}  ${l}`).join('\n')}</pre>
           {question.explanation && <p className="small">{question.explanation}</p>}

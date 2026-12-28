@@ -93,6 +93,7 @@ const server = http.createServer((req, res) => {
   if (req.method !== 'POST' || req.url !== '/sync') return res.writeHead(404).end();
   if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return res.writeHead(401).end('unauthorized');
   let raw = '';
+  req.setEncoding('utf8'); // sonst zerreißt ein Umlaut an der Paketgrenze
   req.on('data', (c) => {
     raw += c;
     if (raw.length > 50 * 1024 * 1024) req.destroy();

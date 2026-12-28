@@ -29,29 +29,34 @@ function Sentences({ blockId, text, start = 0 }: { blockId: string; text: string
   );
 }
 
-/** Zeichnungen enthalten nur Grafik: Skripte und Ereignis-Attribute werden sicherheitshalber entfernt. */
+/** Zeichnungen enthalten nur Grafik: Skripte und Ereignis-Attribute werden sicherheitshalber entfernt (nur in Tags, nie im Text). */
 function safeSvg(svg: string) {
-  return svg
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '')
-    .replace(/(href|xlink:href)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '');
+  return svg.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]*>/g, (tag) =>
+    tag
+      .replace(/[\s/]on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(href|xlink:href)\s*=\s*("|')\s*javascript:[^"']*\2/gi, ''),
+  );
 }
 
-const CALLOUT_ICON ={ merke: BookMarked, tipp: Lightbulb, achtung: AlertTriangle, info: Info };
+const CALLOUT_ICON = { merke: BookMarked, tipp: Lightbulb, achtung: AlertTriangle, info: Info };
 const CALLOUT_TITLE = { merke: 'Merke', tipp: 'Tipp', achtung: 'Achtung', info: 'Info' };
 
 export function BlockImage({ src, caption }: { src: string; caption?: string }) {
-  const [url, setUrl] = useState<string | null>(/^(data:|https?:|\.?\/)/.test(src) ? src : null);
+  const direkt = /^(data:|https?:|\.?\/)/.test(src);
+  const [gespeichert, setGespeichert] = useState<string | null>(null);
+  const url = direkt ? src : gespeichert;
   useEffect(() => {
-    if (url) return;
+    if (direkt) return;
+    let weg = false;
     let obj: string | null = null;
     getBlob(src).then((b) => {
-      if (b) {
-        obj = URL.createObjectURL(b);
-        setUrl(obj);
-      }
+      if (!b || weg) return;
+      obj = URL.createObjectURL(b);
+      setGespeichert(obj);
     });
     return () => {
+      weg = true;
+      setGespeichert(null);
       if (obj) URL.revokeObjectURL(obj);
     };
   }, [src]);

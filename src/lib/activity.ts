@@ -78,19 +78,26 @@ export function record(type: EventType, extra: Partial<LearnEvent> = {}): LearnE
   return ev;
 }
 
-/** Misst die Lernzeit in einer Ansicht und speichert sie beim Verlassen. */
+/** Misst die Lernzeit in einer Ansicht und speichert sie beim Verlassen oder wenn die App in den Hintergrund geht. */
 export function startStudyTimer(nodeId?: ID) {
   let start = Date.now();
   let acc = 0;
+  const speichern = () => {
+    const seconds = Math.round(Math.min(acc, 3 * 3600_000) / 1000);
+    if (seconds < 10) return;
+    record('time', { nodeId, seconds });
+    acc = 0;
+  };
   const onVis = () => {
-    if (document.hidden) acc += Date.now() - start;
-    else start = Date.now();
+    if (document.hidden) {
+      acc += Date.now() - start;
+      speichern(); // Wird die App jetzt weggewischt, kommt keine Gelegenheit mehr
+    } else start = Date.now();
   };
   document.addEventListener('visibilitychange', onVis);
   return () => {
     document.removeEventListener('visibilitychange', onVis);
     if (!document.hidden) acc += Date.now() - start;
-    const seconds = Math.round(Math.min(acc, 3 * 3600_000) / 1000);
-    if (seconds >= 10) record('time', { nodeId, seconds });
+    speichern();
   };
 }

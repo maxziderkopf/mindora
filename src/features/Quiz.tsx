@@ -1,11 +1,11 @@
 // Quizmodus im Stil einer Fahrschul-App: sofortiges Feedback, Erklärungen, Fehlerwiederholung, sichtbarer Lernstand.
 import { useEffect, useMemo, useState } from 'react';
 import { Check, CheckCircle2, RotateCcw, Settings2, Volume2, X, XCircle, Zap } from 'lucide-react';
-import { scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
+import { lessonOrder, scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { gradeQuestion, correctAnswerText } from '../lib/answerCheck';
 import { record, startStudyTimer } from '../lib/activity';
-import { nodeStats, allStats, schoolStats, subjectStats } from '../lib/progress';
+import { scopeStats } from '../lib/progress';
 import { sound, vibrate } from '../lib/sound';
 import { tts } from '../lib/tts';
 import { toSpeech } from '../lib/text';
@@ -36,7 +36,12 @@ export function selectQuestions(scope: string, cfg: Config): Question[] {
   const st = (q: Question) => state.qstats[q.id];
   if (cfg.mode === 'new') pool = pool.filter((q) => !st(q));
   if (cfg.mode === 'mistakes') pool = pool.filter((q) => st(q) && !st(q).lastCorrect);
-  if (cfg.mode === 'all') return pool.sort((a, b) => a.nodeId.localeCompare(b.nodeId) || a.createdAt - b.createdAt).slice(0, cfg.count || undefined);
+  if (cfg.mode === 'all') {
+    // Reihenfolge wie in der App: Fächer, Themen, Kapitel
+    const faecher = Object.values(state.subjects).sort((a, b) => a.order - b.order);
+    const platz = new Map(faecher.flatMap((s) => lessonOrder(s.id)).map((n, i) => [n.id, i]));
+    return pool.sort((a, b) => (platz.get(a.nodeId) ?? 0) - (platz.get(b.nodeId) ?? 0) || a.createdAt - b.createdAt).slice(0, cfg.count || undefined);
+  }
   // gewichtete Zufallsauswahl: Fehler und Neues zuerst, Sicheres seltener
   const weight = (q: Question) => {
     const s = st(q);
@@ -316,10 +321,7 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
 
 /** Lernstand des gewählten Bereichs nach der Runde – wie die Fortschrittsanzeige einer Fahrschul-App. */
 function ScopeMastery({ scope }: { scope: string }) {
-  const ids = scope === 'all' ? null : scope.split(',');
-  const one = ids && ids.length === 1 ? ids[0] : null;
-  const st = !ids ? allStats() : one === 'schule' ? schoolStats() : one && state.nodes[one] ? nodeStats(one) : one && state.subjects[one] ? subjectStats(one) : null;
-  const s = st ?? allStats();
+  const s = scopeStats(scope);
   if (!s.questions) return null;
   return (
     <div className="card">

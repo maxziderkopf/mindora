@@ -7,33 +7,9 @@ import { navigate, useRoute } from '../lib/router';
 import { textToBlocks } from '../lib/markup';
 import { tts, detectLang } from '../lib/tts';
 import { splitSentences } from '../lib/text';
+import { extractPdf } from '../lib/pdf';
 import type { Material, TopicNode } from '../lib/types';
 import { Empty, Segmented, Sheet, TopBar, confirmDialog, relTime } from '../components/ui';
-
-async function extractPdf(file: File, onProgress: (p: number) => void): Promise<string> {
-  const pdfjs = await import('pdfjs-dist');
-  const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
-  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-  const pages: string[] = [];
-  for (let p = 1; p <= doc.numPages; p++) {
-    const page = await doc.getPage(p);
-    const content = await page.getTextContent();
-    let last = -1;
-    let text = '';
-    for (const it of content.items as any[]) {
-      if (!('str' in it)) continue;
-      const y = Math.round(it.transform?.[5] ?? 0);
-      if (last !== -1 && Math.abs(y - last) > 2) text += '\n';
-      text += it.str;
-      if (it.hasEOL) text += '\n';
-      last = y;
-    }
-    pages.push(text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n'));
-    onProgress(p / doc.numPages);
-  }
-  return pages.join('\n\n');
-}
 
 function NodePicker({ subjectId, value, onChange }: { subjectId: string | null; value: string | null; onChange: (v: string | null) => void }) {
   if (!subjectId) return null;
@@ -47,7 +23,7 @@ function NodePicker({ subjectId, value, onChange }: { subjectId: string | null; 
   walk(null, 0);
   return (
     <select className="select" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
-      <option value="">— ganzes Thema —</option>
+      <option value="">— ganzes Fach —</option>
       {opts.map((o) => (
         <option key={o.id} value={o.id}>{'  '.repeat(o.depth) + (o.depth ? '└ ' : '') + o.title}</option>
       ))}
@@ -126,7 +102,7 @@ export function MaterialUpload({ open, onClose, subjectId: sid = null, nodeId: n
         <Segmented value={mode} onChange={setMode} options={[{ value: 'file', label: 'Datei hochladen' }, { value: 'text', label: 'Text einfügen' }]} />
         <div className="grid two">
           <div className="field">
-            <label>Thema</label>
+            <label>Fach</label>
             <select className="select" value={subjectId ?? ''} onChange={(e) => { setSubjectId(e.target.value || null); setNodeId(null); }}>
               <option value="">— ohne Zuordnung —</option>
               {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

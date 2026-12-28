@@ -102,6 +102,28 @@ describe('Archiv', () => {
   });
 });
 
+describe('Thema aktualisieren', () => {
+  it('übernimmt die neue Fassung ganz und behält nur, was auf dem Gerät entstanden ist', () => {
+    const paket = (extra: object, nodeExtra: object) =>
+      ({
+        id: 't-akt', version: 1, subject: { id: 'akt', name: 'akt', icon: 'book', color: '#4d8dff' },
+        nodes: [{ id: 'akt-k', subjectId: 'akt', parentId: null, title: 'Kapitel', order: 1, blocks: [], ...nodeExtra }],
+        questions: [{ id: 'akt-q', nodeId: 'akt-k', type: 'input', prompt: 'Wie viel?', answers: ['5'], explanation: '', difficulty: 1, ...extra }],
+        cards: [{ id: 'akt-c', nodeId: 'akt-k', front: 'a', back: 'b' }], exercises: [],
+      }) as ContentPack;
+    installPack(paket({ answerMode: 'number', tolerance: 2, code: 'x = 1' }, { pageIds: ['weg'] }));
+    const angelegt = state.nodes['akt-k'].createdAt;
+    upsert('nodes', { ...state.nodes['akt-k'], favorite: true });
+    upsert('cards', { ...state.cards['akt-c'], srs: { ...state.cards['akt-c'].srs, reps: 3 } });
+    installPack(paket({ answerMode: 'number' }, {}));
+    expect(state.questions['akt-q']).not.toHaveProperty('tolerance');
+    expect(state.questions['akt-q']).not.toHaveProperty('code');
+    expect(state.nodes['akt-k']).not.toHaveProperty('pageIds');
+    expect(state.nodes['akt-k']).toMatchObject({ favorite: true, createdAt: angelegt, packId: 't-akt' });
+    expect(state.cards['akt-c'].srs.reps).toBe(3);
+  });
+});
+
 describe('Nur Schulfächer', () => {
   const paket = (id: string, schule?: false) =>
     ({

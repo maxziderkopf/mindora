@@ -509,11 +509,13 @@ figure img { max-width: 100%; border-radius: 14px; border: 1px solid var(--borde
 .flashcard { position: relative; width: 100%; min-height: 300px; transform-style: preserve-3d; transition: transform 0.55s var(--ease); cursor: pointer; touch-action: pan-y; }
 .flashcard.flipped { transform: rotateY(180deg); }
 .flash-face {
-  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 26px; padding: 26px 22px;
-  display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px;
+  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 26px; padding: 46px 22px;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
   background: linear-gradient(160deg, #17294a, #101b31); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg);
   font-size: 1.2rem; font-weight: 600; white-space: pre-line; overflow-y: auto;
 }
+/* mittig, aber lange Texte fangen oben an und lassen sich scrollen */
+.flash-face::before, .flash-face::after { content: ''; flex: 1; }
 .flash-face.back { transform: rotateY(180deg); background: linear-gradient(160deg, #15345f, #0f1f3c); border-color: rgba(77,141,255,0.35); }
 .flash-face .face-label { position: absolute; top: 14px; left: 18px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .flash-face .face-tools { position: absolute; top: 8px; right: 8px; }
@@ -656,6 +658,7 @@ figure img { max-width: 100%; border-radius: 14px; border: 1px solid var(--borde
 .codeline.correct { background: var(--success-soft); box-shadow: inset 3px 0 0 var(--success); }
 .codeline.wrong { background: var(--error-soft); box-shadow: inset 3px 0 0 var(--error); }
 .codeline.pool { white-space: pre-wrap; }
+.codepick.text .codeline { font-family: inherit; font-size: 0.95rem; white-space: normal; overflow-x: visible; }
 .codeline:disabled { cursor: default; }
 
 /* ============ Zeichnungen (aus „3D-Druck Wissen“) ============ */

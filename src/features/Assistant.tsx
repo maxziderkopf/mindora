@@ -48,13 +48,17 @@ export function AssistantPage() {
     setBusy(true);
     setStreaming('');
     abort.current = new AbortController();
+    let bisher = ''; // „streaming“ wäre hier noch der Stand vom Anfang
+    const onDelta = (t: string) => {
+      bisher = t;
+      setStreaming(t);
+    };
     try {
-      const reply = await runAssistant(action, action === 'ask' ? userText : text.trim(), { nodeId, materialId }, history, setStreaming, abort.current.signal);
+      const reply = await runAssistant(action, action === 'ask' ? userText : text.trim(), { nodeId, materialId }, history, onDelta, abort.current.signal);
       updateProfile({ chat: [...state.profile.chat, reply].slice(-60) });
-      
     } catch (e: any) {
       if (!abort.current?.signal.aborted) updateProfile({ chat: [...state.profile.chat, { id: uid(), role: 'assistant', text: `Fehler: ${e?.message ?? e}`, ts: Date.now() }] });
-      else if (streaming) updateProfile({ chat: [...state.profile.chat, { id: uid(), role: 'assistant', text: streaming + '\n\n_(abgebrochen)_', ts: Date.now() }] });
+      else if (bisher) updateProfile({ chat: [...state.profile.chat, { id: uid(), role: 'assistant', text: bisher + '\n\n_(abgebrochen)_', ts: Date.now() }] });
     } finally {
       setBusy(false);
       setStreaming('');

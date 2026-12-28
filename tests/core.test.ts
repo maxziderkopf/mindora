@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { compile, equivalent, equationHolds, findRoots, integrate } from '../src/lib/mathExpr';
-import { checkExercise, checkNumber, checkSteps, checkText, checkVokabel, gradeQuestion } from '../src/lib/answerCheck';
-import { abwechselnd, newSrs, schedule } from '../src/lib/srs';
+import { checkExercise, checkNumber, checkSteps, checkText, checkVokabel, correctAnswerText, gradeQuestion, parseNumbers } from '../src/lib/answerCheck';
+import { brauchbar } from '../src/lib/assistant';
+import { abwechselnd, newSrs, previewLabel, schedule } from '../src/lib/srs';
 import { blocksToMarkup, parseMarkup } from '../src/lib/markup';
-import { mathToSpeech, splitSentences, toSpeech } from '../src/lib/text';
+import { pdfZeilen } from '../src/lib/pdf';
+import { mathToSpeech, splitSentences, tokenizeInline, toSpeech } from '../src/lib/text';
 import { blockSegments } from '../src/lib/segments';
 import type { Exercise, Question } from '../src/lib/types';
 
@@ -38,10 +40,41 @@ describe('Antwortprüfung', () => {
     expect(checkText('Parabl', ['Parabel']).ok).toBe(true);
     expect(checkText('Gerade', ['Parabel']).ok).toBe(false);
   });
+  it('zeigt lange Abstände mit Komma an', () => {
+    expect(previewLabel({ ...newSrs(), reps: 5, interval: 300, ease: 2.5 }, 2)).toBe('2,1 J.');
+  });
+  it('hält eine falsche Ziffer nie für einen Tippfehler', () => {
+    expect(checkText('116 117', ['116 117']).ok).toBe(true);
+    expect(checkText('116 116', ['116 117']).ok).toBe(false);
+    expect(checkText('im Jahr 1948', ['im Jahr 1949']).ok).toBe(false);
+    expect(checkText('im Jar 1949', ['im Jahr 1949']).ok).toBe(true);
+  });
   it('liest deutsche Zahlen und Einheiten', () => {
     expect(checkNumber('3,5', ['3.5']).ok).toBe(true);
     expect(checkNumber('490,5 N', ['490.5'], 0.6).ok).toBe(true);
     expect(checkNumber('12', ['10']).ok).toBe(false);
+    const lesarten: Record<string, number[]> = {
+      '0.699': [0.699], '3.125': [3125, 3.125], '1.234.567': [1234567], '1.234,5': [1234.5], '1 000 000': [1000000], '−4,5': [-4.5],
+      '12 m/s': [12], '5 m²': [5], '€ 20': [20], '20,- €': [20], 'ca. 20': [20], 'x = 3': [3], '50 %': [50], '2 1/2': [2.5],
+      '203 Mrd.': [203, 203e9], '1,5 Mio. Euro': [1.5, 1.5e6], '900 − 190,35 = 709,65': [709.65], '2x': [], '4 Rest 3': [], 'viel': [],
+    };
+    for (const [eingabe, werte] of Object.entries(lesarten)) expect(parseNumbers(eingabe), eingabe).toEqual(werte);
+    expect(checkNumber('2pi', ['6.2832']).ok).toBe(true);
+  });
+  it('zeigt die richtige Antwort lesbar an', () => {
+    const q = { type: 'order', lines: ['Hände waschen', 'Essen'] } as Question;
+    expect(correctAnswerText({ ...q, lang: 'text' })).toBe('1. Hände waschen\n2. Essen');
+    expect(correctAnswerText({ ...q, lang: 'python' })).toBe('1. `Hände waschen`\n2. `Essen`');
+  });
+  it('übernimmt von Claude nur lösbare Fragen', () => {
+    const q = { type: 'single' as const, prompt: 'Frage?', options: ['a', 'b'] };
+    expect(brauchbar({ ...q, correct: [1] })).toBe(true);
+    for (const correct of [[], [2], [0, 1], [-1]]) expect(brauchbar({ ...q, correct })).toBe(false);
+    expect(brauchbar({ ...q, type: 'multi', correct: [0, 1] })).toBe(true);
+    expect(brauchbar({ ...q, type: 'multi', correct: [0, 0] })).toBe(false);
+    expect(brauchbar({ type: 'truefalse', prompt: 'Frage?', correct: [0] })).toBe(true);
+    expect(brauchbar({ type: 'truefalse', prompt: 'Frage?', correct: [2] })).toBe(false);
+    expect(brauchbar({ type: 'input', prompt: 'Frage?', answers: [' '] })).toBe(false);
   });
   it('bewertet Fragetypen', () => {
     const base = { id: 'q', nodeId: 'n', prompt: 'Testfrage', createdAt: 0, updatedAt: 0, explanation: '', difficulty: 1 as const };
@@ -124,6 +157,23 @@ describe('Antwortprüfung', () => {
     const ex2 = { mode: 'expr', answer: '12x^3 - 4x + 5', hints: [], solution: [] } as unknown as Exercise;
     expect(checkSteps(ex2, ['3*4x^3 - 2*2x + 5', '12x^3 - 4x + 5'])).toEqual(['ok', 'ok']);
     expect(checkExercise({ ...ex, answer: 'x = -1; x = 1' }, 'x = 1; x = -1').ok).toBe(true);
+    expect(checkSteps(ex, ['2x + 4 = 10 | -4', '⇔ 2x = 6 | :2'])).toEqual(['ok', 'ok']);
+  });
+  it('rechnet Rechenwege mit Zahlen nach, ohne Richtiges für falsch zu halten', () => {
+    const ex = { mode: 'number', answer: '130', hints: [], solution: [] } as unknown as Exercise;
+    const pruefe = (status: string, zeilen: string[]) => zeilen.forEach((z) => expect(checkSteps(ex, [z, '']), z).toEqual([status, 'unknown']));
+    pruefe('ok', [
+      '1.100 · 0,2115 = 232,65', '540,80 · 1,04 = 562,43', '633 : 14,60 = 43,36', 'Zinsen: 1.000 € · 0,02 = 20 €', '10 % von 9.900 = 990', '1/8 = 0,125 = 12,5 %',
+      '3 x 4 = 12', '45 · 1,20 + 60 = 54 + 60 = 114 Euro', '90 : 1.080 ≈ 0,083, also etwa 8 %', '100 : 3 ≈ 33', '1. 5 + 5 = 10', '343 m/s · 0,01 s = 3,43 m', '√16 = 4',
+    ]);
+    pruefe('wrong', ['1.100 · 0,2115 = 233,65', '540,80 · 1,04 = 652,43', '3 · 4 = 13', '10 % von 9.900 = 99', '45 · 8 = 350 Euro', '5 m · 3 m = 16 m²', '1/3 = 0,2']);
+    pruefe('unknown', [
+      '43 : 10 = 4 Rest 3', '2x + 4 = 10', 'Also höchstens 43 Stunden', '100 + 5 % = 105', '2 h = 120 min', '100 % = 250 €', '1 € + 5 ct = 6 €', '5 kg = 5 g', '2/3 = 0,6',
+    ]);
+    // „=“ am Zeilenanfang setzt die Zeile davor fort, gerundete Zwischenergebnisse dürfen weitergehen
+    expect(checkSteps(ex, ['2 · 5', '= 10', '= 11'])).toEqual(['unknown', 'ok', 'wrong']);
+    expect(checkSteps(ex, ['100 : 3 = 33,33', '33,33 · 2 = 66,67'])).toEqual(['ok', 'ok']);
+    expect(checkSteps(ex, ['105 + 25', 'Zusammen: 130 Euro'])).toEqual(['unknown', 'ok']);
   });
 });
 
@@ -158,6 +208,19 @@ describe('Text & Vorlesen', () => {
     expect(mathToSpeech('x^2')).toContain('Quadrat');
     expect(mathToSpeech('\\frac{1}{2}')).toBe('1 durch 2');
     expect(toSpeech('Die Ableitung $f\'(x) = 2x$ ist **wichtig**.')).not.toContain('$');
+  });
+  it('verrät beim Vorlesen keine Flagge und liest keine Schriftgrößen vor', () => {
+    expect(toSpeech('Welches Land ist das? $\\Huge \\text{🇫🇷}$')).toBe('Welches Land ist das?');
+    expect(toSpeech('Was bedeutet 🇪🇸 **beber**? 🏴󠁧󠁢󠁳󠁣󠁴󠁿')).toBe('Was bedeutet beber?');
+  });
+  it('hält Geldbeträge und Malpunkte nicht für Formeln oder Kursivschrift', () => {
+    expect(tokenizeInline('Das kostet 5 $ und 10 $.')).toEqual([{ t: 'text', v: 'Das kostet 5 $ und 10 $.' }]);
+    expect(tokenizeInline('2*3*4')).toEqual([{ t: 'text', v: '2*3*4' }]);
+    expect(tokenizeInline('Wert $x^2$, *leise*').map((t) => t.t)).toEqual(['text', 'math', 'text', 'italic']);
+  });
+  it('macht aus PDF-Text Zeilen und nur bei echtem Abstand Absätze', () => {
+    const s = (str: string, y: number, hasEOL = false) => ({ str, hasEOL, height: 12, transform: [12, 0, 0, 12, 0, y] });
+    expect(pdfZeilen([s('Erste Zeile', 700, true), s('zweite Zeile mit x', 686), s('2', 690), s('', 690, true), s('Neuer Absatz', 660, true)])).toBe('Erste Zeile\nzweite Zeile mit x2\n\nNeuer Absatz');
   });
   it('Satz-Segmente sind für Anzeige und Vorlesen identisch nummeriert', () => {
     const blocks = parseMarkup('# Titel\n\nErster Satz. Zweiter Satz.\n\n> Merke: Ein Merksatz.\n\n1. Schritt eins\n2. Schritt zwei');

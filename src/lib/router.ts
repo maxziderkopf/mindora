@@ -7,10 +7,19 @@ export interface Route {
   query: URLSearchParams;
 }
 
+/** Ein kaputter Link („%“ ohne Zahl dahinter) soll die App nicht abstürzen lassen. */
+function lesbar(teil: string): string {
+  try {
+    return decodeURIComponent(teil);
+  } catch {
+    return teil;
+  }
+}
+
 function parse(): Route {
   const raw = location.hash.replace(/^#/, '') || '/';
   const [path, qs] = raw.split('?');
-  return { path, parts: path.split('/').filter(Boolean).map(decodeURIComponent), query: new URLSearchParams(qs ?? '') };
+  return { path, parts: path.split('/').filter(Boolean).map(lesbar), query: new URLSearchParams(qs ?? '') };
 }
 
 let current = parse();

@@ -11,7 +11,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: stoff
+  group: stoff-${{ github.ref }}
 
 jobs:
   uebernehmen:

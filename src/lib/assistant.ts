@@ -316,6 +316,17 @@ function buildSources(passages: Passage[], ctxText: { title: string; text: strin
   return blocks.length ? blocks.join('\n\n---\n\n') : '(Keine passenden Quellen in den Unterlagen gefunden.)';
 }
 
+/** Nur Fragen übernehmen, die sich auch lösen lassen: passende Antwortnummern, mindestens eine richtige Antwort. */
+export function brauchbar(q: Partial<Question>): boolean {
+  const richtig = q.correct ?? [];
+  const passt = (anzahl: number) => new Set(richtig).size === richtig.length && richtig.every((i) => Number.isInteger(i) && i >= 0 && i < anzahl);
+  if (!q.prompt?.trim()) return false;
+  if (q.type === 'truefalse') return richtig.length === 1 && passt(2);
+  if (q.type === 'input') return (q.answers ?? []).some((a) => a.trim());
+  const anzahl = q.options?.length ?? 0;
+  return anzahl >= 2 && passt(anzahl) && (q.type === 'multi' ? richtig.length >= 1 : richtig.length === 1);
+}
+
 async function aiAnswer(action: AssistantAction, input: string, ctx: AssistantContext, history: ChatMessage[], onDelta: (t: string) => void, signal?: AbortSignal): Promise<ChatMessage> {
   const ctxText = contextText(ctx);
   const passages = scopedPassages(input || ctxText?.title || '', ctx, 6);
@@ -355,7 +366,8 @@ async function aiAnswer(action: AssistantAction, input: string, ctx: AssistantCo
         source: q.source ? `${ctxText?.title ?? 'KI'} (${q.source})` : ctxText?.title,
         generated: true,
       }))
-      .filter((q) => q.prompt && (q.type !== 'single' || (q.options?.length ?? 0) >= 2));
+      .filter(brauchbar);
+    if (!questions.length && !data.cards?.length) throw new Error('Es kamen keine brauchbaren Fragen zurück. Bitte versuch es noch einmal.');
     return {
       id: uid(), role: 'assistant', ts: Date.now(),
       text: `Ich habe **${questions.length} Fragen** und **${data.cards?.length ?? 0} Karteikarten** aus deinen Unterlagen erstellt. Prüfe sie kurz und speichere sie in einem Kapitel.`,

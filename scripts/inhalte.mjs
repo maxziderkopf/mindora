@@ -109,6 +109,9 @@ function frageAusJson(f, datei) {
     const richtig = Array.isArray(f.richtig) ? f.richtig.map(String) : [String(f.richtig)];
     const falsch = (f.falsch ?? []).map(String);
     if (!falsch.length) fehler(datei, `„${f.frage}“: braucht auch „falsch“-Antworten`);
+    const alle = [...richtig, ...falsch].map((x) => x.trim());
+    const doppelt = alle.find((x, i) => alle.indexOf(x) !== i);
+    if (doppelt !== undefined) fehler(datei, `„${f.frage}“: Antwort „${doppelt}“ steht doppelt da`);
     const options = f.mischen === false ? [...richtig, ...falsch] : mischen([...richtig, ...falsch], f.frage);
     const correct = richtig.map((r) => options.indexOf(r));
     return { ...basis, type: Array.isArray(f.richtig) && f.richtig.length > 1 ? 'multi' : 'single', options, correct };
@@ -236,7 +239,7 @@ export function baueThema(ordner) {
               if (!wort || !de) fehler(rel, `Vokabel braucht „wort :: deutsch“: ${z}`);
               return { wort, de, hinweis };
             });
-          const alleDe = woerter.map((w) => w.de);
+          const alleDe = [...new Set(woerter.map((w) => w.de))];
           for (const w of woerter) {
             const z = qid(`${nodeId}-v-${slug(w.wort)}`);
             pack.cards.push({ id: `${z}-hin`, nodeId, front: `${flagge} ${w.wort}`, back: `🇩🇪 ${w.de}${w.hinweis ? `\n${w.hinweis}` : ''}` });

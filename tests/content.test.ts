@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { baueAlle, baueThema } from '../scripts/inhalte.mjs';
 import { CATALOG } from '../src/content/catalog';
-import { checkExercise, gradeQuestion } from '../src/lib/answerCheck';
+import { checkExercise, checkSteps, gradeQuestion } from '../src/lib/answerCheck';
 import { VISUALS } from '../src/visuals';
 import type { ContentPack, Question } from '../src/lib/types';
 
@@ -44,7 +44,10 @@ function pruefePaket(pack: ContentPack) {
   }
   for (const ex of pack.exercises as any[]) {
     if (ex.mode === 'self') expect(ex.solutionCode?.length, ex.id).toBeGreaterThan(5);
-    else expect(checkExercise(ex, ex.answer).ok, ex.id).toBe(true);
+    else {
+      expect(checkExercise(ex, ex.answer).ok, ex.id).toBe(true);
+      expect(checkSteps(ex, ex.solution), `${ex.id}: Lösungsweg`).not.toContain('wrong');
+    }
   }
 }
 
@@ -142,6 +145,8 @@ describe('Umwandler inhalte/ → Themen', () => {
     expect(() => baueThema(dir)).toThrow(/01 X\.md.*Ohne Antwort/);
     fs.writeFileSync(path.join(dir, '01 X.md'), '# X\n\n```fragen\n[ kein json ]\n```\n');
     expect(() => baueThema(dir)).toThrow(/kein gültiges JSON/);
+    fs.writeFileSync(path.join(dir, '01 X.md'), '# X\n\n```fragen\n[ { "frage": "Zweimal?", "richtig": "Ja", "falsch": ["Nein", "Ja "] } ]\n```\n');
+    expect(() => baueThema(dir)).toThrow(/„Ja“ steht doppelt da/);
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 });
