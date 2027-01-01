@@ -187,6 +187,46 @@ export interface ExamResult extends Base {
   timeLimitMin: number;
 }
 
+export type QuizMode = 'mixed' | 'new' | 'mistakes' | 'all';
+export interface QuizConfig {
+  mode: QuizMode;
+  diff: number; // 0 = alle
+  count: number;
+}
+
+/** Angefangene Quiz-Runde. Liegt nur auf diesem Gerät, damit es nach einer Unterbrechung an derselben Stelle weitergeht. */
+export interface OffeneRunde {
+  id: 'runde';
+  ts: number;
+  nr: string; // steht in der Adresse, solange die Runde läuft
+  scope: string;
+  cfg: QuizConfig;
+  fragen: ID[];
+  platz: number;
+  /** Gemischte Antworten je Frage, damit A, B und C stehen bleiben */
+  reihenfolge: Record<ID, number[]>;
+  antwort?: any;
+  /** Gesetzt, wenn die Frage schon geprüft ist */
+  urteil?: { ok: boolean; note?: string };
+  ergebnisse: { frage: ID; ok: boolean; given: any; retry: boolean }[];
+  neuSicher: number;
+}
+
+/** Angefangene Prüfung, ebenfalls nur auf diesem Gerät. */
+export interface OffenePruefung {
+  id: 'pruefung';
+  ts: number;
+  von: string | null; // Auswahl, mit der die Prüfungsseite geöffnet wurde
+  scopes: string[];
+  anzahl: number;
+  minuten: number;
+  fragen: ID[];
+  platz: number;
+  antworten: Record<ID, any>;
+  markiert: ID[];
+  benutzt: number; // verbrauchte Zeit in ms
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';

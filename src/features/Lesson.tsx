@@ -1,10 +1,13 @@
 // Lernmodus: Lektion lesen oder anhören. Lesefortschritt wird pro Abschnitt gespeichert,
 // der vorgelesene Satz (und wenn möglich das Wort) wird hervorgehoben.
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Headphones, Pause, Pencil, Zap, Brain, List, ScanText, Sparkles } from 'lucide-react';
+// Aus dem Quiz geöffnet (?frage=…) zeigt sie die Stelle zur Frage und führt danach dorthin zurück. Der Lesestand bleibt dabei, wie er war.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Headphones, Pause, Pencil, Zap, Brain, List, ScanText, Sparkles } from 'lucide-react';
 import { nextLesson, nodePath, state, upsert, useStore, updateProfile } from '../lib/store';
-import { navigate } from '../lib/router';
+import { navigate, useRoute } from '../lib/router';
 import { record, startStudyTimer } from '../lib/activity';
+import { rundenAdresse } from '../lib/offen';
+import { findeStelle } from '../lib/stelle';
 import { buildLessonTrack, tts, useTts } from '../lib/tts';
 import { plain } from '../lib/text';
 import { pagesFor } from '../lib/pages';
@@ -23,7 +26,12 @@ export function LessonPage({ id }: { id: string }) {
   const node = app.nodes[id];
   const t = useTts();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const frage = useRoute().query.get('frage');
+  const stelle = useMemo(() => {
+    const q = frage ? state.questions[frage] : undefined;
+    return q && q.nodeId === id && node ? findeStelle(node.blocks, q) : undefined;
+  }, [id, frage]);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set(stelle ? [stelle.block] : []));
   const [toc, setToc] = useState(false);
   const [abschnitt, setAbschnitt] = useState<string | null>(null);
   const trackIsMine = t.track?.nodeId === id;
@@ -32,13 +40,22 @@ export function LessonPage({ id }: { id: string }) {
   // Position merken & Lernzeit messen
   useEffect(() => {
     if (!node) return;
-    updateProfile({ lastPosition: { route: `/learn/${id}`, label: node.title, sub: `Lernen · ${state.subjects[node.subjectId]?.name ?? ''}`, nodeId: id, ts: Date.now() } });
+    if (!frage) updateProfile({ lastPosition: { route: `/learn/${id}`, label: node.title, sub: `Lernen · ${state.subjects[node.subjectId]?.name ?? ''}`, nodeId: id, ts: Date.now() } });
     const stop = startStudyTimer(id);
     const p = state.progress[id];
-    if (p?.lastBlock && !p.completed) {
+    if (stelle) {
+      const block = document.getElementById(`blk-${stelle.block}`);
+      const ziel = (stelle.zeile !== undefined && block?.querySelectorAll('li')[stelle.zeile]) || block;
+      ziel?.classList.add('fundstelle');
+      setTimeout(() => ziel?.scrollIntoView({ block: ziel.offsetHeight > innerHeight * 0.6 ? 'start' : 'center' }), 200);
+    } else if (!frage && p?.lastBlock && !p.completed) {
       setTimeout(() => document.getElementById(`blk-${p.lastBlock}`)?.scrollIntoView({ block: 'center' }), 200);
     } else window.scrollTo(0, 0);
-    return stop;
+    return () => {
+      stop();
+      // Zurück bei der Frage soll das Vorlesen nicht weiterlaufen
+      if (frage && tts.getState().track?.nodeId === id) tts.pause();
+    };
   }, [id]);
 
   // Aktuellen Abschnitt fürs Inhaltsverzeichnis bestimmen
@@ -66,7 +83,7 @@ export function LessonPage({ id }: { id: string }) {
 
   // Gelesene Abschnitte erfassen
   useEffect(() => {
-    if (!node || !containerRef.current) return;
+    if (!node || !containerRef.current || frage) return;
     const timers = new Map<string, number>();
     const obs = new IntersectionObserver(
       (entries) => {
@@ -153,8 +170,8 @@ export function LessonPage({ id }: { id: string }) {
     const prev = prevTrackNode.current;
     prevTrackNode.current = t.track?.nodeId;
     if (prev === id && t.track?.nodeId && t.track.nodeId !== id) {
-      saveProgress(id, { completed: true });
-      navigate(`/learn/${t.track.nodeId}`, { replace: true });
+      if (!frage) saveProgress(id, { completed: true });
+      navigate(`/learn/${t.track.nodeId}${frage ? `?frage=${encodeURIComponent(frage)}` : ''}`, { replace: true });
     }
   }, [t.track?.nodeId]);
 
@@ -189,10 +206,11 @@ export function LessonPage({ id }: { id: string }) {
   const listen = () => {
     if (trackIsMine) tts.toggle();
     else {
-      // ab dem zuletzt gelesenen Abschnitt starten
+      // ab der markierten Stelle oder dem zuletzt gelesenen Abschnitt starten
       const track = buildLessonTrack(node, expanded);
-      const start = p?.lastBlock && !p.completed ? Math.max(0, track.segments.findIndex((s) => s.blockId === p.lastBlock)) : 0;
-      tts.load(track, start, true);
+      const marke = containerRef.current?.querySelector<HTMLElement>('.fundstelle [data-seg]')?.dataset.seg;
+      const start = track.segments.findIndex((s) => (frage ? s.id === marke : !p?.completed && s.blockId === p?.lastBlock));
+      tts.load(track, Math.max(0, start), true);
     }
   };
   const playBlock = (blockId: string) => {
@@ -226,13 +244,15 @@ export function LessonPage({ id }: { id: string }) {
     }
   };
 
+  const zurFrage = () => (history.length > 1 ? history.back() : navigate(state.runde ? rundenAdresse(state.runde) : '/', { replace: true }));
+
   return (
     <>
       <div style={{ position: 'sticky', top: 0, zIndex: 20 }}>
       <TopBar
         title={node.title}
         sub={jetzt ? plain(jetzt.text) : path.slice(0, -1).map((x) => x.title).join(' › ') || subject?.name}
-        backTo={`/topic/${id}`}
+        backTo={frage ? zurFrage : `/topic/${id}`}
         right={
           <>
             {node.blocks.length > 0 && <button className="iconbtn" aria-label="Inhaltsverzeichnis" onClick={() => setToc(true)}><List size={21} /></button>}
@@ -264,7 +284,7 @@ export function LessonPage({ id }: { id: string }) {
             {node.blocks.map((b) => (
               <BlockView key={b.id} block={b} onPlay={playBlock} onExpand={onExpand} expanded={expanded.has(b.id)} />
             ))}
-            <div className="card" style={{ marginTop: 30, textAlign: 'center' }}>
+            {!frage && <div className="card" style={{ marginTop: 30, textAlign: 'center' }}>
               {p?.completed ? (
                 <>
                   <CheckCircle2 size={40} color="var(--success)" />
@@ -284,10 +304,15 @@ export function LessonPage({ id }: { id: string }) {
                 <button className="btn" onClick={() => navigate(`/assistant?node=${id}`)}><Sparkles size={16} /> Claude fragen</button>
                 {next && <button className="btn primary" onClick={() => { if (!p?.completed) complete(); navigate(`/learn/${next.id}`); }}>Weiter: {next.title} <ArrowRight size={16} /></button>}
               </div>
-            </div>
+            </div>}
           </article>
         )}
       </div>
+      {frage && (
+        <div className="quiz-footer zur-frage">
+          <div className="inner"><button className="btn primary big block" onClick={zurFrage}><ArrowLeft size={20} /> Zurück zur Frage</button></div>
+        </div>
+      )}
       <Sheet open={toc} onClose={() => setToc(false)} title="Inhalt">
         <div className="toc" style={{ margin: 0 }}>{verzeichnis}</div>
         <div className="list" style={{ marginTop: 14 }}>

@@ -3,6 +3,7 @@ import { AlertTriangle, Brain, ChevronRight, FolderOpen, GraduationCap, Headphon
 import { childrenOf, lessonOrder, scopeNodeIds, state, useStore } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { allStats, nodeStats, subjectStats, weaknesses } from '../lib/progress';
+import { angefangeneRunde, holePruefung, rundenAdresse } from '../lib/offen';
 import { buildLessonTrack, tts } from '../lib/tts';
 import { Empty, TopBar } from '../components/ui';
 
@@ -26,12 +27,13 @@ export function ReviewPage() {
   const weak = weaknesses(30).filter((w) => ids.has(w.node.id)).slice(0, 3);
   const eigene = Object.values(app.materials).filter((m) => !m.remote).length;
   const fresh = st.questions - st.seen;
+  const runde = angefangeneRunde(scope);
   const wege = [
-    { icon: Zap, t: 'Fragen', d: `${st.mastered} von ${st.questions} sicher`, to: `/quiz/${scope}`, off: !st.questions },
+    { icon: Zap, t: 'Fragen', d: runde ? 'angefangen' : `${st.mastered} von ${st.questions} sicher`, to: runde ? rundenAdresse(runde) : `/quiz/${scope}`, off: !st.questions },
     { icon: Brain, t: 'Karteikarten', d: `${st.dueCards} fällig, ${st.newCards} neu`, to: `/cards/${scope}`, off: !st.cards },
     { icon: AlertTriangle, t: 'Fehler', d: st.wrong ? `${st.wrong} zuletzt falsch` : 'keine offen', to: `/quiz/${scope}?mode=mistakes`, off: !st.wrong },
     { icon: Sparkle, t: 'Neue Fragen', d: fresh ? `${fresh} noch nie gesehen` : 'alle gesehen', to: `/quiz/${scope}?mode=new`, off: !fresh },
-    { icon: GraduationCap, t: 'Prüfung', d: 'Mit Zeitlimit', to: scope === 'all' ? '/exam' : `/exam?scope=${scope}`, off: st.questions < 3 },
+    { icon: GraduationCap, t: 'Prüfung', d: holePruefung(scope === 'all' ? null : scope) ? 'angefangen' : 'Mit Zeitlimit', to: scope === 'all' ? '/exam' : `/exam?scope=${scope}`, off: st.questions < 3 },
     { icon: Headphones, t: 'Anhören', d: `${lessons.length} Lektionen`, go: () => listen(lessons), off: !lessons.length },
     { icon: PencilRuler, t: 'Aufgaben', d: st.exercises ? `${st.exercises} mit Lösungsweg` : 'keine', to: `/practice/${scope}`, off: !st.exercises },
     { icon: FolderOpen, t: 'Eigenes Material', d: eigene ? `${eigene} Dokumente` : 'Hochladen', to: '/materials', off: false },

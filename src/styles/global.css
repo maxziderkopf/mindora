@@ -389,6 +389,8 @@ button.chip:hover { background: rgba(255,255,255,0.1); }
 .lesson .seg.tts-active { background: rgba(77,141,255, 0.18); box-shadow: 0 0 0 3px rgba(77,141,255, 0.18); }
 ::highlight(tts-word) { background-color: rgba(255, 204, 77, 0.45); color: #fff; }
 .blk-tools { position: absolute; right: -6px; top: -4px; opacity: 0; transition: opacity 0.15s; }
+/* Stelle, zu der „Im Kapitel nachlesen“ springt */
+.lesson .fundstelle { border-radius: 4px; background: #1b3a78; box-shadow: 0 0 0 7px #1b3a78, 0 0 0 8.5px var(--accent); }
 .blk:hover .blk-tools, .blk.tts-block .blk-tools { opacity: 1; }
 /* Auf dem Handy würden die Knöpfe über dem Text liegen. Dort startet das Vorlesen oben oder per Tipp auf einen Satz. */
 @media (hover: none) { .blk-tools { display: none; } .blk.tts-block .blk-tools { display: none; } }
@@ -500,6 +502,13 @@ figure img { max-width: 100%; border-radius: 14px; border: 1px solid var(--borde
 .feedback.ok .fb-title { color: var(--success); }
 .feedback.bad .fb-title { color: var(--error); }
 .feedback .fb-text { margin: 8px 0 14px; color: var(--text-2); font-size: 0.95rem; max-height: 32vh; overflow-y: auto; }
+.nachlesen { margin-bottom: 10px; background: rgba(255,255,255,0.07); }
+/* „Zurück zur Frage“ liegt genau über der Navigation, der Player darüber bleibt frei */
+.quiz-footer.zur-frage { padding-top: 5px; padding-bottom: calc(5px + var(--safe-b)); }
+@media (min-width: 960px) {
+  .quiz-footer.zur-frage { left: 280px; }
+  .main:has(.zur-frage) ~ .player { bottom: calc(var(--nav-h) + 16px); }
+}
 .result-hero { text-align: center; padding: 26px 10px 10px; }
 .result-hero .big-emoji { font-size: 4rem; line-height: 1; animation: pop 0.5s var(--spring); }
 .stat-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

@@ -9,6 +9,8 @@ import {
   type Collections,
   type ContentPack,
   type ID,
+  type OffenePruefung,
+  type OffeneRunde,
   type Profile,
   type Settings,
   type TopicNode,
@@ -56,6 +58,8 @@ export interface AppState extends Collections {
   profile: Profile;
   tombstones: Record<ID, Tombstone>;
   ready: boolean;
+  runde?: OffeneRunde;
+  pruefung?: OffenePruefung;
 }
 
 function emptyCollections(): Collections {
@@ -129,6 +133,8 @@ export async function loadState() {
   state.profile.settings.aiModel = state.profile.settings.aiModel.replace(/^claude-(opus|sonnet)-5-5$/, 'claude-$1-5-6');
   const tombs = await db.getAll<Tombstone>('tombstones');
   state.tombstones = Object.fromEntries(tombs.map((t) => [t.id, t]));
+  state.runde = await db.get<OffeneRunde>('meta', 'runde');
+  state.pruefung = await db.get<OffenePruefung>('meta', 'pruefung');
   state.ready = true;
   notify();
 }
@@ -174,6 +180,21 @@ export function updateSettings(patch: Partial<Settings>) {
   updateProfile({ settings: { ...state.profile.settings, ...patch } });
 }
 
+type Offen = { runde: OffeneRunde; pruefung: OffenePruefung };
+
+/** Merkt sich, wo ein Quiz oder eine Prüfung gerade steht. Ohne notify(), denn angezeigt wird das erst auf der nächsten Seite. */
+export function merkeOffen<K extends keyof Offen>(was: K, stand: Omit<Offen[K], 'id' | 'ts'>) {
+  const neu = { ...stand, id: was, ts: Date.now() } as Offen[K];
+  (state as Partial<Offen>)[was] = neu;
+  db.put('meta', neu).catch(console.error);
+}
+
+export function vergissOffen(was: keyof Offen) {
+  if (!state[was]) return;
+  delete state[was];
+  db.delMany('meta', [was]).catch(console.error);
+}
+
 /** Ersetzt Daten von außen (Import / Synchronisation) ohne Zeitstempel zu verändern. */
 export async function replaceRaw(coll: CollectionName | 'tombstones', items: any[]) {
   const target = coll === 'tombstones' ? state.tombstones : (state as any)[coll];
@@ -190,7 +211,7 @@ export async function deleteRaw(coll: CollectionName, ids: ID[]) {
 
 export async function resetAll() {
   await db.clearAll();
-  Object.assign(state, emptyCollections(), { profile: defaultProfile(), tombstones: {} });
+  Object.assign(state, emptyCollections(), { profile: defaultProfile(), tombstones: {}, runde: undefined, pruefung: undefined });
   notify();
 }
 

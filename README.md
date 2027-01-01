@@ -76,7 +76,8 @@ Quizfragen – immer mit Quellenangabe aus deinen Materialien. Der Schlüssel bl
   (braucht `python -m pip install edge-tts`); Stimmen festlegen in `src/lib/stimmen.ts`. In Spanisch-Lektionen
   spricht ein Spanier die spanischen Wörter, `src/lib/sprachen.ts` trennt dafür die Sätze nach Sprache
 - `src/lib` – Logik: Speicher (IndexedDB), Spaced Repetition, Mathe-Parser, Antwortprüfung, Vorlese-Engine,
-  Lernstatistik, Suche, Assistent, Sync
+  Lernstatistik, Suche, Assistent, Sync. `offen.ts` holt ein unterbrochenes Quiz oder eine Prüfung zurück,
+  `stelle.ts` findet zu einer Frage die Stelle im Kapitel („Im Kapitel nachlesen“)
 - `src/features` – Seiten (Start, Fächer, Kapitel, Lektion, Originalseiten, Quiz, Karten, Prüfung, Üben, Claude, Fortschritt …)
 - `src/visuals` – interaktive Grafiken (im Editor mit `[grafik:name …]` nutzbar)
 - `inhalte/` – eigener Stoff; `scripts/inhalte.mjs` macht daraus `src/content/gen/`

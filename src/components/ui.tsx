@@ -56,7 +56,7 @@ export function MenuButton() {
   );
 }
 
-export function TopBar({ title, sub, backTo, right, onClose }: { title: ReactNode; sub?: ReactNode; backTo?: string; right?: ReactNode; onClose?: () => void }) {
+export function TopBar({ title, sub, backTo, right, onClose }: { title: ReactNode; sub?: ReactNode; backTo?: string | (() => void); right?: ReactNode; onClose?: () => void }) {
   const online = useOnline();
   return (
     <header className="topbar">
@@ -67,7 +67,7 @@ export function TopBar({ title, sub, backTo, right, onClose }: { title: ReactNod
       )}
       <MenuButton />
       {backTo !== undefined && (
-        <button className="iconbtn" aria-label="Zurück" onClick={() => navigate(backTo)}>
+        <button className="iconbtn" aria-label="Zurück" onClick={() => (typeof backTo === 'string' ? navigate(backTo) : backTo())}>
           <ArrowLeft size={20} />
         </button>
       )}

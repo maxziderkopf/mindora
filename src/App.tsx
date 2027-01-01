@@ -43,11 +43,11 @@ function Page() {
     case 'pages':
       return <PagesPage key={b} id={b} />;
     case 'learn':
-      return <LessonPage key={b} id={b} />;
+      return <LessonPage key={`${b}?${r.query.get('frage')}`} id={b} />;
     case 'edit':
       return <LessonEditor key={b} id={b} />;
     case 'quiz':
-      return <QuizPage key={b + r.query.toString()} scope={b ?? 'all'} />;
+      return <QuizPage key={`${b}?${r.query.get('mode')}`} scope={b ?? 'all'} />;
     case 'cards':
       return <FlashcardsPage key={b} scope={b ?? 'all'} />;
     case 'practice':

@@ -29,6 +29,23 @@ export function abwechselnd<T>(liste: T[], gruppe: (x: T) => string): T[] {
   return out;
 }
 
+/**
+ * Vokabeln gibt es in beide Richtungen. Direkt nach „hay que“ ist „man muss“ geschenkt, deshalb kommt die zweite Karte
+ * eines Worts nach hinten: wenn die erste heute schon dran war oder weiter vorn in der Liste steht.
+ */
+export function trenneRichtungen<T extends { id: string }>(liste: T[], heuteDran: { id: string }[]): [zuerst: T[], spaeter: T[]] {
+  const wort = (x: { id: string }) => x.id.replace(/-(hin|rueck)$/, '');
+  const dran = new Map(heuteDran.map((x) => [wort(x), x.id]));
+  const zuerst: T[] = [];
+  const spaeter: T[] = [];
+  for (const x of liste) {
+    const andere = dran.get(wort(x));
+    (andere && andere !== x.id ? spaeter : zuerst).push(x);
+    if (!andere) dran.set(wort(x), x.id);
+  }
+  return [zuerst, spaeter];
+}
+
 /** Fälligkeit auf 4 Uhr morgens des Zieltags legen, damit Karten "über Nacht" fällig werden. */
 function dueInDays(days: number, now: number) {
   const d = new Date(now + days * DAY);

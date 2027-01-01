@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Brain, RotateCcw, Volume2, X, Pencil } from 'lucide-react';
 import { scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
 import { navigate } from '../lib/router';
-import { RATING_LABELS, abwechselnd, isDue, isNew, previewLabel, schedule, type Rating } from '../lib/srs';
+import { RATING_LABELS, abwechselnd, isDue, isNew, previewLabel, schedule, trenneRichtungen, type Rating } from '../lib/srs';
 import { dayKey, record, startStudyTimer } from '../lib/activity';
 import { sound } from '../lib/sound';
 import { tts } from '../lib/tts';
@@ -14,18 +14,22 @@ import { RichText } from '../components/RichText';
 import { Empty, ProgressBar, Ring } from '../components/ui';
 import { CardEditor } from './Editors';
 
-function buildSession(scope: string, extraNew = 0): Card[] {
+export function buildSession(scope: string, extraNew = 0): Card[] {
   const ids = new Set(scopeNodeIds(scope));
   const cards = Object.values(state.cards).filter((c) => ids.has(c.nodeId));
-  const due = cards.filter((c) => isDue(c.srs)).sort((a, b) => a.srs.due - b.srs.due);
+  // schwierige Karten (viele Fehler) bevorzugt
+  const due = cards.filter((c) => isDue(c.srs)).sort((a, b) => b.srs.lapses - a.srs.lapses || a.srs.due - b.srs.due);
   // Tageslimit für neue Karten
   const today = dayKey();
   const newToday = Object.values(state.events).filter((e) => e.type === 'card' && e.meta?.wasNew && dayKey(e.ts) === today).length;
   const limit = Math.max(0, state.profile.settings.newCardsPerDay - newToday) + extraNew;
-  // reihum aus allen Fächern, sonst käme das zweite Fach erst dran, wenn das erste durch ist
-  const fresh = abwechselnd(cards.filter((c) => isNew(c.srs)), (c) => state.nodes[c.nodeId].subjectId).slice(0, limit);
-  // schwierige Karten (viele Fehler) bevorzugt
-  return [...due.sort((a, b) => b.srs.lapses - a.srs.lapses), ...fresh];
+  const neu = (c: Card) => isNew(c.srs);
+  const heuteDran = cards.filter((c) => c.srs.last && dayKey(c.srs.last) === today);
+  let frei = limit;
+  return trenneRichtungen([...due, ...cards.filter(neu)], heuteDran)
+    // reihum aus allen Fächern, sonst käme das zweite Fach erst dran, wenn das erste durch ist
+    .flatMap((teil) => [...teil.filter((c) => !neu(c)), ...abwechselnd(teil.filter(neu), (c) => state.nodes[c.nodeId].subjectId)])
+    .filter((c) => !neu(c) || frei-- > 0);
 }
 
 export function FlashcardsPage({ scope }: { scope: string }) {

@@ -1,5 +1,6 @@
 // Lernfortschritt pro Kapitel/Thema, Schwächen-Erkennung und Empfehlungen.
-import { activeNodeIds, archivedIds, descendantIds, getVersion, lessonOrder, nextLesson, scopeNodeIds, state } from './store';
+import { activeNodeIds, archivedIds, descendantIds, getVersion, lessonOrder, nextLesson, scopeLabel, scopeNodeIds, state } from './store';
+import { angefangeneRunde, holePruefung, rundenAdresse } from './offen';
 import { isDue, isMature, isNew } from './srs';
 import type { ID, TopicNode } from './types';
 
@@ -177,6 +178,16 @@ export interface NextStep {
 
 /** Der eine große Knopf auf der Startseite: dort weiter, wo du aufgehört hast. */
 export function nextStep(): NextStep | null {
+  // Ein unterbrochenes Quiz geht vor, außer es wurde danach noch gelesen
+  const runde = angefangeneRunde();
+  const pruefung = holePruefung(null);
+  const gelesen = state.profile.lastPosition?.nodeId ? state.profile.lastPosition.ts : 0;
+  if (pruefung && pruefung.ts >= Math.max(gelesen, runde?.ts ?? 0)) {
+    const rest = Math.ceil(pruefung.minuten - pruefung.benutzt / 60_000);
+    return { title: 'Prüfung', detail: `Frage ${pruefung.platz + 1} von ${pruefung.fragen.length}${pruefung.minuten ? ` · noch ${rest} Min.` : ''}`, action: 'Weitermachen', route: '/exam' };
+  }
+  if (runde && runde.ts >= gelesen)
+    return { title: scopeLabel(runde.scope), detail: `Angefangene Runde · Frage ${runde.platz + 1} von ${runde.fragen.length}`, action: 'Weitermachen', route: rundenAdresse(runde) };
   const weg = archivedIds();
   const thema = (n: TopicNode) => (n.parentId ? state.nodes[n.parentId]?.title : state.subjects[n.subjectId]?.name) ?? '';
   const lesen = (n: TopicNode): NextStep => ({ title: n.title, detail: thema(n), action: state.progress[n.id]?.readBlocks.length ? 'Weiterlesen' : 'Lesen', route: `/learn/${n.id}` });

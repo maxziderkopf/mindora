@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Pause, Play, Rewind, FastForward, SkipBack, SkipForward, X, Gauge, Mic2, Check, Download } from 'lucide-react';
 import { RATES, tts, useTts } from '../lib/tts';
-import { navigate } from '../lib/router';
+import { navigate, useRoute } from '../lib/router';
 import { state, useStore } from '../lib/store';
 import { STIMMEN } from '../lib/stimmen';
 import { ladePaket, megabyte, pakete, pruefeStand, tonFuer, useLadeStand } from '../lib/stimmdateien';
@@ -10,6 +10,7 @@ import { Sheet } from '../components/ui';
 
 export function Player({ focus }: { focus: boolean }) {
   const s = useTts();
+  const { path } = useRoute();
   const app = useStore();
   const [open, setOpen] = useState(false);
   const [voiceSheet, setVoiceSheet] = useState(false);
@@ -33,7 +34,7 @@ export function Player({ focus }: { focus: boolean }) {
           <div style={{ width: `${progress * 100}%` }} />
         </div>
         <div className="player-main">
-          <div className="player-title" onClick={() => s.track?.route && navigate(s.track.route)}>
+          <div className="player-title" onClick={() => s.track?.route && s.track.route !== path && navigate(s.track.route)}>
             <div className="t ellipsis">
               {s.playing && (
                 <span className="speaking-bars" style={{ marginRight: 8 }}>

@@ -1,10 +1,11 @@
 // Prüfungssimulation: Fragen aus mehreren Themen, Zeitlimit, Punkte nach Schwierigkeit, ausführliche Auswertung.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Flag, GraduationCap, RotateCcw, X, XCircle } from 'lucide-react';
-import { scopeNodeIds, state, uid, upsert, useStore, updateProfile, bus } from '../lib/store';
+import { merkeOffen, scopeNodeIds, state, uid, upsert, useStore, updateProfile, vergissOffen, bus } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { correctAnswerText, gradeQuestion } from '../lib/answerCheck';
 import { record, startStudyTimer } from '../lib/activity';
+import { holePruefung, type Pruefung } from '../lib/offen';
 import { sound } from '../lib/sound';
 import type { ExamResult, Question } from '../lib/types';
 import { QuestionView, isAnswered } from '../components/QuestionView';
@@ -34,10 +35,11 @@ export function ExamPage() {
   const app = useStore();
   const route = useRoute();
   const initialScope = route.query.get('scope');
-  const [scopes, setScopes] = useState<string[]>(initialScope ? [initialScope] : Object.keys(app.subjects).filter((s) => scopeNodeIds(s).length).slice(0, 1));
-  const [count, setCount] = useState(15);
-  const [minutes, setMinutes] = useState(20);
-  const [run, setRun] = useState<{ questions: Question[]; key: number } | null>(null);
+  // Eine angefangene Prüfung geht sofort weiter, auch nach einem Neustart der App
+  const [run, setRun] = useState<Pruefung | undefined>(() => holePruefung(initialScope));
+  const [scopes, setScopes] = useState<string[]>(run?.scopes ?? (initialScope ? [initialScope] : Object.keys(app.subjects).filter((s) => scopeNodeIds(s).length).slice(0, 1)));
+  const [count, setCount] = useState(run?.anzahl ?? 15);
+  const [minutes, setMinutes] = useState(run?.minuten ?? 20);
   const [review, setReview] = useState<ExamResult | null>(null);
 
   const available = useMemo(() => {
@@ -47,10 +49,14 @@ export function ExamPage() {
   const history = Object.values(app.exams).sort((a, b) => b.ts - a.ts);
   const start = (avoidLast = true) => {
     const last = history.find((e) => e.scopeIds.join() === scopes.join());
-    setRun({ questions: pickExam(scopes, count, new Set(avoidLast && last ? last.questionIds : [])), key: Date.now() });
+    setRun({ von: initialScope, scopes, anzahl: count, minuten: minutes, fragen: pickExam(scopes, count, new Set(avoidLast && last ? last.questionIds : [])), platz: 0, antworten: {}, markiert: [], benutzt: 0 });
   };
 
-  if (run) return <ExamRun key={run.key} questions={run.questions} minutes={minutes} scopes={scopes} onDone={(r) => { setRun(null); setReview(r); }} onAbort={() => setRun(null)} />;
+  const ende = () => {
+    vergissOffen('pruefung');
+    setRun(undefined);
+  };
+  if (run) return <ExamRun p={run} onDone={(r) => { ende(); setReview(r); }} onAbort={ende} />;
   if (review) return <ExamReview result={review} onBack={() => setReview(null)} onRetry={() => { setReview(null); start(true); }} />;
 
   const toggle = (id: string) => setScopes(scopes.includes(id) ? scopes.filter((s) => s !== id) : [...scopes, id]);
@@ -127,26 +133,44 @@ export function ExamPage() {
   );
 }
 
-function ExamRun({ questions, minutes, scopes, onDone, onAbort }: { questions: Question[]; minutes: number; scopes: string[]; onDone: (r: ExamResult) => void; onAbort: () => void }) {
-  const [i, setI] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, any>>({});
-  const [flags, setFlags] = useState<Set<string>>(new Set());
-  const [startTs] = useState(Date.now());
-  const [now, setNow] = useState(Date.now());
+function ExamRun({ p, onDone, onAbort }: { p: Pruefung; onDone: (r: ExamResult) => void; onAbort: () => void }) {
+  const { fragen: questions, minuten: minutes, scopes } = p;
+  const [i, setI] = useState(p.platz);
+  const [answers, setAnswers] = useState<Record<string, any>>(p.antworten);
+  const [flags, setFlags] = useState<Set<string>>(new Set(p.markiert));
+  const [, tick] = useState(0);
   const [confirm, setConfirm] = useState(false);
   const [quit, setQuit] = useState(false);
+  // Die Uhr läuft nur, solange die App zu sehen ist. Wird sie unterbrochen, bleibt die restliche Zeit stehen.
+  const uhr = useRef({ bisher: p.benutzt, seit: Date.now() });
+  const benutzt = () => uhr.current.bisher + (document.hidden ? 0 : Date.now() - uhr.current.seit);
   const limit = minutes * 60_000;
-  const left = limit ? Math.max(0, limit - (now - startTs)) : 0;
+  const left = limit ? Math.max(0, limit - benutzt()) : 0;
 
   useEffect(() => {
     updateProfile({ lastPosition: { route: '/exam', label: 'Prüfungssimulation', sub: 'Prüfung', ts: Date.now() } });
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const t = setInterval(() => tick((n) => n + 1), 1000);
     const stop = startStudyTimer();
+    const anhalten = () => {
+      uhr.current.bisher += Date.now() - uhr.current.seit;
+      if (state.pruefung) merkeOffen('pruefung', { ...state.pruefung, benutzt: uhr.current.bisher });
+    };
+    const onVis = () => {
+      if (document.hidden) anhalten();
+      uhr.current.seit = Date.now();
+    };
+    document.addEventListener('visibilitychange', onVis);
     return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      if (!document.hidden) anhalten();
       clearInterval(t);
       stop();
     };
   }, []);
+
+  useEffect(() => {
+    merkeOffen('pruefung', { ...p, fragen: questions.map((x) => x.id), platz: i, antworten: answers, markiert: [...flags], benutzt: benutzt() });
+  }, [i, answers, flags]);
 
   const submit = () => {
     const results: Record<string, boolean> = {};
@@ -164,7 +188,7 @@ function ExamRun({ questions, minutes, scopes, onDone, onAbort }: { questions: Q
     const title = scopes.map((s) => state.subjects[s]?.name ?? state.nodes[s]?.title).filter(Boolean).join(', ');
     const r: ExamResult = {
       id: uid(), ts: Date.now(), createdAt: Date.now(), updatedAt: Date.now(), title: `Prüfung: ${title}`, scopeIds: scopes, questionIds: questions.map((q) => q.id),
-      answers, results, points, maxPoints: max, percent, passed, durationSec: Math.round((Date.now() - startTs) / 1000), timeLimitMin: minutes,
+      answers, results, points, maxPoints: max, percent, passed, durationSec: Math.round(benutzt() / 1000), timeLimitMin: minutes,
     };
     upsert('exams', r);
     record('exam', { correct: passed, meta: { percent } });

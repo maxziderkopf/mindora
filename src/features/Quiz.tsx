@@ -1,25 +1,19 @@
 // Quizmodus im Stil einer Fahrschul-App: sofortiges Feedback, Erklärungen, Fehlerwiederholung, sichtbarer Lernstand.
 import { useEffect, useMemo, useState } from 'react';
-import { Check, CheckCircle2, RotateCcw, Settings2, Volume2, X, XCircle, Zap } from 'lucide-react';
-import { lessonOrder, nachPlatz, scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
+import { BookOpen, Check, CheckCircle2, RotateCcw, Settings2, Volume2, X, XCircle, Zap } from 'lucide-react';
+import { lessonOrder, merkeOffen, nachPlatz, scopeLabel, scopeNodeIds, state, uid, upsert, useStore, updateProfile, vergissOffen } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { gradeQuestion, correctAnswerText } from '../lib/answerCheck';
 import { record, startStudyTimer } from '../lib/activity';
+import { holeRunde, type Runde } from '../lib/offen';
 import { scopeStats } from '../lib/progress';
 import { sound, vibrate } from '../lib/sound';
 import { tts } from '../lib/tts';
 import { toSpeech } from '../lib/text';
-import type { Question, QuestionStat } from '../lib/types';
+import type { Question, QuestionStat, QuizConfig as Config, QuizMode as Mode } from '../lib/types';
 import { QuestionView, isAnswered } from '../components/QuestionView';
 import { RichText } from '../components/RichText';
 import { Empty, MasteryBar, ProgressBar, Ring, Segmented, Sheet } from '../components/ui';
-
-type Mode = 'mixed' | 'new' | 'mistakes' | 'all';
-interface Config {
-  mode: Mode;
-  diff: number; // 0 = alle
-  count: number;
-}
 
 function shuffle<T>(a: T[]): T[] {
   const r = [...a];
@@ -82,9 +76,18 @@ export function QuizPage({ scope }: { scope: string }) {
   useStore();
   const route = useRoute();
   const preset = route.query.get('mode') as Mode | null;
-  const [cfg, setCfg] = useState<Config>({ mode: preset ?? 'mixed', diff: 0, count: 10 });
-  const [started, setStarted] = useState(!!preset);
+  // Steht die angefangene Runde in der Adresse, geht es dort weiter: nach einem Neustart und wenn man aus dem Kapitel zurückkommt
+  const nr = route.query.get('runde');
+  const offen = nr && state.runde?.nr === nr ? holeRunde() : undefined;
+  const [cfg, setCfg] = useState<Config>(offen?.cfg ?? { mode: preset ?? 'mixed', diff: 0, count: 10 });
+  const [started, setStarted] = useState(!!offen || !!preset);
   const [runKey, setRunKey] = useState(0);
+  const neueRunde = (c = cfg) => {
+    vergissOffen('runde');
+    setCfg(c);
+    setRunKey((k) => k + 1);
+    setStarted(true);
+  };
   const label = scopeLabel(scope);
   const poolSize = useMemo(() => {
     const ids = new Set(scopeNodeIds(scope));
@@ -100,7 +103,7 @@ export function QuizPage({ scope }: { scope: string }) {
     return (
       <div className="page narrow focus stack-lg" style={{ paddingTop: 'calc(20px + var(--safe-t))' }}>
         <div className="row">
-          <button className="iconbtn" aria-label="Schließen" onClick={() => history.length > 1 ? history.back() : navigate('/')}><X size={22} /></button>
+          <button className="iconbtn" aria-label="Schließen" onClick={() => offen ? setStarted(true) : history.length > 1 ? history.back() : navigate('/')}><X size={22} /></button>
           <h1 className="grow">Quiz</h1>
         </div>
         <div className="card">
@@ -126,37 +129,57 @@ export function QuizPage({ scope }: { scope: string }) {
           <label>Anzahl</label>
           <Segmented value={cfg.count} onChange={(count) => setCfg({ ...cfg, count })} options={[{ value: 5, label: '5' }, { value: 10, label: '10' }, { value: 20, label: '20' }, { value: 0, label: 'Alle' }]} />
         </div>
-        <button className="btn primary big block" disabled={!poolSize} onClick={() => setStarted(true)}>
+        <button className="btn primary big block" disabled={!poolSize} onClick={() => neueRunde()}>
           <Zap size={20} /> Quiz starten
         </button>
       </div>
     );
   }
-  return <QuizRun key={runKey} scope={scope} cfg={cfg} label={label} onRestart={(c) => { if (c) setCfg(c); setRunKey((k) => k + 1); }} onSettings={() => setStarted(false)} />;
+  return <QuizRun key={runKey} scope={scope} cfg={cfg} label={label} offen={offen} onRestart={neueRunde} onSettings={() => setStarted(false)} />;
 }
 
-function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; cfg: Config; label: string; onRestart: (c?: Config) => void; onSettings: () => void }) {
-  const [queue, setQueue] = useState<Question[]>(() => selectQuestions(scope, cfg));
-  const [orders] = useState(() => new Map<string, number[]>());
-  const [i, setI] = useState(0);
-  const [answer, setAnswer] = useState<any>(undefined);
-  const [revealed, setRevealed] = useState(false);
-  const [verdict, setVerdict] = useState<{ ok: boolean; note?: string } | null>(null);
-  const [results, setResults] = useState<{ q: Question; ok: boolean; given: any; retry: boolean }[]>([]);
-  const [nowMastered, setNowMastered] = useState(0);
-  const [requeued] = useState(() => new Set<string>());
+function QuizRun({ scope, cfg, label, offen, onRestart, onSettings }: { scope: string; cfg: Config; label: string; offen?: Runde; onRestart: (c?: Config) => void; onSettings: () => void }) {
+  const route = useRoute();
+  const [nr] = useState(() => offen?.nr ?? uid());
+  const [queue, setQueue] = useState<Question[]>(() => offen?.fragen ?? selectQuestions(scope, cfg));
+  const [orders] = useState(() => new Map<string, number[]>(Object.entries(offen?.reihenfolge ?? {})));
+  const [i, setI] = useState(offen?.platz ?? 0);
+  const [answer, setAnswer] = useState<any>(offen?.antwort);
+  const [revealed, setRevealed] = useState(!!offen?.urteil);
+  const [verdict, setVerdict] = useState<{ ok: boolean; note?: string } | null>(offen?.urteil ?? null);
+  const [results, setResults] = useState<{ q: Question; ok: boolean; given: any; retry: boolean }[]>(() => offen?.ergebnisse.map(({ frage, ...r }) => ({ ...r, q: state.questions[frage] })) ?? []);
+  const [nowMastered, setNowMastered] = useState(offen?.neuSicher ?? 0);
+  // Was schon ein zweites Mal in der Reihe steht, war einmal falsch
+  const [requeued] = useState(() => new Set(queue.filter((x, k) => queue.indexOf(x) !== k).map((x) => x.id)));
   const [quit, setQuit] = useState(false);
   const done = i >= queue.length;
   const q = queue[i];
 
   useEffect(() => {
     updateProfile({ lastPosition: { route: `/quiz/${scope}`, label: `Quiz: ${label}`, sub: 'Quizmodus', nodeId: scope.includes(',') ? undefined : state.nodes[scope] ? scope : undefined, ts: Date.now() } });
+    if (queue.length && route.query.get('runde') !== nr) {
+      const q = new URLSearchParams(route.query);
+      q.set('runde', nr);
+      navigate(`${route.path}?${q}`, { replace: true });
+    }
     return startStudyTimer(state.nodes[scope] ? scope : undefined);
   }, []);
 
+  // Jeden Schritt merken: Beendet das Handy die App, geht es beim nächsten Öffnen genau hier weiter
+  useEffect(() => {
+    if (!queue.length) return;
+    if (done) return vergissOffen('runde');
+    merkeOffen('runde', {
+      nr, scope, cfg, platz: i, antwort: answer, urteil: verdict ?? undefined, neuSicher: nowMastered,
+      fragen: queue.map((x) => x.id),
+      reihenfolge: Object.fromEntries(orders),
+      ergebnisse: results.map(({ q: x, ...r }) => ({ ...r, frage: x.id })),
+    });
+  }, [queue, i, answer, verdict]);
+
   const order = useMemo(() => {
     if (!q || (q.type !== 'single' && q.type !== 'multi')) return undefined;
-    if (!orders.has(q.id)) orders.set(q.id, shuffle((q.options ?? []).map((_, k) => k)));
+    if (orders.get(q.id)?.length !== q.options?.length) orders.set(q.id, shuffle((q.options ?? []).map((_, k) => k)));
     return orders.get(q.id);
   }, [q?.id]);
 
@@ -218,6 +241,9 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
 
   if (done) {
     const wrong = firstTry.filter((r) => !r.ok);
+    // Fehler und neue Fragen gehen irgendwann aus, dann geht es gemischt weiter statt ins Leere
+    const gibtEs = (c: Config) => selectQuestions(scope, c).length > 0;
+    const nochFalsch = gibtEs({ ...cfg, mode: 'mistakes' });
     return (
       <div className="page narrow focus stack-lg">
         <div className="result-hero">
@@ -251,8 +277,8 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
           </div>
         )}
         <div className="col">
-          {wrong.length > 0 && <button className="btn primary big block" onClick={() => onRestart({ ...cfg, mode: 'mistakes' })}><RotateCcw size={18} /> Fehler wiederholen</button>}
-          <button className={`btn big block ${wrong.length ? '' : 'primary'}`} onClick={() => onRestart()}><Zap size={18} /> Neue Runde</button>
+          {nochFalsch && <button className="btn primary big block" onClick={() => onRestart({ ...cfg, mode: 'mistakes' })}><RotateCcw size={18} /> Fehler wiederholen</button>}
+          <button className={`btn big block ${nochFalsch ? '' : 'primary'}`} onClick={() => onRestart(gibtEs(cfg) ? cfg : { ...cfg, mode: 'mixed' })}><Zap size={18} /> Neue Runde</button>
           <button className="btn ghost block" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}>Fertig</button>
         </div>
       </div>
@@ -295,6 +321,11 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
                 )}
                 {q.explanation && <RichText text={q.explanation} />}
               </div>
+              {!verdict.ok && !!state.nodes[q.nodeId]?.blocks.length && (
+                <button className="btn block nachlesen" onClick={() => { tts.pause(); navigate(`/learn/${q.nodeId}?frage=${encodeURIComponent(q.id)}`); }}>
+                  <BookOpen size={18} /> Im Kapitel nachlesen
+                </button>
+              )}
             </>
           )}
           {revealed ? (
@@ -312,7 +343,7 @@ function QuizRun({ scope, cfg, label, onRestart, onSettings }: { scope: string; 
         <p className="muted" style={{ marginBottom: 16 }}>Dein Fortschritt bei den beantworteten Fragen ist gespeichert.</p>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button className="btn ghost" onClick={() => setQuit(false)}>Weiterlernen</button>
-          <button className="btn danger" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}>Beenden</button>
+          <button className="btn danger" onClick={() => { vergissOffen('runde'); history.length > 1 ? history.back() : navigate('/'); }}>Beenden</button>
         </div>
       </Sheet>
     </>
