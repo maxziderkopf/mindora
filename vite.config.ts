@@ -37,5 +37,6 @@ export default defineConfig({
   ],
   base: './',
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
-  test: { environment: 'node' }
+  // GitHub rechnet langsamer als der PC: Die üblichen 5 Sekunden je Test sind dort zu knapp
+  test: { environment: 'node', testTimeout: 60_000 }
 } as any);
