@@ -1,63 +1,81 @@
 // Prüfungssimulation: Fragen aus mehreren Themen, Zeitlimit, Punkte nach Schwierigkeit, ausführliche Auswertung.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Flag, GraduationCap, RotateCcw, X, XCircle } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Clock, Flag, GraduationCap, RotateCcw, X, XCircle } from 'lucide-react';
 import { merkeOffen, scopeNodeIds, state, uid, upsert, useStore, updateProfile, vergissOffen, bus } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { correctAnswerText, gradeQuestion } from '../lib/answerCheck';
 import { record, startStudyTimer } from '../lib/activity';
 import { holePruefung, type Pruefung } from '../lib/offen';
 import { sound } from '../lib/sound';
-import type { ExamResult, Question } from '../lib/types';
+import { tts } from '../lib/tts';
+import { jeWortEine, wort } from '../lib/wort';
+import type { ExamResult, ID, Question } from '../lib/types';
 import { QuestionView, isAnswered } from '../components/QuestionView';
 import { RichText } from '../components/RichText';
 import { Empty, IconTile, Ring, Segmented, Sheet, TopBar, relTime } from '../components/ui';
 import { updateQuestionStat } from './Quiz';
 
-function pickExam(scopeIds: string[], count: number, avoid: Set<string>): Question[] {
+const ANZAHLEN = [10, 15, 20, 30];
+
+/** Noch einmal so eine Prüfung: gleicher Stoff, gleiche Länge, gleiche Zeit. */
+const wieBei = (r: ExamResult) => ({ scopes: r.scopeIds, anzahl: ANZAHLEN.find((n) => n >= r.questionIds.length) ?? 30, minuten: r.timeLimitMin });
+
+export function pickExam(scopeIds: string[], count: number, avoid: Set<string>): Question[] {
   const nodeIds = new Set(scopeIds.flatMap((s) => scopeNodeIds(s)));
   const pool = Object.values(state.questions).filter((q) => nodeIds.has(q.nodeId));
   const shuffle = <T,>(a: T[]) => a.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   // möglichst andere Fragen als bei der letzten Prüfung; Schwierigkeitsmix
   const fresh = shuffle(pool.filter((q) => !avoid.has(q.id)));
   const used = shuffle(pool.filter((q) => avoid.has(q.id)));
-  const byDiff = (list: Question[], d: number) => list.filter((q) => q.difficulty === d);
   const target = { 1: Math.round(count * 0.4), 2: Math.round(count * 0.4), 3: count - Math.round(count * 0.4) * 2 };
   const out: Question[] = [];
-  for (const d of [1, 2, 3] as const) out.push(...byDiff(fresh, d).slice(0, target[d]));
-  for (const q of [...fresh, ...used]) {
-    if (out.length >= count) break;
-    if (!out.includes(q)) out.push(q);
-  }
-  return shuffle(out.slice(0, count));
+  const schon = new Set<string>();
+  const nimm = (liste: Question[], bis: number) => {
+    for (const q of liste) {
+      if (out.length >= bis) return;
+      if (schon.has(wort(q))) continue;
+      schon.add(wort(q));
+      out.push(q);
+    }
+  };
+  for (const d of [1, 2, 3] as const) nimm(fresh.filter((q) => q.difficulty === d), out.length + target[d]);
+  nimm([...fresh, ...used], count);
+  return shuffle(out);
 }
 
 export function ExamPage() {
   const app = useStore();
   const route = useRoute();
   const initialScope = route.query.get('scope');
+  // Die Auswertung steht in der Adresse. So ist sie noch offen, wenn man aus einem Kapitel zurückkommt
+  const review = app.exams[route.query.get('ergebnis') ?? ''];
   // Eine angefangene Prüfung geht sofort weiter, auch nach einem Neustart der App
-  const [run, setRun] = useState<Pruefung | undefined>(() => holePruefung(initialScope));
-  const [scopes, setScopes] = useState<string[]>(run?.scopes ?? (initialScope ? [initialScope] : Object.keys(app.subjects).filter((s) => scopeNodeIds(s).length).slice(0, 1)));
-  const [count, setCount] = useState(run?.anzahl ?? 15);
-  const [minutes, setMinutes] = useState(run?.minuten ?? 20);
-  const [review, setReview] = useState<ExamResult | null>(null);
+  const [run, setRun] = useState<Pruefung | undefined>(() => (review ? undefined : holePruefung(initialScope)));
+  const [vorlage] = useState(run ?? (review && wieBei(review)));
+  const [scopes, setScopes] = useState<string[]>(vorlage?.scopes ?? (initialScope ? [initialScope] : Object.keys(app.subjects).filter((s) => scopeNodeIds(s).length).slice(0, 1)));
+  const [count, setCount] = useState(vorlage?.anzahl ?? 15);
+  const [minutes, setMinutes] = useState(vorlage?.minuten ?? 20);
 
   const available = useMemo(() => {
     const ids = new Set(scopes.flatMap((s) => scopeNodeIds(s)));
-    return Object.values(app.questions).filter((q) => ids.has(q.nodeId)).length;
+    return jeWortEine(Object.values(app.questions).filter((q) => ids.has(q.nodeId))).length;
   }, [scopes, app.questions]);
   const history = Object.values(app.exams).sort((a, b) => b.ts - a.ts);
-  const start = (avoidLast = true) => {
-    const last = history.find((e) => e.scopeIds.join() === scopes.join());
-    setRun({ von: initialScope, scopes, anzahl: count, minuten: minutes, fragen: pickExam(scopes, count, new Set(avoidLast && last ? last.questionIds : [])), platz: 0, antworten: {}, markiert: [], benutzt: 0 });
+  const start = (wie = { scopes, anzahl: count, minuten: minutes }) => {
+    const last = history.find((e) => e.scopeIds.join() === wie.scopes.join());
+    setRun({ ...wie, von: initialScope, fragen: pickExam(wie.scopes, wie.anzahl, new Set(last?.questionIds)), platz: 0, antworten: {}, markiert: [], benutzt: 0 });
   };
 
   const ende = () => {
     vergissOffen('pruefung');
     setRun(undefined);
   };
-  if (run) return <ExamRun p={run} onDone={(r) => { ende(); setReview(r); }} onAbort={ende} />;
-  if (review) return <ExamReview result={review} onBack={() => setReview(null)} onRetry={() => { setReview(null); start(true); }} />;
+  const zeige = (ergebnis?: ID) => {
+    const z = new URLSearchParams({ ...(initialScope && { scope: initialScope }), ...(ergebnis && { ergebnis }) }).toString();
+    navigate(z ? `/exam?${z}` : '/exam', { replace: true });
+  };
+  if (run) return <ExamRun p={run} onDone={(r) => { ende(); zeige(r.id); }} onAbort={ende} />;
+  if (review) return <ExamReview key={review.id} result={review} onBack={() => { setRun(holePruefung(initialScope)); zeige(); }} onRetry={() => { zeige(); start(wieBei(review)); }} />;
 
   const toggle = (id: string) => setScopes(scopes.includes(id) ? scopes.filter((s) => s !== id) : [...scopes, id]);
   const subjects = Object.values(app.subjects).filter((s) => scopeNodeIds(s.id).length).sort((a, b) => a.order - b.order);
@@ -100,13 +118,13 @@ export function ExamPage() {
         </div>
         <div className="field">
           <label>Anzahl Fragen</label>
-          <Segmented value={count} onChange={setCount} options={[10, 15, 20, 30].map((v) => ({ value: v, label: String(v) }))} />
+          <Segmented value={count} onChange={setCount} options={ANZAHLEN.map((v) => ({ value: v, label: String(v) }))} />
         </div>
         <div className="field">
           <label>Zeitlimit</label>
           <Segmented value={minutes} onChange={setMinutes} options={[{ value: 0, label: 'ohne' }, { value: 10, label: '10 Min.' }, { value: 20, label: '20 Min.' }, { value: 30, label: '30 Min.' }, { value: 45, label: '45 Min.' }]} />
         </div>
-        <button className="btn primary big block" disabled={available < 3 || !scopes.length} onClick={() => start(true)}>
+        <button className="btn primary big block" disabled={available < 3 || !scopes.length} onClick={() => start()}>
           <GraduationCap size={20} /> Prüfung starten ({Math.min(count, available)} Fragen)
         </button>
         {history.length > 0 && (
@@ -115,7 +133,7 @@ export function ExamPage() {
             <div className="card flat" style={{ padding: 6 }}>
               <div className="list">
                 {history.slice(0, 10).map((e) => (
-                  <div key={e.id} className="list-item" onClick={() => setReview(e)}>
+                  <div key={e.id} className="list-item" onClick={() => zeige(e.id)}>
                     {e.passed ? <CheckCircle2 size={20} color="var(--success)" /> : <XCircle size={20} color="var(--error)" />}
                     <div className="grow">
                       <div className="small bold ellipsis">{e.title}</div>
@@ -276,7 +294,22 @@ function answerText(q: Question, a: any): string {
 }
 
 function ExamReview({ result: r, onBack, onRetry }: { result: ExamResult; onBack: () => void; onRetry: () => void }) {
-  const [filter, setFilter] = useState<'wrong' | 'all'>('wrong');
+  const { query } = useRoute();
+  const [filter, setFilter] = useState<'wrong' | 'all'>(query.get('alle') ? 'all' : 'wrong');
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const bei = query.get('bei');
+    if (bei) setTimeout(() => document.getElementById(`frage-${bei}`)?.scrollIntoView({ block: 'center' }));
+  }, []);
+  /** Ins Kapitel wechseln. Zurück geht es wieder zu genau dieser Frage. */
+  const insKapitel = (q: Question, ziel: string) => {
+    tts.pause();
+    const z = new URLSearchParams(query);
+    z.set('bei', q.id);
+    filter === 'all' ? z.set('alle', '1') : z.delete('alle');
+    navigate(`/exam?${z}`, { replace: true });
+    navigate(ziel);
+  };
   const qs = r.questionIds.map((id) => state.questions[id]).filter(Boolean);
   const shown = filter === 'wrong' ? qs.filter((q) => !r.results[q.id]) : qs;
   return (
@@ -305,7 +338,7 @@ function ExamReview({ result: r, onBack, onRetry }: { result: ExamResult; onBack
           {shown.map((q) => {
             const ok = r.results[q.id];
             return (
-              <div key={q.id} className="card flat" style={{ borderColor: ok ? 'rgba(47,211,140,0.35)' : 'rgba(255,92,122,0.35)' }}>
+              <div key={q.id} id={`frage-${q.id}`} className="card flat" style={{ borderColor: ok ? 'rgba(47,211,140,0.35)' : 'rgba(255,92,122,0.35)' }}>
                 <div className="row" style={{ alignItems: 'flex-start' }}>
                   {ok ? <CheckCircle2 size={20} color="var(--success)" style={{ flexShrink: 0 }} /> : <XCircle size={20} color="var(--error)" style={{ flexShrink: 0 }} />}
                   <div className="grow stack">
@@ -315,9 +348,14 @@ function ExamReview({ result: r, onBack, onRetry }: { result: ExamResult; onBack
                     {q.explanation && (
                       <div className="callout info small"><div><div className="callout-title">Erklärung</div><RichText text={q.explanation} /></div></div>
                     )}
+                    {!ok && !!state.nodes[q.nodeId]?.blocks.length && (
+                      <button className="btn sm nachlesen" onClick={() => insKapitel(q, `/learn/${q.nodeId}?${new URLSearchParams({ frage: q.id, ergebnis: r.id })}`)}>
+                        <BookOpen size={16} /> Im Kapitel nachlesen
+                      </button>
+                    )}
                     <div className="row wrap" style={{ gap: 6 }}>
                       <span className="chip tiny">{q.difficulty} {q.difficulty === 1 ? 'Punkt' : 'Punkte'}</span>
-                      <button className="chip tiny" onClick={() => navigate(`/topic/${q.nodeId}`)}>Kapitel: {state.nodes[q.nodeId]?.title}</button>
+                      <button className="chip tiny" onClick={() => insKapitel(q, `/topic/${q.nodeId}`)}>Kapitel: {state.nodes[q.nodeId]?.title}</button>
                     </div>
                   </div>
                 </div>

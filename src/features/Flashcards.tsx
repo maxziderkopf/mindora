@@ -1,15 +1,16 @@
 // Karteikarten mit Spaced Repetition. Umdrehen per Tippen/Leertaste, Bewerten per Buttons, Tasten 1–4
 // oder Wischen (rechts = Gut, links = Nochmal). "Nochmal"-Karten kommen in derselben Sitzung wieder.
+// Der Pfeil oben holt die letzte Karte zurück, falls man sich vertippt hat.
 import { useEffect, useRef, useState } from 'react';
-import { Brain, RotateCcw, Volume2, X, Pencil } from 'lucide-react';
-import { scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
+import { Brain, RotateCcw, Undo2, Volume2, X, Pencil } from 'lucide-react';
+import { remove, scopeLabel, scopeNodeIds, state, upsert, useStore, updateProfile } from '../lib/store';
 import { navigate } from '../lib/router';
 import { RATING_LABELS, abwechselnd, isDue, isNew, previewLabel, schedule, trenneRichtungen, type Rating } from '../lib/srs';
 import { dayKey, record, startStudyTimer } from '../lib/activity';
 import { sound } from '../lib/sound';
 import { tts } from '../lib/tts';
 import { toSpeech } from '../lib/text';
-import type { Card } from '../lib/types';
+import type { Card, ID } from '../lib/types';
 import { RichText } from '../components/RichText';
 import { Empty, ProgressBar, Ring } from '../components/ui';
 import { CardEditor } from './Editors';
@@ -32,12 +33,23 @@ export function buildSession(scope: string, extraNew = 0): Card[] {
     .filter((c) => !neu(c) || frei-- > 0);
 }
 
+/** Stand vor einer Bewertung. */
+interface Schritt {
+  session: Card[];
+  i: number;
+  stats: { reviewed: number; again: number };
+  karte: ID;
+  srs: Card['srs'];
+  ereignis: ID;
+}
+
 export function FlashcardsPage({ scope }: { scope: string }) {
   useStore();
   const [session, setSession] = useState<Card[]>(() => buildSession(scope));
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [stats, setStats] = useState({ reviewed: 0, again: 0 });
+  const [schritte, setSchritte] = useState<Schritt[]>([]);
   const [drag, setDrag] = useState(0);
   const [edit, setEdit] = useState(false);
   const start = useRef<number | null>(null);
@@ -55,7 +67,8 @@ export function FlashcardsPage({ scope }: { scope: string }) {
     const wasNew = isNew(card.srs);
     const srs = schedule(card.srs, r);
     upsert('cards', { ...card, srs });
-    record('card', { nodeId: card.nodeId, correct: r >= 2, meta: { rating: r, wasNew } });
+    const ereignis = record('card', { nodeId: card.nodeId, correct: r >= 2, meta: { rating: r, wasNew } }).id;
+    setSchritte([...schritte, { session, i, stats, karte: card.id, srs: card.srs, ereignis }]);
     sound(r === 0 ? 'wrong' : 'flip');
     setStats((s) => ({ reviewed: s.reviewed + 1, again: s.again + (r === 0 ? 1 : 0) }));
     if (r === 0) {
@@ -68,6 +81,29 @@ export function FlashcardsPage({ scope }: { scope: string }) {
     setDrag(0);
     setI((v) => v + 1);
     tts.pause();
+  };
+
+  /** Vertippt: Die letzte Karte kommt zurück, als wäre sie nie bewertet worden – gleich mit der Antwort zum neu Bewerten. */
+  const zurueckholen = () => {
+    const letzter = schritte[schritte.length - 1];
+    if (!letzter) return;
+    const karte = state.cards[letzter.karte];
+    if (karte) upsert('cards', { ...karte, srs: letzter.srs });
+    remove('events', [letzter.ereignis]);
+    setSchritte(schritte.slice(0, -1));
+    setSession(letzter.session);
+    setI(letzter.i);
+    setStats(letzter.stats);
+    setFlipped(true);
+    setDrag(0);
+    tts.pause();
+  };
+
+  const weitereKarten = () => {
+    setSession(buildSession(scope, 10));
+    setI(0);
+    setStats({ reviewed: 0, again: 0 });
+    setSchritte([]);
   };
 
   useEffect(() => {
@@ -113,7 +149,7 @@ export function FlashcardsPage({ scope }: { scope: string }) {
           text={total ? 'Für heute ist nichts mehr fällig. Dein Gedächtnis dankt dir – morgen geht es weiter.' : 'In diesem Bereich gibt es noch keine Karten.'}
           action={
             remainingNew > 0 ? (
-              <button className="btn primary" onClick={() => { setSession(buildSession(scope, 10)); setI(0); }}>
+              <button className="btn primary" onClick={weitereKarten}>
                 Weitere neue Karten lernen
               </button>
             ) : undefined
@@ -138,9 +174,10 @@ export function FlashcardsPage({ scope }: { scope: string }) {
         </div>
         <p className="small muted center">Die Karten kommen wieder, kurz bevor du sie vergessen würdest. Schwierige Karten siehst du öfter.</p>
         <div className="col">
-          <button className="btn primary big block" onClick={() => { setSession(buildSession(scope, 10)); setI(0); setStats({ reviewed: 0, again: 0 }); }}>
+          <button className="btn primary big block" onClick={weitereKarten}>
             <RotateCcw size={18} /> Weitere Karten
           </button>
+          {schritte.length > 0 && <button className="btn block" onClick={zurueckholen}><Undo2 size={18} /> Letzte Karte zurückholen</button>}
           <button className="btn ghost block" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}>Fertig</button>
         </div>
       </div>
@@ -172,6 +209,7 @@ export function FlashcardsPage({ scope }: { scope: string }) {
       <div className="quiz-top">
         <button className="iconbtn" aria-label="Beenden" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}><X size={22} /></button>
         <ProgressBar value={i / session.length} thick />
+        <button className="iconbtn" aria-label="Letzte Karte zurückholen" title="Letzte Karte zurückholen" disabled={!schritte.length} onClick={zurueckholen}><Undo2 size={20} /></button>
         <span className="chip tiny"><Brain size={12} /> {remaining}</span>
       </div>
       <div className="page narrow focus" style={{ paddingTop: 10 }}>

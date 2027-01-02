@@ -1,17 +1,18 @@
 // „Üben“: oben wählen, was drankommt (alles, ein Fach oder ein Klausurthema), darunter alle Übungsarten.
 import { AlertTriangle, Brain, ChevronRight, FolderOpen, GraduationCap, Headphones, PencilRuler, Sparkle, Zap } from 'lucide-react';
-import { childrenOf, lessonOrder, scopeNodeIds, state, useStore } from '../lib/store';
+import { childrenOf, lessonOrder, scopeNodeIds, useStore } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { allStats, nodeStats, subjectStats, weaknesses } from '../lib/progress';
 import { angefangeneRunde, holePruefung, rundenAdresse } from '../lib/offen';
-import { buildLessonTrack, tts } from '../lib/tts';
+import { hoerkapitel } from '../lib/hoeren';
+import { hoereKapitel } from '../lib/tts';
 import { Empty, TopBar } from '../components/ui';
 
-/** Hörmodus: ab der ersten ungelesenen Lektion der Reihe nach vorlesen. */
+/** Hörmodus: weiter, wo das Vorlesen stehen blieb, sonst ab der ersten ungelesenen Lektion der Reihe nach. */
 function listen(lessons: string[]) {
-  const start = lessons.find((id) => !state.progress[id]?.completed) ?? lessons[0];
+  const start = hoerkapitel(lessons);
   if (!start) return;
-  tts.load(buildLessonTrack(state.nodes[start]));
+  hoereKapitel(start);
   navigate(`/learn/${start}`);
 }
 
@@ -34,7 +35,7 @@ export function ReviewPage() {
     { icon: AlertTriangle, t: 'Fehler', d: st.wrong ? `${st.wrong} zuletzt falsch` : 'keine offen', to: `/quiz/${scope}?mode=mistakes`, off: !st.wrong },
     { icon: Sparkle, t: 'Neue Fragen', d: fresh ? `${fresh} noch nie gesehen` : 'alle gesehen', to: `/quiz/${scope}?mode=new`, off: !fresh },
     { icon: GraduationCap, t: 'Prüfung', d: holePruefung(scope === 'all' ? null : scope) ? 'angefangen' : 'Mit Zeitlimit', to: scope === 'all' ? '/exam' : `/exam?scope=${scope}`, off: st.questions < 3 },
-    { icon: Headphones, t: 'Anhören', d: `${lessons.length} Lektionen`, go: () => listen(lessons), off: !lessons.length },
+    { icon: Headphones, t: 'Anhören', d: lessons.some((id) => app.progress[id]?.satz) ? 'angefangen' : `${lessons.length} Lektionen`, go: () => listen(lessons), off: !lessons.length },
     { icon: PencilRuler, t: 'Aufgaben', d: st.exercises ? `${st.exercises} mit Lösungsweg` : 'keine', to: `/practice/${scope}`, off: !st.exercises },
     { icon: FolderOpen, t: 'Eigenes Material', d: eigene ? `${eigene} Dokumente` : 'Hochladen', to: '/materials', off: false },
   ];

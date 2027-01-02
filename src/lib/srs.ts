@@ -1,6 +1,6 @@
 // Spaced Repetition nach dem SM-2-Prinzip mit vier Bewertungen.
 import { fmt } from './mathExpr';
-import type { SrsState } from './types';
+import type { Card, SrsState } from './types';
 
 export type Rating = 0 | 1 | 2 | 3; // Nochmal, Schwer, Gut, Leicht
 export const RATING_LABELS = ['Nochmal', 'Schwer', 'Gut', 'Leicht'] as const;
@@ -29,12 +29,15 @@ export function abwechselnd<T>(liste: T[], gruppe: (x: T) => string): T[] {
   return out;
 }
 
+type Seiten = Pick<Card, 'id' | 'front' | 'back'>;
+
 /**
  * Vokabeln gibt es in beide Richtungen. Direkt nach „hay que“ ist „man muss“ geschenkt, deshalb kommt die zweite Karte
  * eines Worts nach hinten: wenn die erste heute schon dran war oder weiter vorn in der Liste steht.
  */
-export function trenneRichtungen<T extends { id: string }>(liste: T[], heuteDran: { id: string }[]): [zuerst: T[], spaeter: T[]] {
-  const wort = (x: { id: string }) => x.id.replace(/-(hin|rueck)$/, '');
+export function trenneRichtungen<T extends Seiten>(liste: T[], heuteDran: Seiten[]): [zuerst: T[], spaeter: T[]] {
+  // Beide Richtungen haben dieselben zwei Seiten, nur vertauscht. Ein Hinweis in der zweiten Zeile zählt nicht mit
+  const wort = (x: Seiten) => [x.front, x.back].map((s) => s.split('\n')[0]).sort().join(' = ');
   const dran = new Map(heuteDran.map((x) => [wort(x), x.id]));
   const zuerst: T[] = [];
   const spaeter: T[] = [];

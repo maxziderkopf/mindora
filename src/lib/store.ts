@@ -141,7 +141,8 @@ export async function loadState() {
 
 // ---------- Schreiboperationen ----------
 
-export function upsert<K extends CollectionName>(coll: K, items: any | any[]) {
+/** leise: Die Anzeige bleibt stehen, für Kleinigkeiten, die sich alle paar Sekunden ändern. */
+export function upsert<K extends CollectionName>(coll: K, items: any | any[], leise = false) {
   const list = Array.isArray(items) ? items : [items];
   const t = Date.now();
   const out = list.map((it) => {
@@ -150,7 +151,7 @@ export function upsert<K extends CollectionName>(coll: K, items: any | any[]) {
     (state[coll] as any)[it.id] = merged;
     return merged;
   });
-  notify();
+  if (!leise) notify();
   db.putMany(coll, out).catch((e) => console.error('Speichern fehlgeschlagen', e));
   return out;
 }

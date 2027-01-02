@@ -1,12 +1,15 @@
 // Lernmodus: Lektion lesen oder anhören. Lesefortschritt wird pro Abschnitt gespeichert,
 // der vorgelesene Satz (und wenn möglich das Wort) wird hervorgehoben.
-// Aus dem Quiz geöffnet (?frage=…) zeigt sie die Stelle zur Frage und führt danach dorthin zurück. Der Lesestand bleibt dabei, wie er war.
+// Aus dem Quiz oder einer Prüfungsauswertung geöffnet (?frage=…) zeigt sie die Stelle zur Frage und führt danach dorthin zurück.
+// Der Lesestand bleibt dabei, wie er war.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Headphones, Pause, Pencil, Zap, Brain, List, ScanText, Sparkles } from 'lucide-react';
-import { nextLesson, nodePath, state, upsert, useStore, updateProfile } from '../lib/store';
+import { nextLesson, nodePath, state, useStore, updateProfile } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { record, startStudyTimer } from '../lib/activity';
+import { startsatz } from '../lib/hoeren';
 import { rundenAdresse } from '../lib/offen';
+import { saveProgress } from '../lib/progress';
 import { findeStelle } from '../lib/stelle';
 import { buildLessonTrack, tts, useTts } from '../lib/tts';
 import { plain } from '../lib/text';
@@ -16,17 +19,13 @@ import { BlockView } from '../components/BlockView';
 import { Empty, ProgressBar, Sheet, TopBar } from '../components/ui';
 import type { NodeProgress } from '../lib/types';
 
-function saveProgress(nodeId: string, patch: Partial<NodeProgress>) {
-  const prev = state.progress[nodeId] ?? { id: nodeId, readBlocks: [], completed: false, lastVisited: Date.now() };
-  upsert('progress', { ...prev, ...patch, id: nodeId, lastVisited: Date.now() });
-}
-
 export function LessonPage({ id }: { id: string }) {
   const app = useStore();
   const node = app.nodes[id];
   const t = useTts();
   const containerRef = useRef<HTMLDivElement>(null);
-  const frage = useRoute().query.get('frage');
+  const query = useRoute().query;
+  const frage = query.get('frage');
   const stelle = useMemo(() => {
     const q = frage ? state.questions[frage] : undefined;
     return q && q.nodeId === id && node ? findeStelle(node.blocks, q) : undefined;
@@ -36,6 +35,7 @@ export function LessonPage({ id }: { id: string }) {
   const [abschnitt, setAbschnitt] = useState<string | null>(null);
   const trackIsMine = t.track?.nodeId === id;
   const prevTrackNode = useRef<string | undefined>(t.track?.nodeId);
+  const satzElement = (satz?: string) => (satz ? containerRef.current?.querySelector<HTMLElement>(`[data-seg="${CSS.escape(satz)}"]`) : null);
 
   // Position merken & Lernzeit messen
   useEffect(() => {
@@ -48,9 +48,16 @@ export function LessonPage({ id }: { id: string }) {
       const ziel = (stelle.zeile !== undefined && block?.querySelectorAll('li')[stelle.zeile]) || block;
       ziel?.classList.add('fundstelle');
       setTimeout(() => ziel?.scrollIntoView({ block: ziel.offsetHeight > innerHeight * 0.6 ? 'start' : 'center' }), 200);
-    } else if (!frage && p?.lastBlock && !p.completed) {
-      setTimeout(() => document.getElementById(`blk-${p.lastBlock}`)?.scrollIntoView({ block: 'center' }), 200);
-    } else window.scrollTo(0, 0);
+    } else {
+      window.scrollTo(0, 0);
+      // Zum Satz, der gerade vorgelesen wird oder bei dem das Vorlesen aufgehört hat, sonst zum zuletzt gelesenen Abschnitt
+      const stimme = tts.getState();
+      const spricht = stimme.playing && stimme.track?.nodeId === id;
+      const satz = satzElement(spricht ? stimme.track!.segments[stimme.index].id : p?.satz);
+      const abschnitt = p?.completed ? null : document.getElementById(`blk-${p?.lastBlock}`);
+      const ziel = spricht || (satz && abschnitt?.contains(satz)) ? satz : abschnitt;
+      if (!frage && ziel) setTimeout(() => ziel.scrollIntoView({ block: 'center' }), 200);
+    }
     return () => {
       stop();
       // Zurück bei der Frage soll das Vorlesen nicht weiterlaufen
@@ -95,10 +102,13 @@ export function LessonPage({ id }: { id: string }) {
               window.setTimeout(() => {
                 const p = state.progress[id];
                 const block = node.blocks.find((b) => b.id === bid);
-                if (!block || block.type === 'heading') return saveProgress(id, { lastBlock: bid });
-                if (p?.readBlocks.includes(bid)) return saveProgress(id, { lastBlock: bid });
-                saveProgress(id, { readBlocks: [...(p?.readBlocks ?? []), bid], lastBlock: bid });
-                if (!p?.completed) record('section', { nodeId: id });
+                // Solange der zuletzt gehörte Satz noch zu sehen ist, bleibt er die Stelle zum Weitermachen
+                const satz = satzElement(p?.satz)?.getBoundingClientRect();
+                const patch: Partial<NodeProgress> = satz && satz.bottom > 0 && satz.top < innerHeight ? {} : { lastBlock: bid };
+                const neu = !!block && block.type !== 'heading' && !p?.readBlocks.includes(bid);
+                if (neu) patch.readBlocks = [...(p?.readBlocks ?? []), bid];
+                saveProgress(id, patch);
+                if (neu && !p?.completed) record('section', { nodeId: id });
               }, 1600),
             );
           } else {
@@ -170,8 +180,7 @@ export function LessonPage({ id }: { id: string }) {
     const prev = prevTrackNode.current;
     prevTrackNode.current = t.track?.nodeId;
     if (prev === id && t.track?.nodeId && t.track.nodeId !== id) {
-      if (!frage) saveProgress(id, { completed: true });
-      navigate(`/learn/${t.track.nodeId}${frage ? `?frage=${encodeURIComponent(frage)}` : ''}`, { replace: true });
+      navigate(`/learn/${t.track.nodeId}${frage ? `?${query}` : ''}`, { replace: true });
     }
   }, [t.track?.nodeId]);
 
@@ -200,18 +209,17 @@ export function LessonPage({ id }: { id: string }) {
     </div>
   );
 
+  // Nur nachgelesen zählt nicht als Lesen, die gemerkte Stelle bleibt dann stehen
+  const baueTrack = (auf = expanded, ohneStelle = !!frage) => ({ ...buildLessonTrack(node, auf), ohneStelle });
   const ensureTrack = () => {
-    if (!trackIsMine) tts.load(buildLessonTrack(node, expanded), 0, false);
+    if (!trackIsMine) tts.load(baueTrack(), 0, false);
   };
   const listen = () => {
-    if (trackIsMine) tts.toggle();
-    else {
-      // ab der markierten Stelle oder dem zuletzt gelesenen Abschnitt starten
-      const track = buildLessonTrack(node, expanded);
-      const marke = containerRef.current?.querySelector<HTMLElement>('.fundstelle [data-seg]')?.dataset.seg;
-      const start = track.segments.findIndex((s) => (frage ? s.id === marke : !p?.completed && s.blockId === p?.lastBlock));
-      tts.load(track, Math.max(0, start), true);
-    }
+    if (trackIsMine && !!t.track!.ohneStelle === !!frage) return tts.toggle();
+    // ab der markierten Stelle oder dort, wo es zuletzt aufgehört hat
+    const track = baueTrack();
+    const marke = containerRef.current?.querySelector<HTMLElement>('.fundstelle [data-seg]')?.dataset.seg;
+    tts.load(track, frage ? track.segments.findIndex((s) => s.id === marke) : startsatz(id, track.segments, true));
   };
   const playBlock = (blockId: string) => {
     ensureTrack();
@@ -223,7 +231,7 @@ export function LessonPage({ id }: { id: string }) {
     setExpanded(nx);
     if (trackIsMine) {
       const curId = t.track!.segments[t.index]?.id;
-      const track = buildLessonTrack(node, nx);
+      const track = baueTrack(nx, t.track!.ohneStelle);
       tts.load(track, Math.max(0, track.segments.findIndex((s) => s.id === curId)), t.playing);
     }
   };
@@ -236,7 +244,7 @@ export function LessonPage({ id }: { id: string }) {
   };
   const complete = () => {
     const first = !p?.completed;
-    saveProgress(id, { completed: true, readBlocks: node.blocks.map((b) => b.id) });
+    saveProgress(id, { completed: true, satz: undefined, readBlocks: node.blocks.map((b) => b.id) });
     if (first) {
       record('lesson', { nodeId: id });
       sound('complete');
@@ -244,7 +252,11 @@ export function LessonPage({ id }: { id: string }) {
     }
   };
 
-  const zurFrage = () => (history.length > 1 ? history.back() : navigate(state.runde ? rundenAdresse(state.runde) : '/', { replace: true }));
+  const ergebnis = query.get('ergebnis');
+  const zurFrage = () => {
+    if (history.length > 1) return history.back();
+    navigate(ergebnis ? `/exam?${new URLSearchParams({ ergebnis, bei: frage! })}` : state.runde ? rundenAdresse(state.runde) : '/', { replace: true });
+  };
 
   return (
     <>
@@ -310,7 +322,7 @@ export function LessonPage({ id }: { id: string }) {
       </div>
       {frage && (
         <div className="quiz-footer zur-frage">
-          <div className="inner"><button className="btn primary big block" onClick={zurFrage}><ArrowLeft size={20} /> Zurück zur Frage</button></div>
+          <div className="inner"><button className="btn primary big block" onClick={zurFrage}><ArrowLeft size={20} /> {ergebnis ? 'Zurück zur Auswertung' : 'Zurück zur Frage'}</button></div>
         </div>
       )}
       <Sheet open={toc} onClose={() => setToc(false)} title="Inhalt">

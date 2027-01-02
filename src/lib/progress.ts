@@ -1,8 +1,14 @@
 // Lernfortschritt pro Kapitel/Thema, Schwächen-Erkennung und Empfehlungen.
-import { activeNodeIds, archivedIds, descendantIds, getVersion, lessonOrder, nextLesson, scopeLabel, scopeNodeIds, state } from './store';
+import { activeNodeIds, archivedIds, descendantIds, getVersion, lessonOrder, nextLesson, scopeLabel, scopeNodeIds, state, upsert } from './store';
 import { angefangeneRunde, holePruefung, rundenAdresse } from './offen';
 import { isDue, isMature, isNew } from './srs';
-import type { ID, TopicNode } from './types';
+import type { ID, NodeProgress, TopicNode } from './types';
+
+/** Lesestand eines Kapitels ergänzen. */
+export function saveProgress(nodeId: ID, patch: Partial<NodeProgress>, leise = false) {
+  const prev = state.progress[nodeId] ?? { readBlocks: [], completed: false };
+  upsert('progress', { ...prev, ...patch, id: nodeId, lastVisited: Date.now() }, leise);
+}
 
 export interface NodeStats {
   blocks: number;

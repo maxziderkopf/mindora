@@ -6,7 +6,7 @@ import { childrenOf, nodePath, upsert, useStore } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { nodeStats, ownNodeStats } from '../lib/progress';
 import { angefangeneRunde, holePruefung, rundenAdresse } from '../lib/offen';
-import { buildLessonTrack, tts } from '../lib/tts';
+import { hoereKapitel } from '../lib/tts';
 import { isDue, isNew } from '../lib/srs';
 import { plain } from '../lib/text';
 import { pagesFor } from '../lib/pages';
@@ -44,7 +44,7 @@ export function TopicPage({ id }: { id: string }) {
   const hasLesson = node.blocks.length > 0;
   const progress = app.progress[id];
   const listen = () => {
-    tts.load(buildLessonTrack(node));
+    hoereKapitel(id);
     navigate(`/learn/${id}`);
   };
   const { pages } = pagesFor(id);
@@ -60,7 +60,7 @@ export function TopicPage({ id }: { id: string }) {
       { key: 'quiz', icon: Zap, t: 'Fragen', d: runde ? 'angefangen' : st.questions ? `${st.mastered} von ${st.questions} sicher` : 'keine', go: () => navigate(runde ? rundenAdresse(runde) : `/quiz/${id}`), off: !st.questions },
       { key: 'cards', icon: Brain, t: 'Karteikarten', d: st.cards ? `${st.dueCards} fällig, ${st.newCards} neu` : 'keine', go: () => navigate(`/cards/${id}`), off: !st.cards },
       { key: 'pages', icon: ScanText, t: 'Originalseiten', d: pages.length ? `${pages.length} ${pages.length === 1 ? 'Seite' : 'Seiten'}` : 'keine', go: () => navigate(`/pages/${id}`), off: !pages.length },
-      { key: 'listen', icon: Headphones, t: 'Anhören', d: hasLesson ? 'Lektion vorlesen' : 'keine Lektion', go: listen, off: !hasLesson },
+      { key: 'listen', icon: Headphones, t: 'Anhören', d: !hasLesson ? 'keine Lektion' : progress?.satz ? 'angefangen' : 'Lektion vorlesen', go: listen, off: !hasLesson },
       { key: 'ai', icon: Sparkles, t: 'Claude fragen', d: 'Erklären lassen', go: () => navigate(`/assistant?node=${id}`), off: false },
       { key: 'practice', icon: PencilRuler, t: 'Aufgaben', d: st.exercises ? `${st.exercises} mit Lösungsweg` : 'keine', go: () => navigate(`/practice/${id}`), off: !st.exercises },
       { key: 'exam', icon: GraduationCap, t: 'Prüfung', d: holePruefung(id) ? 'angefangen' : 'Mit Zeitlimit', go: () => navigate(`/exam?scope=${id}`), off: st.questions < 3 },

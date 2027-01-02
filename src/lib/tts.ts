@@ -8,7 +8,8 @@ import { state as appState, nextLesson, updateSettings } from './store';
 import { lessonSegments } from './segments';
 import { textPruefsumme, vorleseTexte } from './stimmen';
 import { holeTon, probeUrl, tonFuer } from './stimmdateien';
-import type { TopicNode } from './types';
+import { merkeSatz, startsatz, zuEndeGehoert } from './hoeren';
+import type { ID, TopicNode } from './types';
 import { record } from './activity';
 
 export interface TtsSegment {
@@ -29,6 +30,8 @@ export interface TtsTrack {
   segments: TtsSegment[];
   /** Zuordnung zur Tondatei: Prüfsumme des Textes und die Kennungen aller Sätze darin. */
   ton?: { summe: string; ids: string[] };
+  /** Nur nachgelesen: Die gemerkte Stelle im Kapitel bleibt, wie sie war. */
+  ohneStelle?: boolean;
 }
 
 export interface VoiceInfo {
@@ -136,6 +139,7 @@ class TtsEngine {
     this.entsperren();
     if (!this.s.playing) this.listenStart = Date.now();
     this.set({ playing: true });
+    this.merke();
     this.speakCurrent();
     this.requestWakeLock();
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
@@ -164,6 +168,7 @@ class TtsEngine {
     this.cancelSpeech();
     this.set({ index: Math.max(0, Math.min(index, t.segments.length - 1)), word: null });
     if (autoplay) this.play();
+    else this.merke();
   }
 
   next() {
@@ -433,6 +438,7 @@ class TtsEngine {
       const fertig = n >= t.segments.length;
       if (fertig || (this.s.singleBlock && t.segments[n].blockId !== this.s.singleBlock)) {
         this.set({ index: i });
+        this.merke(start);
         this.cancelSpeech();
         this.advance();
         return;
@@ -444,7 +450,10 @@ class TtsEngine {
       }
       i = n;
     }
-    if (i !== start) this.set({ index: i, word: null });
+    if (i !== start) {
+      this.set({ index: i, word: null });
+      this.merke(start);
+    }
     const rest = (this.bereiche[i][1] - a.currentTime * 1000) / (a.playbackRate || 1);
     if (rest < 400) this.taktgeber = window.setTimeout(() => this.takt(), Math.max(10, rest));
   }
@@ -460,21 +469,30 @@ class TtsEngine {
     }
     if (nextIdx < t.segments.length) {
       this.set({ index: nextIdx, word: null });
+      this.merke(nextIdx - 1);
       this.speakCurrent();
       return;
     }
     // Ende des Tracks
+    if (t.nodeId && !t.ohneStelle) zuEndeGehoert(t.nodeId);
     const nextTrack = this.onTrackEnd?.(t) ?? null;
     if (nextTrack) {
       this.flushListen();
       this.listenStart = Date.now();
       this.set({ track: nextTrack, index: 0, word: null, ersatz: false });
+      this.merke();
       this.updateMediaMetadata();
       this.speakCurrent();
     } else {
       this.pause();
       this.set({ index: 0 });
     }
+  }
+
+  /** Die Stelle bei jedem Satz merken: Ist der Bildschirm aus, kommt später keine Gelegenheit mehr. */
+  private merke(von = this.s.index) {
+    const { track: t, index, singleBlock } = this.s;
+    if (t?.nodeId && !t.ohneStelle && !singleBlock) merkeSatz(t.nodeId, t.segments, index, von);
   }
 
   private flushListen() {
@@ -531,6 +549,12 @@ export function useTts(): TtsState {
   return useSyncExternalStore(tts.subscribe, tts.getState);
 }
 
+/** Ein Kapitel anhören, ab der Stelle, an der das Vorlesen zuletzt aufgehört hat. */
+export function hoereKapitel(id: ID) {
+  const t = buildLessonTrack(appState.nodes[id]);
+  tts.load(t, startsatz(id, t.segments));
+}
+
 /** Baut eine Vorlese-Playlist für eine Lektion. */
 export function buildLessonTrack(node: TopicNode, expanded: Set<string> = new Set()): TtsTrack {
   const subject = appState.subjects[node.subjectId];
@@ -547,5 +571,5 @@ tts.onTrackEnd = (t) => {
   if (!t.nodeId || !appState.profile.settings.ttsAutoNext) return null;
   const n = nextLesson(t.nodeId);
   if (!n || n.subjectId !== appState.nodes[t.nodeId]?.subjectId) return null;
-  return buildLessonTrack(n);
+  return { ...buildLessonTrack(n), ohneStelle: t.ohneStelle };
 };

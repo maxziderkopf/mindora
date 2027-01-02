@@ -10,6 +10,7 @@ import { scopeStats } from '../lib/progress';
 import { sound, vibrate } from '../lib/sound';
 import { tts } from '../lib/tts';
 import { toSpeech } from '../lib/text';
+import { jeWortEine, wort, zweiteNachHinten } from '../lib/wort';
 import type { Question, QuestionStat, QuizConfig as Config, QuizMode as Mode } from '../lib/types';
 import { QuestionView, isAnswered } from '../components/QuestionView';
 import { RichText } from '../components/RichText';
@@ -34,7 +35,9 @@ export function selectQuestions(scope: string, cfg: Config): Question[] {
     // Reihenfolge wie in der App: Fächer, Themen, Kapitel
     const faecher = Object.values(state.subjects).sort((a, b) => a.order - b.order);
     const platz = new Map(faecher.flatMap((s) => lessonOrder(s.id)).map((n, i) => [n.id, i]));
-    return pool.sort((a, b) => (platz.get(a.nodeId) ?? 0) - (platz.get(b.nodeId) ?? 0) || nachPlatz(a, b)).slice(0, cfg.count || undefined);
+    pool.sort((a, b) => (platz.get(a.nodeId) ?? 0) - (platz.get(b.nodeId) ?? 0) || nachPlatz(a, b));
+    if (cfg.count) return jeWortEine(pool).slice(0, cfg.count);
+    return [...new Set(pool.map((q) => q.nodeId))].flatMap((kapitel) => zweiteNachHinten(pool.filter((q) => q.nodeId === kapitel)));
   }
   // gewichtete Zufallsauswahl: Fehler und Neues zuerst, Sicheres seltener
   const weight = (q: Question) => {
@@ -44,7 +47,7 @@ export function selectQuestions(scope: string, cfg: Config): Question[] {
     return s.box >= 2 ? 0.6 : 2;
   };
   const chosen: Question[] = [];
-  const rest = [...pool];
+  let rest = [...pool];
   while (chosen.length < (cfg.count || pool.length) && rest.length) {
     const total = rest.reduce((a, q) => a + weight(q), 0);
     let r = Math.random() * total;
@@ -53,9 +56,12 @@ export function selectQuestions(scope: string, cfg: Config): Question[] {
       r -= weight(rest[k]);
       if (r <= 0) break;
     }
-    chosen.push(rest.splice(k, 1)[0]);
+    const [q] = rest.splice(k, 1);
+    chosen.push(q);
+    // Jedes Wort nur einmal pro Runde, außer es sollen alle Fragen drankommen
+    if (cfg.count) rest = rest.filter((x) => wort(x) !== wort(q));
   }
-  return chosen;
+  return cfg.count ? chosen : zweiteNachHinten(chosen);
 }
 
 export function updateQuestionStat(q: Question, ok: boolean) {

@@ -53,7 +53,7 @@ function Page() {
     case 'practice':
       return <PracticePage key={b} scope={b ?? 'all'} />;
     case 'exam':
-      return <ExamPage key={r.query.toString()} />;
+      return <ExamPage key={r.query.get('scope')} />;
     case 'review':
       return <ReviewPage />;
     case 'assistant':

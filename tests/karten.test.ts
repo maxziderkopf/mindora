@@ -4,9 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => Object.assign(globalThis, { window: globalThis, location: { hash: '' }, addEventListener: () => {} }));
 vi.mock('../src/lib/db', () => ({ put: async () => {}, putMany: async () => {}, delMany: async () => {}, clearAll: async () => {} }));
 
+import { baueAlle } from '../scripts/inhalte.mjs';
 import { buildSession } from '../src/features/Flashcards';
 import { record } from '../src/lib/activity';
-import { schedule } from '../src/lib/srs';
+import { schedule, trenneRichtungen } from '../src/lib/srs';
 import { installPack, resetAll, state, updateSettings, upsert } from '../src/lib/store';
 import type { ContentPack } from '../src/lib/types';
 
@@ -16,8 +17,14 @@ const fach = (id: string, karten: string[]) =>
   installPack({
     id: `t-${id}`, version: 1, subject: { id, name: id, icon: 'book', color: '#4d8dff' },
     nodes: [{ id: `${id}-k`, subjectId: id, parentId: null, title: id, order: 1, blocks: [] }],
-    questions: [], exercises: [], cards: karten.map((k, order) => ({ id: k, nodeId: `${id}-k`, front: k, back: k, order })),
+    questions: [], exercises: [], cards: karten.map((k, order) => ({ id: k, nodeId: `${id}-k`, ...seiten(k), order })),
   } as unknown as ContentPack);
+/** es-v-1-hin: spanisch vorn, deutsch mit Hinweis hinten. es-v-1-rueck: umgekehrt, ohne Hinweis. */
+const seiten = (id: string) => {
+  const [, wort, richtung] = id.match(/^(.*)-(hin|rueck)$/) ?? [];
+  if (!wort) return { front: `${id}?`, back: 'Antwort' };
+  return richtung === 'hin' ? { front: `🇪🇸 ${wort}`, back: `🇩🇪 ${wort} auf Deutsch\nHinweis` } : { front: `🇩🇪 ${wort} auf Deutsch`, back: `🇪🇸 ${wort}` };
+};
 const runde = (scope = 'all', mehr = 0) => buildSession(scope, mehr).map((c) => c.id);
 /** Karte vor so vielen Tagen mit „Gut“ bewertet */
 const gelernt = (id: string, tage = 0) => {
@@ -67,6 +74,27 @@ describe('Vokabelkarten', () => {
     const r = runde();
     expect(r).toHaveLength(8);
     expect(abstand(r)).toBe(4);
+  });
+
+  it('werden auch ohne Endung in der Kennung als Paar erkannt', () => {
+    // Selbst geschriebene Karten heißen nach ihrer Vorderseite
+    fach('es', worte(4, 'es'));
+    installPack({
+      id: 't-eigen', version: 1, subject: { id: 'eigen', name: 'eigen', icon: 'book', color: '#4d8dff' },
+      nodes: [{ id: 'eigen-k', subjectId: 'eigen', parentId: null, title: 'eigen', order: 1, blocks: [] }], questions: [], exercises: [],
+      cards: [['gast', '🇪🇸 el invitado', '🇩🇪 der Gast'], ['der-gast', '🇩🇪 der Gast', '🇪🇸 el invitado']].map(([id, front, back], order) => ({ id, nodeId: 'eigen-k', front, back, order })),
+    } as unknown as ContentPack);
+    expect(runde()).toEqual(['es-v-1-hin', 'gast', 'es-v-2-hin', 'es-v-3-hin', 'es-v-4-hin', 'es-v-1-rueck']);
+    gelernt('gast', 0);
+    expect(runde()).not.toContain('der-gast');
+  });
+
+  it('bringen auch im echten Spanisch-Stoff nie beide Richtungen zugleich', () => {
+    const spanisch = (baueAlle('inhalte') as ContentPack[]).find((p) => p.subject.name === 'Spanisch')!;
+    const [zuerst, spaeter] = trenneRichtungen(spanisch.cards, []);
+    expect(spaeter.length).toBeGreaterThan(50);
+    expect(zuerst.filter((c) => c.front.startsWith('🇩🇪'))).toEqual([]);
+    expect(spaeter.filter((c) => !c.front.startsWith('🇩🇪'))).toEqual([]);
   });
 
   it('bleiben nach „Nochmal“ selbst vorn und wechseln sich weiter mit anderen Fächern ab', () => {

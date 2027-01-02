@@ -156,6 +156,8 @@ export interface NodeProgress extends Base {
   completed: boolean;
   lastVisited: number;
   lastBlock?: string;
+  /** Bei diesem Satz hat das Vorlesen aufgehört. Fehlt, wenn das Kapitel nie oder bis zum Schluss gehört wurde. */
+  satz?: string;
 }
 
 export type EventType = 'answer' | 'card' | 'lesson' | 'section' | 'exercise' | 'exam' | 'quest' | 'time' | 'listen' | 'bonus';
