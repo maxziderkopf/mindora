@@ -32,6 +32,21 @@ Flaggen-Schrift nach (`src/assets/flaggen/`, 78 KB, aus `country-flag-emoji-poly
 
 Icons neu erzeugen (aus `design/icon/mindora-icon.svg`): `node scripts/make-icons.mjs`
 
+### Passwort
+
+Beim ersten Öffnen fragt die App auf jedem Gerät einmal nach einem Passwort (`src/features/Passwort.tsx`), danach geht
+sie sofort auf, auch ohne Internet. Festlegen oder ändern:
+
+```powershell
+npm run passwort   # zweimal eintippen, danach src/content/passwort.json committen und pushen
+```
+
+Gespeichert wird nur eine Prüfsumme. Nach einer Änderung fragt jedes Gerät noch einmal, der Lernstand bleibt.
+Steht in der Datei `null`, ist die App für alle offen. Mit `npm run dev` fragt sie nicht.
+
+Das Passwort hält alle ab, die nur den Link haben. **Geheim ist der Stoff damit nicht:** Das Projekt ist öffentlich,
+Texte und Originalseiten lassen sich auf GitHub weiterhin lesen.
+
 ## Eigener Stoff: der Ordner `inhalte/`
 
 In der App steht nur eigener Stoff. Er liegt in `inhalte/<Fach>/<Klausurthema>/<Kapitel>.md` als Markdown mit Fragen, Karteikarten,
@@ -46,7 +61,7 @@ installiert, geänderte aktualisiert (Lernstand bleibt), gelöschte samt Lernsta
 ### Originalseiten
 
 `npm run seiten` legt die Dateien aus den `_seiten/`-Ordnern verkleinert und ohne Aufnahmeort nach
-`public/seiten/`. Sie sind **ohne Code und für alle im Netz lesbar** (Max' Entscheidung). Die Originale in
+`public/seiten/`. Sie sind **für alle im Netz lesbar** (Max' Entscheidung), auch mit dem Passwort der App. Die Originale in
 `_seiten/` bleiben auf dem Rechner und stehen in `.gitignore`. Die App lädt die Seiten von selbst und
 speichert sie offline auf dem Gerät.
 

@@ -54,7 +54,7 @@ Max will die Seiten, aus denen der Stoff kommt, in der App selbst lesen können.
 3. Im Kopf jedes Kapitels angeben, welche Seiten dazugehören: `seiten: 1-3, 5` (gezählt wird die
    Position in `_seiten/`, ab 1). Ohne Angabe zeigt das Kapitel alle Seiten des Klausurthemas.
 
-Repo und App sind öffentlich, und die Seiten sind **ohne Code für alle lesbar**. Deshalb:
+Das Repo ist öffentlich, und die Seiten sind **für alle lesbar**, auch mit dem Passwort der App. Deshalb:
 - Vor dem Hineinlegen jede Seite ansehen: Namen, Noten, Adressen, Unterschriften und Gesichter vorher
   abschneiden oder schwärzen. Das gilt auch für die **Titel**.
 - PDFs werden unverändert übernommen, samt Zusatzdaten wie dem Verfasser. Im Zweifel als Bild hineinlegen.

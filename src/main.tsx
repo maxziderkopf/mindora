@@ -3,6 +3,7 @@ import { registerSW } from 'virtual:pwa-register';
 import '@fontsource-variable/inter';
 import './styles/global.css';
 import { App } from './App';
+import { Passwort } from './features/Passwort';
 import { ladeFlaggen } from './lib/flaggen';
 import { loadState, toast } from './lib/store';
 import { startAutoSync } from './lib/sync';
@@ -32,7 +33,7 @@ const updateSW = registerSW({
 
 loadState().then(
   () => {
-    createRoot(document.getElementById('root')!).render(<App />);
+    createRoot(document.getElementById('root')!).render(<Passwort><App /></Passwort>);
     startAutoSync();
   },
   (e) => {

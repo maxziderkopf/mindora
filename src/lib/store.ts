@@ -60,6 +60,8 @@ export interface AppState extends Collections {
   ready: boolean;
   runde?: OffeneRunde;
   pruefung?: OffenePruefung;
+  /** Prüfsumme des Passworts, mit dem dieses Gerät geöffnet wurde (lib/passwort.ts) */
+  zugang?: string;
 }
 
 function emptyCollections(): Collections {
@@ -135,6 +137,7 @@ export async function loadState() {
   state.tombstones = Object.fromEntries(tombs.map((t) => [t.id, t]));
   state.runde = await db.get<OffeneRunde>('meta', 'runde');
   state.pruefung = await db.get<OffenePruefung>('meta', 'pruefung');
+  state.zugang = (await db.get<{ id: string; summe: string }>('meta', 'zugang'))?.summe;
   state.ready = true;
   notify();
 }
@@ -212,7 +215,7 @@ export async function deleteRaw(coll: CollectionName, ids: ID[]) {
 
 export async function resetAll() {
   await db.clearAll();
-  Object.assign(state, emptyCollections(), { profile: defaultProfile(), tombstones: {}, runde: undefined, pruefung: undefined });
+  Object.assign(state, emptyCollections(), { profile: defaultProfile(), tombstones: {}, runde: undefined, pruefung: undefined, zugang: undefined });
   notify();
 }
 

@@ -6,7 +6,7 @@
 //           inhalte/<Fach>/<Klausurthema>/seiten.json              (Liste der Seiten, wird veröffentlicht)
 //
 // Achtung: Max hat sich bewusst gegen einen Code entschieden. Die Seiten sind im Netz für alle lesbar,
-// ebenso die Titel (Dateinamen). Also nichts Persönliches hineinlegen (Namen, Noten, Adressen).
+// auch mit dem Passwort der App, ebenso die Titel (Dateinamen). Also nichts Persönliches hineinlegen (Namen, Noten, Adressen).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

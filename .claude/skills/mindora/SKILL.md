@@ -43,7 +43,8 @@ Max schickt Fotos, PDFs, Notizen oder ein Thema. Claude macht daraus ein Klausur
    - Vokabeln: `vokabeln`-Block; die deutsche Seite ist die ganze Zeile. Vokabelfotos zuerst nach
      den Regeln des Skills `vokabeln` ablesen und im Vault speichern, dann hier eintragen (beides gibt es nur
      am PC; in der Cloud direkt eintragen).
-   - Keine persönlichen Daten (Namen von Mitschülern/Lehrern, Adressen, Noten): die Seite ist öffentlich.
+   - Keine persönlichen Daten (Namen von Mitschülern/Lehrern, Adressen, Noten): der Stoff ist öffentlich lesbar,
+     auch mit dem Passwort der App.
 6. **Bauen und prüfen:**
 
        npm run seiten      # nur bei neuen Originalseiten
