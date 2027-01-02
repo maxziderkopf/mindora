@@ -19,7 +19,10 @@ window.addEventListener('beforeinstallprompt', (e) => {
 
 // Service Worker: App und Inhalte offline verfügbar machen
 const updateSW = registerSW({
-  onNeedRefresh() {
+  async onNeedRefresh() {
+    // Lädt man beim allerersten Einrichten neu, hält Firefox die erste Version für ein Update. Ein echtes löst immer eine laufende ab.
+    const sw = await navigator.serviceWorker.getRegistration();
+    if (!sw?.waiting || !sw.active) return;
     const bar = document.createElement('div');
     bar.className = 'update-bar';
     bar.innerHTML = '<button class="btn primary">Neue Version verfügbar – jetzt aktualisieren</button>';
