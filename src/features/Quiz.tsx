@@ -1,9 +1,9 @@
 // Quizmodus im Stil einer Fahrschul-App: sofortiges Feedback, Erklärungen, Fehlerwiederholung, sichtbarer Lernstand.
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Check, CheckCircle2, RotateCcw, Settings2, Volume2, X, XCircle, Zap } from 'lucide-react';
+import { BookOpen, Check, CheckCircle2, Lightbulb, RotateCcw, Settings2, Volume2, X, XCircle, Zap } from 'lucide-react';
 import { lessonOrder, merkeOffen, nachPlatz, scopeLabel, scopeNodeIds, state, uid, upsert, useStore, updateProfile, vergissOffen } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
-import { gradeQuestion, correctAnswerText } from '../lib/answerCheck';
+import { gradeQuestion, correctAnswerText, type CheckResult } from '../lib/answerCheck';
 import { record, startStudyTimer } from '../lib/activity';
 import { holeRunde, type Runde } from '../lib/offen';
 import { scopeStats } from '../lib/progress';
@@ -190,18 +190,24 @@ function QuizRun({ scope, cfg, label, offen, onRestart, onSettings }: { scope: s
   }, [q?.id]);
 
   const check = () => {
-    if (!q || revealed || !isAnswered(q, answer)) return;
-    const res = gradeQuestion(q, answer);
+    if (q && !revealed && isAnswered(q, answer)) werte(gradeQuestion(q, answer), answer);
+  };
+
+  /** Lösung zeigen und das Ergebnis merken. Ohne Antwort („Weiß ich nicht“) zählt die Frage als falsch, aber ohne Fehlerton. */
+  const werte = (res: CheckResult, gegeben?: any) => {
+    setAnswer(gegeben);
     setVerdict(res);
     setRevealed(true);
     const retry = requeued.has(q.id);
     const wasMastered = (state.qstats[q.id]?.box ?? 0) >= 2;
     updateQuestionStat(q, res.ok);
     if (!wasMastered && (state.qstats[q.id]?.box ?? 0) >= 2) setNowMastered((n) => n + 1);
-    sound(res.ok ? 'correct' : 'wrong');
-    if (!res.ok) vibrate([60, 40, 60]);
+    if (gegeben !== undefined) {
+      sound(res.ok ? 'correct' : 'wrong');
+      if (!res.ok) vibrate([60, 40, 60]);
+    }
     record('answer', { nodeId: q.nodeId, correct: res.ok, meta: { qid: q.id } });
-    setResults((r) => [...r, { q, ok: res.ok, given: answer, retry }]);
+    setResults((r) => [...r, { q, ok: res.ok, given: gegeben, retry }]);
     // Falsche Antworten kommen am Ende noch einmal dran (einmalig)
     if (!res.ok && !retry) {
       requeued.add(q.id);
@@ -293,6 +299,7 @@ function QuizRun({ scope, cfg, label, offen, onRestart, onSettings }: { scope: s
 
   const progress = i / queue.length;
   const isRetry = queue.slice(0, i).some((x) => x.id === q.id);
+  const weissNicht = revealed && !isAnswered(q, answer);
   return (
     <>
       <div className="quiz-top">
@@ -303,17 +310,17 @@ function QuizRun({ scope, cfg, label, offen, onRestart, onSettings }: { scope: s
         <button className="iconbtn sm" aria-label="Einstellungen" onClick={onSettings}><Settings2 size={18} /></button>
       </div>
       <div className="page narrow focus" style={{ paddingTop: 6, paddingBottom: 260 }}>
-        {isRetry && <div className="chip warning" style={{ marginBottom: 10 }}><RotateCcw size={13} /> Wiederholung einer falschen Antwort</div>}
+        {isRetry && <div className="chip warning" style={{ marginBottom: 10 }}><RotateCcw size={13} /> Zweiter Versuch</div>}
         <div className="tiny muted bold" style={{ marginBottom: 4 }}>Frage {i + 1} von {queue.length} · {state.nodes[q.nodeId]?.title}</div>
-        <QuestionView q={q} answer={answer} onChange={setAnswer} revealed={revealed} order={order} onSubmit={check} verdict={verdict?.ok ?? null} />
+        <QuestionView q={q} answer={answer} onChange={setAnswer} revealed={revealed} order={order} onSubmit={check} onWeissNicht={() => werte({ ok: false })} verdict={weissNicht ? null : verdict?.ok} />
       </div>
-      <div className={`quiz-footer ${revealed ? `feedback ${verdict?.ok ? 'ok' : 'bad'}` : ''}`}>
+      <div className={`quiz-footer ${revealed ? `feedback ${verdict?.ok ? 'ok' : weissNicht ? '' : 'bad'}` : ''}`}>
         <div className="inner">
           {revealed && verdict && (
             <>
               <div className="fb-title">
-                {verdict.ok ? <CheckCircle2 size={26} /> : <XCircle size={26} />}
-                {verdict.ok ? ['Richtig!', 'Super!', 'Genau!', 'Klasse!', 'Stark!'][i % 5] : 'Leider falsch'}
+                {verdict.ok ? <CheckCircle2 size={26} /> : weissNicht ? <Lightbulb size={26} /> : <XCircle size={26} />}
+                {verdict.ok ? ['Richtig!', 'Super!', 'Genau!', 'Klasse!', 'Stark!'][i % 5] : weissNicht ? 'Kein Problem!' : 'Leider falsch'}
                 <button className="iconbtn sm" style={{ marginLeft: 'auto' }} aria-label="Erklärung vorlesen" onClick={() => tts.speakOnce(toSpeech(`${verdict.ok ? '' : 'Richtig wäre: ' + correctAnswerText(q) + '. '}${q.explanation}`))}>
                   <Volume2 size={16} />
                 </button>
@@ -335,7 +342,7 @@ function QuizRun({ scope, cfg, label, offen, onRestart, onSettings }: { scope: s
             </>
           )}
           {revealed ? (
-            <button className={`btn big block ${verdict?.ok ? 'success' : 'danger'}`} style={!verdict?.ok ? { background: 'var(--error)', color: '#fff' } : undefined} onClick={next}>
+            <button className={`btn big block ${verdict?.ok ? 'success' : weissNicht ? 'primary' : 'danger'}`} style={!verdict?.ok && !weissNicht ? { background: 'var(--error)', color: '#fff' } : undefined} onClick={next}>
               Weiter
             </button>
           ) : (

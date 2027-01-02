@@ -65,6 +65,11 @@ describe('Antwortprüfung', () => {
     const q = { type: 'order', lines: ['Hände waschen', 'Essen'] } as Question;
     expect(correctAnswerText({ ...q, lang: 'text' })).toBe('1. Hände waschen\n2. Essen');
     expect(correctAnswerText({ ...q, lang: 'python' })).toBe('1. `Hände waschen`\n2. `Essen`');
+    const tippen = (...answers: string[]) => correctAnswerText({ type: 'input', answers } as Question);
+    expect(tippen('Metrum', 'Versmaß')).toBe('Metrum / Versmaß');
+    expect(tippen('116 116', '116116')).toBe('116 116');
+    expect(tippen('el invitado/la invitada', 'el invitado', 'la invitada', 'el invitado, la invitada')).toBe('el invitado/la invitada');
+    expect(tippen('Signatur', 'eine digitale Signatur', 'Unterschrift')).toBe('Signatur / Unterschrift');
   });
   it('übernimmt von Claude nur lösbare Fragen', () => {
     const q = { type: 'single' as const, prompt: 'Frage?', options: ['a', 'b'] };

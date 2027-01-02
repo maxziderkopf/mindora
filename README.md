@@ -92,7 +92,8 @@ Quizfragen – immer mit Quellenangabe aus deinen Materialien. Der Schlüssel bl
   spricht ein Spanier die spanischen Wörter, `src/lib/sprachen.ts` trennt dafür die Sätze nach Sprache
 - `src/lib` – Logik: Speicher (IndexedDB), Spaced Repetition, Mathe-Parser, Antwortprüfung, Vorlese-Engine,
   Lernstatistik, Suche, Assistent, Sync. `offen.ts` holt ein unterbrochenes Quiz oder eine Prüfung zurück,
-  `stelle.ts` findet zu einer Frage die Stelle im Kapitel („Im Kapitel nachlesen“), `hoeren.ts` merkt sich den
+  `stelle.ts` findet zu einer Frage die Stelle im Kapitel („Im Kapitel nachlesen“), `suchfeld.ts` sucht in Titeln,
+  Texten, Karten und Fragen und führt genau zur Zeile, `hoeren.ts` merkt sich den
   zuletzt vorgelesenen Satz, `wort.ts` sorgt dafür, dass jede Vokabel nur einmal pro Runde drankommt
 - `src/features` – Seiten (Start, Fächer, Kapitel, Lektion, Originalseiten, Quiz, Karten, Prüfung, Üben, Claude, Fortschritt …)
 - `src/visuals` – interaktive Grafiken (im Editor mit `[grafik:name …]` nutzbar)

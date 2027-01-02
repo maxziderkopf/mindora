@@ -8,7 +8,7 @@ export interface Stelle {
   zeile?: number;
 }
 
-const FUELLWOERTER = new Set(
+export const FUELLWOERTER = new Set(
   ('aber alle als also am an auch auf aus bei beim bis da das dass dein deine dem den denn der des die dies diese diesem diesen dieser dieses dir du durch ein eine einem einen einer eines er es etwas ' +
     'für gegen gehört genau gibt hast hat hatte ihr im immer in ist ja jede jeder jedes kann kannst kein keine man mehr mit muss nach nicht noch nur ob oder ohne sehr sein seine sich sie sind so soll ' +
     'über um und uns unter viel vom von vor war waren warum was welche welchem welchen welcher welches wenn wer werden wie wird wo wofür womit woran zu zum zur zwischen').split(' '),
@@ -22,9 +22,9 @@ function staemme(text: string): string[] {
     .map((w) => (/^\d/.test(w) ? w : w.normalize('NFD').replace(/\p{M}/gu, '').replace(/(?<=.{3})(en|er|es|em|e|n|s)$/, '').slice(0, 7)));
 }
 
-const fettes = (text: string) => [...text.matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1]).join(' ');
+export const fettes = (text: string) => [...text.matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1]).join(' ');
 
-function richtigeAntwort(q: Question): string {
+export function richtigeAntwort(q: Question): string {
   if (q.type === 'input') return q.answers?.[0] ?? '';
   if (q.type === 'order') return (q.lines ?? []).join(' ');
   const aus = q.type === 'line' ? q.lines : q.options;
@@ -45,15 +45,15 @@ function punkte(texte: string[], gesucht: Map<string, number>): number[] {
   });
 }
 
-function textVon(b: Block): string {
+export function textVon(b: Block): string {
   switch (b.type) {
     case 'heading': case 'visual': case 'image': return '';
     case 'text': return b.text;
     case 'list': case 'steps': case 'summary': return b.items.join(' ');
     case 'svg': return `${b.svg} ${b.caption ?? ''}`;
     case 'formula': return b.caption ?? '';
-    case 'code': return `${b.code} ${b.caption ?? ''}`;
-    default: return b.title === 'Quellen' ? '' : `${b.title ?? ''} ${b.text}`;
+    case 'code': return `${b.code}\n${b.caption ?? ''}`;
+    default: return b.title === 'Quellen' ? '' : `${b.title ?? ''}\n${b.text}`;
   }
 }
 

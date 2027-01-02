@@ -172,6 +172,23 @@ mark { background: linear-gradient(180deg, transparent 55%, rgba(255, 204, 77, 0
 .themen a.kapitel { min-height: 42px; padding: 7px 12px 7px 36px; font-size: 0.9rem; }
 .themen a.kapitel i { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--muted); }
 .themen a.kapitel i.fertig { border-color: var(--success); background: var(--success); }
+/* Suchfeld: oben in der Leiste, auf dem Handy auch auf „Fächer“ */
+.suchfeld { position: relative; }
+.suchfeld > svg { position: absolute; left: 14px; top: 50%; margin-top: -9px; color: var(--muted); pointer-events: none; }
+.suchfeld .input { appearance: none; padding-left: 42px; padding-right: 46px; }
+.suchfeld .input::-webkit-search-cancel-button { display: none; }
+.suchfeld .iconbtn { position: absolute; right: 4px; top: 50%; margin-top: -20px; }
+.funde .section-label { margin: 0 4px 8px; font-size: 0.8rem; color: var(--muted); font-weight: 650; }
+.funde .rowitem { align-items: flex-start; color: var(--text); }
+.funde .rowitem[aria-current] { background: var(--accent-soft); }
+.funde .grow { min-width: 0; overflow-wrap: anywhere; }
+.funde .zeile-text { margin-top: 3px; font-size: 0.88rem; line-height: 1.4; color: var(--text-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.funde mark { padding: 0; background: none; color: var(--accent-2); font-weight: 700; }
+.funde p { margin: 12px 4px 0; }
+.sidebar .suchfeld { margin-bottom: 14px; }
+.sidebar .funde .section-label { margin: 0 8px 6px; }
+.sidebar .funde .rows { border: 0; border-radius: 0; background: none; }
+.sidebar .funde .rowitem { padding: 9px 8px; border: 0; font-size: 0.95rem; }
 .iconbtn.menubtn { margin-left: -6px; }
 .topbar .menubtn + .iconbtn { margin-left: -8px; }
 @media (max-width: 520px) { .topbar { gap: 5px; } }
@@ -185,6 +202,10 @@ mark { background: linear-gradient(180deg, transparent 55%, rgba(255, 204, 77, 0
   .bottomnav { display: none; }
   .sidebar a.navlink { display: flex; padding: 10px 12px; font-size: 0.94rem; }
   .themen { margin-top: 16px; }
+  .page > .suchfeld { display: none; } /* am PC steht das Feld immer links */
+  .page > .suchfeld + * { margin-top: 0; }
+  .sidebar .suchfeld .input { padding-top: 8px; padding-bottom: 8px; font-size: 0.92rem; }
+  .sidebar .funde .rowitem { font-size: 0.88rem; }
   .themen a.fach, .themen a.thema, .themen a.kapitel { min-height: 36px; font-size: 0.88rem; }
   .themen .zeile button { width: 36px; }
   .sidebar-bg, .iconbtn.menubtn, .sidebar .menuclose { display: none; }
@@ -389,6 +410,7 @@ button.chip:hover { background: rgba(255,255,255,0.1); }
 .lesson .seg { border-radius: 6px; transition: background 0.25s, box-shadow 0.25s; cursor: default; }
 .lesson .seg.tts-active { background: rgba(77,141,255, 0.18); box-shadow: 0 0 0 3px rgba(77,141,255, 0.18); }
 ::highlight(tts-word) { background-color: rgba(255, 204, 77, 0.45); color: #fff; }
+::highlight(suche) { background-color: #ffcc4d; color: #0b1324; }
 .blk-tools { position: absolute; right: -6px; top: -4px; opacity: 0; transition: opacity 0.15s; }
 /* Stelle, zu der „Im Kapitel nachlesen“ springt */
 .lesson .fundstelle { border-radius: 4px; background: #1b3a78; box-shadow: 0 0 0 7px #1b3a78, 0 0 0 8.5px var(--accent); }
@@ -502,11 +524,12 @@ figure img { max-width: 100%; border-radius: 14px; border: 1px solid var(--borde
 .answer-input { font-size: 1.15rem; padding: 16px; border-radius: 16px; border-width: 2px; }
 .answer-input.ok { border-color: var(--success); background: var(--success-soft); }
 .answer-input.bad { border-color: var(--error); background: var(--error-soft); }
+.weissnicht { margin-top: 12px; }
 .mathkeys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .mathkeys button { min-width: 40px; height: 36px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-2); cursor: pointer; font-family: var(--mono); font-weight: 600; }
 .quiz-footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 14px 16px calc(14px + var(--safe-b)); background: rgba(9,16,31,0.94); backdrop-filter: blur(12px); border-top: 1px solid var(--border); }
 .quiz-footer .inner { max-width: 760px; margin: 0 auto; }
-.feedback { border-top-width: 0; animation: slideUp 0.3s var(--ease); }
+.feedback { border-top: 2px solid var(--accent); animation: slideUp 0.3s var(--ease); }
 .feedback.ok { background: linear-gradient(180deg, rgba(20,60,44,0.97), rgba(12,30,24,0.98)); border-top: 2px solid var(--success); }
 .feedback.bad { background: linear-gradient(180deg, rgba(70,22,34,0.97), rgba(34,12,18,0.98)); border-top: 2px solid var(--error); }
 .feedback .fb-title { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; font-weight: 800; }

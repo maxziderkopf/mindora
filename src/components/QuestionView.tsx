@@ -17,16 +17,19 @@ export function readQuestion(q: Question, order: number[]) {
 }
 
 export function QuestionView({
-  q, answer, onChange, revealed, order, onSubmit, verdict,
+  q, answer, onChange, revealed, order, onSubmit, onWeissNicht, verdict,
 }: {
-  q: Question; answer: any; onChange: (a: any) => void; revealed: boolean; order?: number[]; onSubmit?: () => void; verdict?: boolean | null;
+  q: Question; answer: any; onChange: (a: any) => void; revealed: boolean; order?: number[]; onSubmit?: () => void;
+  /** Knopf „Weiß ich nicht“ unter dem Tippfeld */
+  onWeissNicht?: () => void; verdict?: boolean | null;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const idx = order ?? (q.options ?? []).map((_, i) => i);
   const correct = new Set(q.correct ?? []);
 
   useEffect(() => {
-    if (q.type === 'input' && !revealed) setTimeout(() => inputRef.current?.focus(), 80);
+    if (revealed) inputRef.current?.blur(); // schließt die Handy-Tastatur, damit sie die Lösung nicht verdeckt
+    else if (q.type === 'input') setTimeout(() => inputRef.current?.focus(), 80);
   }, [q.id, revealed]);
 
   // Tastatur: 1–6 wählt Antworten
@@ -115,10 +118,10 @@ export function QuestionView({
         <div>
           <input
             ref={inputRef}
-            className={`input answer-input ${revealed ? (verdict ? 'ok' : 'bad') : ''}`}
+            className={`input answer-input ${!revealed || verdict == null ? '' : verdict ? 'ok' : 'bad'}`}
             value={answer ?? ''}
             disabled={revealed}
-            placeholder={q.answerMode === 'number' ? 'Zahl eingeben …' : q.answerMode === 'expr' ? 'Term eingeben, z. B. 3x^2 + 2' : 'Antwort eingeben …'}
+            placeholder={revealed ? '' : q.answerMode === 'number' ? 'Zahl eingeben …' : q.answerMode === 'expr' ? 'Term eingeben, z. B. 3x^2 + 2' : 'Antwort eingeben …'}
             inputMode={q.answerMode === 'number' ? 'decimal' : 'text'}
             autoComplete="off"
             autoCapitalize="off"
@@ -138,6 +141,9 @@ export function QuestionView({
                 <button key={k} type="button" onClick={() => { onChange((answer ?? '') + k); inputRef.current?.focus(); }}>{k}</button>
               ))}
             </div>
+          )}
+          {onWeissNicht && !revealed && (
+            <button type="button" className="btn block weissnicht" onClick={onWeissNicht} onKeyDown={(e) => e.stopPropagation()}>Weiß ich nicht</button>
           )}
         </div>
       )}

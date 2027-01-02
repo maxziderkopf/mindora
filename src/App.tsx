@@ -43,7 +43,7 @@ function Page() {
     case 'pages':
       return <PagesPage key={b} id={b} />;
     case 'learn':
-      return <LessonPage key={`${b}?${r.query.get('frage')}`} id={b} />;
+      return <LessonPage key={`${b}?${r.query.get('frage')}&${r.query.get('suche')}`} id={b} />;
     case 'edit':
       return <LessonEditor key={b} id={b} />;
     case 'quiz':

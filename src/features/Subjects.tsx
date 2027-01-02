@@ -4,6 +4,7 @@ import { AlertTriangle, Archive, ArchiveRestore, ArrowDown, ArrowUp, BookOpen, C
 import { archivedIds, childrenOf, deleteNodeCascade, deleteSubjectCascade, state, toast, uid, upsert, useStore } from '../lib/store';
 import { navigate, useRoute } from '../lib/router';
 import { nodeStats } from '../lib/progress';
+import { Suche } from '../components/Suche';
 import { Empty, IconTile, ProgressBar, Segmented, Sheet, TopBar, confirmDialog, promptDialog } from '../components/ui';
 import { SUBJECT_COLORS, SUBJECT_ICONS } from '../components/icons';
 import type { Subject, TopicNode } from '../lib/types';
@@ -169,20 +170,28 @@ export function SubjectsPage() {
   const imArchiv = Object.values(app.nodes).filter((n) => !n.parentId && n.archived).length;
   const sichtbar = archiv ? subjects.filter((s) => themenVon(s.id, true).length) : subjects;
   const favoriten = Object.values(app.nodes).filter((n) => n.favorite && !archivedIds().has(n.id));
+  // Der Suchtext steht in der Adresse, damit „Zurück“ aus einem Kapitel wieder zu den Treffern führt
+  const sucheNach = (text: string) => {
+    const q = new URLSearchParams(route.query);
+    text ? q.set('suche', text) : q.delete('suche');
+    navigate(`/subjects?${q}`, { replace: true });
+  };
   return (
     <>
       <TopBar title="Fächer" right={<button className="iconbtn" aria-label="Neues Fach" onClick={() => setNeu(true)}><Plus size={22} /></button>} />
       <div className="page narrow stack-lg">
-        <Segmented full value={archiv ? 1 : 0} onChange={(v) => navigate(v ? '/subjects?archiv=1' : '/subjects', { replace: true })} options={[{ value: 0, label: 'Aktuell' }, { value: 1, label: `Archiv${imArchiv ? ` (${imArchiv})` : ''}` }]} />
-        {!sichtbar.length && (archiv
-          ? <Empty icon="layers" title="Das Archiv ist leer" text="Nach der Klausur kannst du ein Thema hierher legen: Thema öffnen, oben rechts auf die drei Punkte, „Ins Archiv“." />
-          : <Empty icon="library" title="Noch keine Fächer" text="Schreib in Claude „/mindora“ und schick deinen Stoff. Oder leg selbst ein Fach an." action={<button className="btn primary" onClick={() => setNeu(true)}>Fach anlegen</button>} />)}
-        {!archiv && favoriten.length > 0 && (
-          <div className="hscroll" aria-label="Favoriten">
-            {favoriten.map((n) => <button key={n.id} className="chip" onClick={() => navigate(`/topic/${n.id}`)}><Heart size={14} fill="currentColor" color="#ff5c8a" /> {n.title}</button>)}
-          </div>
-        )}
-        {sichtbar.map((s) => <FachBlock key={s.id} subject={s} archiv={archiv} />)}
+        <Suche text={route.query.get('suche') ?? ''} onText={sucheNach} link={(to) => ({ href: `#${to}` })}>
+          <Segmented full value={archiv ? 1 : 0} onChange={(v) => navigate(v ? '/subjects?archiv=1' : '/subjects', { replace: true })} options={[{ value: 0, label: 'Aktuell' }, { value: 1, label: `Archiv${imArchiv ? ` (${imArchiv})` : ''}` }]} />
+          {!sichtbar.length && (archiv
+            ? <Empty icon="layers" title="Das Archiv ist leer" text="Nach der Klausur kannst du ein Thema hierher legen: Thema öffnen, oben rechts auf die drei Punkte, „Ins Archiv“." />
+            : <Empty icon="library" title="Noch keine Fächer" text="Schreib in Claude „/mindora“ und schick deinen Stoff. Oder leg selbst ein Fach an." action={<button className="btn primary" onClick={() => setNeu(true)}>Fach anlegen</button>} />)}
+          {!archiv && favoriten.length > 0 && (
+            <div className="hscroll" aria-label="Favoriten">
+              {favoriten.map((n) => <button key={n.id} className="chip" onClick={() => navigate(`/topic/${n.id}`)}><Heart size={14} fill="currentColor" color="#ff5c8a" /> {n.title}</button>)}
+            </div>
+          )}
+          {sichtbar.map((s) => <FachBlock key={s.id} subject={s} archiv={archiv} />)}
+        </Suche>
       </div>
       <SubjectEditor open={neu} onClose={() => setNeu(false)} />
     </>

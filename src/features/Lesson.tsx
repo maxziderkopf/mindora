@@ -1,16 +1,17 @@
 // Lernmodus: Lektion lesen oder anhören. Lesefortschritt wird pro Abschnitt gespeichert,
 // der vorgelesene Satz (und wenn möglich das Wort) wird hervorgehoben.
 // Aus dem Quiz oder einer Prüfungsauswertung geöffnet (?frage=…) zeigt sie die Stelle zur Frage und führt danach dorthin zurück.
-// Der Lesestand bleibt dabei, wie er war.
+// Aus der Suche geöffnet (?suche=…) zeigt sie die Zeile, in der das Wort steht. Der Lesestand bleibt in beiden Fällen, wie er war.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Headphones, Pause, Pencil, Zap, Brain, List, ScanText, Sparkles } from 'lucide-react';
 import { nextLesson, nodePath, state, useStore, updateProfile } from '../lib/store';
-import { navigate, useRoute } from '../lib/router';
+import { back, navigate, useRoute } from '../lib/router';
 import { record, startStudyTimer } from '../lib/activity';
 import { startsatz } from '../lib/hoeren';
 import { rundenAdresse } from '../lib/offen';
 import { saveProgress } from '../lib/progress';
 import { findeStelle } from '../lib/stelle';
+import { fundstelle } from '../lib/suchfeld';
 import { buildLessonTrack, tts, useTts } from '../lib/tts';
 import { plain } from '../lib/text';
 import { pagesFor } from '../lib/pages';
@@ -19,6 +20,23 @@ import { BlockView } from '../components/BlockView';
 import { Empty, ProgressBar, Sheet, TopBar } from '../components/ui';
 import type { NodeProgress } from '../lib/types';
 
+/** Gesuchte Wörter an der Stelle farbig unterlegen, ohne den Text anzufassen. Ältere Browser zeigen nur die Stelle. */
+function markiere(stelle: Element, woerter: RegExp) {
+  if (!CSS.highlights) return;
+  const bereiche: Range[] = [];
+  const texte = document.createTreeWalker(stelle, NodeFilter.SHOW_TEXT);
+  while (texte.nextNode()) {
+    const text = texte.currentNode as Text;
+    for (const m of text.data.matchAll(woerter)) {
+      const r = document.createRange();
+      r.setStart(text, m.index);
+      r.setEnd(text, m.index + m[0].length);
+      bereiche.push(r);
+    }
+  }
+  CSS.highlights.set('suche', new Highlight(...bereiche));
+}
+
 export function LessonPage({ id }: { id: string }) {
   const app = useStore();
   const node = app.nodes[id];
@@ -26,10 +44,14 @@ export function LessonPage({ id }: { id: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const query = useRoute().query;
   const frage = query.get('frage');
+  const gesucht = query.get('suche');
+  const fund = useMemo(() => (gesucht && node ? fundstelle(id, gesucht) : undefined), [id, gesucht]);
   const stelle = useMemo(() => {
     const q = frage ? state.questions[frage] : undefined;
-    return q && q.nodeId === id && node ? findeStelle(node.blocks, q) : undefined;
+    return q && q.nodeId === id && node ? findeStelle(node.blocks, q) : fund?.stelle;
   }, [id, frage]);
+  /** Nur nachgeschlagen, nicht gelesen */
+  const nachgelesen = !!frage || !!fund;
   const [expanded, setExpanded] = useState<Set<string>>(new Set(stelle ? [stelle.block] : []));
   const [toc, setToc] = useState(false);
   const [abschnitt, setAbschnitt] = useState<string | null>(null);
@@ -40,13 +62,14 @@ export function LessonPage({ id }: { id: string }) {
   // Position merken & Lernzeit messen
   useEffect(() => {
     if (!node) return;
-    if (!frage) updateProfile({ lastPosition: { route: `/learn/${id}`, label: node.title, sub: `Lernen · ${state.subjects[node.subjectId]?.name ?? ''}`, nodeId: id, ts: Date.now() } });
+    if (!nachgelesen) updateProfile({ lastPosition: { route: `/learn/${id}`, label: node.title, sub: `Lernen · ${state.subjects[node.subjectId]?.name ?? ''}`, nodeId: id, ts: Date.now() } });
     const stop = startStudyTimer(id);
     const p = state.progress[id];
     if (stelle) {
       const block = document.getElementById(`blk-${stelle.block}`);
       const ziel = (stelle.zeile !== undefined && block?.querySelectorAll('li')[stelle.zeile]) || block;
       ziel?.classList.add('fundstelle');
+      if (ziel && fund) markiere(ziel, fund.marke);
       setTimeout(() => ziel?.scrollIntoView({ block: ziel.offsetHeight > innerHeight * 0.6 ? 'start' : 'center' }), 200);
     } else {
       window.scrollTo(0, 0);
@@ -60,6 +83,7 @@ export function LessonPage({ id }: { id: string }) {
     }
     return () => {
       stop();
+      CSS.highlights?.delete('suche');
       // Zurück bei der Frage soll das Vorlesen nicht weiterlaufen
       if (frage && tts.getState().track?.nodeId === id) tts.pause();
     };
@@ -90,7 +114,7 @@ export function LessonPage({ id }: { id: string }) {
 
   // Gelesene Abschnitte erfassen
   useEffect(() => {
-    if (!node || !containerRef.current || frage) return;
+    if (!node || !containerRef.current || nachgelesen) return;
     const timers = new Map<string, number>();
     const obs = new IntersectionObserver(
       (entries) => {
@@ -219,7 +243,7 @@ export function LessonPage({ id }: { id: string }) {
     // ab der markierten Stelle oder dort, wo es zuletzt aufgehört hat
     const track = baueTrack();
     const marke = containerRef.current?.querySelector<HTMLElement>('.fundstelle [data-seg]')?.dataset.seg;
-    tts.load(track, frage ? track.segments.findIndex((s) => s.id === marke) : startsatz(id, track.segments, true));
+    tts.load(track, nachgelesen ? track.segments.findIndex((s) => s.id === marke) : startsatz(id, track.segments, true));
   };
   const playBlock = (blockId: string) => {
     ensureTrack();
@@ -264,7 +288,7 @@ export function LessonPage({ id }: { id: string }) {
       <TopBar
         title={node.title}
         sub={jetzt ? plain(jetzt.text) : path.slice(0, -1).map((x) => x.title).join(' › ') || subject?.name}
-        backTo={frage ? zurFrage : `/topic/${id}`}
+        backTo={frage ? zurFrage : gesucht ? () => back(`/topic/${id}`) : `/topic/${id}`}
         right={
           <>
             {node.blocks.length > 0 && <button className="iconbtn" aria-label="Inhaltsverzeichnis" onClick={() => setToc(true)}><List size={21} /></button>}

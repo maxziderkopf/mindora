@@ -335,8 +335,15 @@ export function gradeQuestion(q: Question, answer: any): CheckResult {
   }
 }
 
+/** „116116“ ist nur eine andere Schreibweise von „116 116“, „Versmaß“ dagegen ein anderes Wort für „Metrum“. */
+function nurAndersGeschrieben(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((t) => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+  const steckt = (k: string[], g: string[]) => g.join('').includes(k.join('')) || k.every((w) => g.includes(w));
+  return steckt(x, y) || steckt(y, x);
+}
+
 export function correctAnswerText(q: Question): string {
-  if (q.type === 'input') return (q.answers ?? []).join(' / ');
+  if (q.type === 'input') return (q.answers ?? []).filter((a, i, alle) => !alle.slice(0, i).some((b) => nurAndersGeschrieben(a, b))).join(' / ');
   const tick = q.lang === 'text' ? '' : '`';
   if (q.type === 'line') {
     const n = (q.correct ?? [])[0] ?? 0;
